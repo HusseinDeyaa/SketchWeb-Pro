@@ -1,0 +1,104 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user account settings for SketchWeb Pro.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the account owner."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name from Google Sign-In."
+        },
+        "email": {
+          "type": "string",
+          "description": "Google account email address."
+        },
+        "adsensePubId": {
+          "type": "string",
+          "description": "Optional Google AdSense publisher ID (ca-pub-...)."
+        },
+        "autoAds": {
+          "type": "boolean",
+          "description": "Whether Auto Ads script is enabled by default."
+        },
+        "firebaseConfigJson": {
+          "type": "string",
+          "description": "Optional serialized Firebase web config JSON saved by the user."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last update (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["userId", "displayName", "email", "autoAds", "createdAt", "updatedAt"]
+    },
+    "CloudProject": {
+      "title": "CloudProject",
+      "description": "Cloud-synced SketchWeb Pro project snapshot scoped to the authenticated user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "name": {
+          "type": "string",
+          "description": "Project display name."
+        },
+        "version": {
+          "type": "string",
+          "description": "Project version string."
+        },
+        "platform": {
+          "type": "string",
+          "enum": ["mobile", "desktop", "both"],
+          "description": "Target platform layout."
+        },
+        "dir": {
+          "type": "string",
+          "enum": ["rtl", "ltr"],
+          "description": "Document text direction."
+        },
+        "nodeCount": {
+          "type": "integer",
+          "description": "Count of design widgets in the project."
+        },
+        "projectPayload": {
+          "type": "string",
+          "description": "Serialized project structure backup."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when first synced (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last cloud sync (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["userId", "name", "version", "platform", "dir", "nodeCount", "projectPayload", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private profile and AdSense preferences owned by a single signed-in user."
+    },
+    "/users/{userId}/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/CloudProject" },
+      "description": "Private cloud backups of SketchWeb Pro projects owned by a single signed-in user."
+    }
+  }
+}

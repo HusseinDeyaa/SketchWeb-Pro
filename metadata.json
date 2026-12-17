@@ -1,0 +1,6 @@
+{
+  "name": "SketchWeb Pro",
+  "description": "تطبيق أندرويد متكامل لقراءة وتشغيل واستعراض مشروع سكتش ويب برو بشكل منظم ومتوافق مع Code on the Go",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

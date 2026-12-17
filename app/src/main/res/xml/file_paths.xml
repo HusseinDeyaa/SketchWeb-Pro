@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <external-files-path name="sw_downloads" path="Download/SW/" />
+    <files-path name="sw_internal" path="SW/" />
+    <cache-path name="sw_cache" path="SW/" />
+</paths>

@@ -1,0 +1,2050 @@
+    function clearAllTouchGhosts() {
+      try {
+        if (typeof window._activeDragCleanup === 'function') {
+          const fn = window._activeDragCleanup;
+          window._activeDragCleanup = null;
+          fn();
+        }
+      } catch (_) {}
+      document.querySelectorAll('.touch-ghost').forEach(g => g.remove());
+      document.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+      if (typeof canvasShadow !== 'undefined' && canvasShadow) {
+        canvasShadow.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+        canvasShadow.querySelectorAll('.dragging-src').forEach(el => el.classList.remove('dragging-src'));
+      }
+      if (typeof swTrashHot === 'function') swTrashHot(-1, -1);
+    }
+    window.addEventListener('touchcancel', clearAllTouchGhosts, { passive: true });
+    window.addEventListener('pointercancel', clearAllTouchGhosts, { passive: true });
+    window.addEventListener('blur', clearAllTouchGhosts);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) clearAllTouchGhosts(); });
+
+    function pickDefaultAdSlotForType(adType) {
+      if (appPrefs?.account?.manualMode) return '';
+      const projUnits = Array.isArray(currentProject?.adUnits) && currentProject.adUnits.length ? currentProject.adUnits : [];
+      const accUnits = Array.isArray(appPrefs?.account?.adUnits) ? appPrefs.account.adUnits : [];
+      const units = projUnits.length ? projUnits : accUnits;
+      if (!units.length) return '';
+      const byType = units.find(u => {
+        const name = String(u.name || '').toLowerCase();
+        const type = String(u.type || '').toLowerCase();
+        if (adType === 'ad_infeed') return type.includes('feed') || name.includes('feed');
+        if (adType === 'ad_inarticle') return type.includes('article') || name.includes('article');
+        if (adType === 'ad_multiplex') return type.includes('matched') || type.includes('multiplex') || name.includes('multiplex');
+        return type.includes('display') || Boolean(u.slotId);
+      });
+      return (byType && byType.slotId) ? byType.slotId : (units[0].slotId || '');
+    }
+
+    const SINGLE_LEN_KEYS = new Set(['width','height','minWidth','minHeight','maxWidth','maxHeight','fontSize','gap','left','top','right','bottom','letterSpacing','translationX','translationY']);
+    const MULTI_LEN_KEYS = new Set(['padding','margin','borderRadius']);
+    function toLatinDigits(s) {
+      return String(s ?? '').replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
+    }
+    function normalizeCssToken(tok) {
+      const t = tok.trim();
+      if (!t) return '';
+      const low = t.toLowerCase();
+      if (low === 'match_parent' || low === 'fill_parent') return '100%';
+      if (low === 'wrap_content') return 'auto';
+      if (/^-?\d+(\.\d+)?(dp|sp|dip)$/i.test(t)) return t.replace(/(dp|sp|dip)$/i, 'px');
+      if (/^-?\d+(\.\d+)?$/.test(t)) return t + 'px';
+      return t;
+    }
+    function normalizeCssUnit(key, raw) {
+      const cleaned = toLatinDigits(raw).trim();
+      if (!cleaned) return '';
+      if (SINGLE_LEN_KEYS.has(key)) return normalizeCssToken(cleaned);
+      if (MULTI_LEN_KEYS.has(key)) return cleaned.split(/\s+/).map(normalizeCssToken).filter(Boolean).join(' ');
+      return cleaned;
+    }
+
+    const DEFAULT_IMAGE_SVG_DATA = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72" viewBox="0 0 96 96"><rect width="96" height="96" rx="16" fill="#eef2f6"/><path d="M32 42h32v24a4 4 0 01-4 4H36a4 4 0 01-4-4V42zm4-4a12 12 0 0124 0H36zm4-9l-3-5m22 5l3-5M24 44v14m48-14v14M40 70v10m16-10v10" stroke="#757575" stroke-width="5" stroke-linecap="round" fill="#757575"/></svg>');
+    const CONTAINER_TYPES = ['linear_h','linear_v','relativelayout','scroll_h','scroll_v','grid2','centerbox','card','swiperefresh','container_tag'];
+    function isContainerType(type) { return CONTAINER_TYPES.includes(type); }
+    function isAdType(type) { return type && type.startsWith('ad_'); }
+    function createNode(type) {
+      const id = type.replace(/_/g, '') + (idCounter++);
+      const base = { id, name: '', type, tag: null, className: '', attrs: {}, customAttrs: {}, props: {}, style: { margin: '0px', padding: '8px', borderRadius: '0px', width: '100%', height: 'auto' }, event: { type: 'none', value: '' }, children: [] };
+      const autoSlot = isAdType(type) ? pickDefaultAdSlotForType(type) : '';
+      switch (type) {
+        case 'linear_h': base.style = { ...base.style, display: 'flex', flexDirection: 'row', gap: '6px', alignItems: 'flex-start', overflow: 'hidden', backgroundColor: 'transparent', padding: '8px' }; break;
+        case 'linear_v': base.style = { ...base.style, display: 'flex', flexDirection: 'column', gap: '6px', overflow: 'hidden', backgroundColor: 'transparent', padding: '8px' }; break;
+        case 'relativelayout': base.style = { ...base.style, position: 'relative', minHeight: '180px', overflow: 'hidden', backgroundColor: 'transparent', padding: '0px' }; break;
+        case 'scroll_h': base.style = { ...base.style, display: 'flex', flexDirection: 'row', gap: '8px', overflowX: 'auto', overflowY: 'hidden', backgroundColor: 'transparent', padding: '8px' }; break;
+        case 'scroll_v': base.style = { ...base.style, display: 'flex', flexDirection: 'column', gap: '6px', maxHeight: '220px', overflowY: 'auto', overflowX: 'hidden', backgroundColor: 'transparent', padding: '8px' }; break;
+        case 'grid2': base.style = { ...base.style, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', backgroundColor: 'transparent', padding: '8px' }; break;
+        case 'centerbox': base.style = { ...base.style, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '90px', overflow: 'hidden', backgroundColor: 'transparent', padding: '12px' }; break;
+        case 'swiperefresh': base.style = { ...base.style, display: 'flex', flexDirection: 'column', gap: '6px', minHeight: '96px', overflow: 'hidden', backgroundColor: '#f8fafc', border: '1px dashed #93c5fd', borderRadius: '8px', padding: '8px' }; break;
+        case 'spacer': base.style = { width: '100%', height: '24px', margin: '0px', padding: '0px', backgroundColor: 'transparent' }; break;
+        case 'ad_banner': base.props = { slotId: autoSlot, adLabel: 'إعلان صوري (Display)' }; base.style = { ...base.style, width: '100%', minHeight: '52px', margin: '4px 0px', padding: '6px' }; break;
+        case 'ad_large_banner': base.props = { slotId: autoSlot, adLabel: 'بانر كبير 320×100' }; base.style = { ...base.style, width: '100%', minHeight: '100px', margin: '4px 0px', padding: '6px' }; break;
+        case 'ad_rectangle': base.props = { slotId: autoSlot, adLabel: 'إعلان مربع 300×250' }; base.style = { ...base.style, width: '300px', minHeight: '250px', margin: '8px auto', padding: '6px', alignSelf: 'center' }; break;
+        case 'ad_infeed': base.props = { slotId: autoSlot, adLabel: 'إعلان ضمن الخلاصة (In-feed)' }; base.style = { ...base.style, width: '100%', minHeight: '90px', margin: '6px 0px', padding: '8px' }; break;
+        case 'ad_inarticle': base.props = { slotId: autoSlot, adLabel: 'إعلان داخل المقالة (In-article)' }; base.style = { ...base.style, width: '100%', minHeight: '110px', margin: '6px 0px', padding: '8px' }; break;
+        case 'ad_multiplex': base.props = { slotId: autoSlot, adLabel: 'إعلانات متعددة (Multiplex)' }; base.style = { ...base.style, width: '100%', minHeight: '130px', margin: '6px 0px', padding: '8px' }; break;
+        case 'ad_interstitial': base.props = { slotId: autoSlot, adLabel: 'إعلان بيني' }; base.style = { ...base.style, width: '100%', minHeight: '44px', margin: '4px 0px', padding: '6px' }; break;
+        case 'collapsingtoolbar': base.props = { text: 'عنوان الصفحة|شريط علوي متقلّص' }; base.style = { ...base.style, backgroundColor: '#1e3a8a', color: '#ffffff', padding: '22px 14px 12px', width: '100%', minHeight: '92px', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', gap: '4px' }; break;
+        case 'textinputlayout': base.props = { text: 'اسم المستخدم', placeholder: 'أدخل البيانات هنا...' }; base.style = { ...base.style, backgroundColor: '#ffffff', color: '#1e293b', border: '1px solid #cbd5e1', borderRadius: '10px', padding: '8px 12px', margin: '4px', width: 'auto', fontSize: '14px' }; break;
+        case 'autocomplete': base.props = { placeholder: 'ابدأ الكتابة للإكمال التلقائي...', items: 'اقتراح 1, اقتراح 2, اقتراح 3' }; base.style = { ...base.style, backgroundColor: '#ffffff', color: '#111827', border: '1px solid #cbd5e1', padding: '10px', borderRadius: '8px', margin: '4px', width: 'auto', fontSize: '14px' }; break;
+        case 'radiobutton': base.props = { text: 'زر اختيار' }; base.style = { ...base.style, display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px', color: '#1f2937', padding: '6px 8px', width: 'auto' }; break;
+        case 'navbarpro': base.props = { text: 'شعار الموقع', items: 'الرئيسية, الخدمات, تواصل' }; base.style = { ...base.style, display: 'flex', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#1e293b', color: '#ffffff', padding: '12px 14px', width: '100%' }; break;
+        case 'herosection': base.props = { text: 'اصنع موقعك الاحترافي الآن|تصميم سريع وسهل ومتجاوب|ابدأ الآن' }; base.style = { ...base.style, backgroundColor: '#1e3a8a', color: '#ffffff', padding: '28px 16px', textAlign: 'center', display: 'flex', flexDirection: 'column', gap: '10px', alignItems: 'center' }; break;
+        case 'card': base.style = { ...base.style, backgroundColor: '#ffffff', padding: '14px', margin: '6px', borderRadius: '10px', boxShadow: '0 2px 8px rgba(0,0,0,0.12)', border: '1px solid #e5e7eb', display: 'flex', flexDirection: 'column', gap: '6px', width: 'auto' }; break;
+        case 'pricingcard': base.props = { text: 'الباقة الاحترافية|$19 / شهر|تصميم غير محدود, دعم فني 24/7|اشترك الآن' }; base.style = { ...base.style, backgroundColor: '#ffffff', border: '2px solid #2563eb', borderRadius: '14px', padding: '18px', margin: '8px', textAlign: 'center', width: 'auto' }; break;
+        case 'statscard': base.props = { text: '+15,400|مستخدم نشط يومياً' }; base.style = { ...base.style, backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '14px', margin: '6px', textAlign: 'center', width: 'auto' }; break;
+        case 'testimonial': base.props = { text: 'أفضل أداة استخدمتها لبناء موقعي!|أحمد علي' }; base.style = { ...base.style, backgroundColor: '#ffffff', borderRight: '4px solid #10b981', borderRadius: '10px', padding: '14px', margin: '6px', boxShadow: '0 2px 6px rgba(0,0,0,0.08)', width: 'auto' }; break;
+        case 'faq': base.props = { text: 'كيف أبدأ الاستخدام؟|اسحب أي مكون إلى الشاشة وعدّله بسهولة.' }; base.style = { ...base.style, backgroundColor: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '10px 12px', margin: '6px', width: 'auto' }; break;
+        case 'contactform': base.props = { text: 'تواصل معنا|إرسال الرسالة' }; base.style = { ...base.style, backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '14px', margin: '6px', display: 'flex', flexDirection: 'column', gap: '8px', width: 'auto' }; break;
+        case 'footerpro': base.props = { text: '© 2026 جميع الحقوق محفوظة' }; base.style = { ...base.style, backgroundColor: '#0f172a', color: '#94a3b8', padding: '16px', textAlign: 'center', fontSize: '13px' }; break;
+        case 'bottomnav': base.props.items = 'الرئيسية, الأقسام, حسابي'; base.style = { ...base.style, display: 'flex', justifyContent: 'space-around', alignItems: 'center', backgroundColor: '#1e293b', color: '#ffffff', padding: '12px', fontSize: '13px' }; break;
+        case 'tabs': base.props.items = 'الكل, جديد, مميز'; base.style = { ...base.style, display: 'flex', borderBottom: '2px solid #e2e8f0', backgroundColor: '#f8fafc', padding: '6px', gap: '6px', fontSize: '13px' }; break;
+        case 'alertbox': base.props.text = 'تنبيه: هذا إشعار مهم!'; base.style = { ...base.style, backgroundColor: '#fef3c7', color: '#92400e', border: '1px solid #f59e0b', padding: '12px', borderRadius: '8px', margin: '6px', width: 'auto', fontSize: '14px' }; break;
+        case 'badge': base.props.text = 'جديد ✨'; base.style = { ...base.style, backgroundColor: '#dbeafe', color: '#1e40af', padding: '4px 12px', borderRadius: '999px', fontSize: '12px', fontWeight: 'bold', width: 'auto', display: 'inline-block', alignSelf: 'flex-start', margin: '4px' }; break;
+        case 'socialicons': base.props.items = '📘 فيسبوك, 📸 إنستغرام, ✈️ تيليغرام, ▶️ يوتيوب'; base.style = { ...base.style, display: 'flex', justifyContent: 'center', gap: '10px', flexWrap: 'wrap', padding: '10px', fontSize: '13px' }; break;
+        case 'divider': base.style = { width: '100%', border: 'none', borderTop: '1px solid #cbd5e1', margin: '6px 0px', padding: '0px' }; break;
+        case 'textview': base.props.text = 'نص جديد'; base.style = { ...base.style, color: '#1f2937', fontSize: '15px', padding: '4px 8px' }; break;
+        case 'heading': base.props.text = 'عنوان رئيسي'; base.style = { ...base.style, color: '#111827', fontSize: '22px', fontWeight: 'bold', padding: '4px 8px' }; break;
+        case 'button': base.props.text = 'زر جديد'; base.style = { ...base.style, backgroundColor: '#2563eb', color: '#ffffff', padding: '10px 16px', borderRadius: '8px', margin: '4px', border: 'none', fontSize: '14px', fontWeight: 'bold', textAlign: 'center', width: 'auto' }; break;
+        case 'outline_btn': base.props.text = 'زر بإطار'; base.style = { ...base.style, backgroundColor: 'transparent', color: '#2563eb', border: '2px solid #2563eb', padding: '8px 16px', borderRadius: '8px', margin: '4px', fontSize: '14px', fontWeight: 'bold', textAlign: 'center', width: 'auto' }; break;
+        case 'edittext': base.props.placeholder = 'أدخل النص...'; base.props.inputType = 'text'; base.style = { ...base.style, backgroundColor: '#ffffff', color: '#111827', border: '1px solid #cbd5e1', padding: '10px', borderRadius: '8px', margin: '4px', width: 'auto', fontSize: '14px' }; break;
+        case 'textarea': base.props.placeholder = 'اكتب هنا...'; base.style = { ...base.style, backgroundColor: '#ffffff', color: '#111827', border: '1px solid #cbd5e1', padding: '10px', borderRadius: '8px', margin: '4px', width: 'auto', fontSize: '14px', minHeight: '75px' }; break;
+        case 'imageview': base.props.src = DEFAULT_IMAGE_SVG_DATA; base.style = { ...base.style, width: 'auto', height: 'auto', padding: '0px', objectFit: 'contain' }; break;
+        case 'avatar': base.props.src = DEFAULT_IMAGE_SVG_DATA; base.style = { ...base.style, width: '72px', height: '72px', borderRadius: '50%', padding: '0px', objectFit: 'cover', alignSelf: 'center', margin: '6px' }; break;
+        case 'checkbox': base.props.text = 'مربع اختيار'; base.style = { ...base.style, display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px', color: '#1f2937', padding: '6px 8px' }; break;
+        case 'radiogroup': base.props.items = 'خيار 1, خيار 2'; base.style = { ...base.style, display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '14px', color: '#1f2937', padding: '6px 8px' }; break;
+        case 'switch': base.props.text = 'مفتاح تبديل'; base.style = { ...base.style, display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '14px', color: '#1f2937', padding: '6px 8px' }; break;
+        case 'seekbar': base.style = { ...base.style, width: '100%', padding: '4px 8px' }; break;
+        case 'progressbar': base.props.value = '65'; base.style = { ...base.style, width: '100%', height: '16px', padding: '0px' }; break;
+        case 'ratingbar': base.props.value = '4'; base.style = { ...base.style, fontSize: '22px', color: '#f59e0b', padding: '6px', letterSpacing: '3px', width: 'auto' }; break;
+        case 'searchview': base.props.placeholder = 'بحث...'; base.style = { ...base.style, display: 'flex', alignItems: 'center', backgroundColor: '#f1f5f9', border: '1px solid #cbd5e1', borderRadius: '24px', padding: '6px 12px', margin: '6px', width: 'auto' }; break;
+        case 'fileupload': base.props.text = '📎 اختر ملفاً للرفع'; base.style = { ...base.style, border: '2px dashed #94a3b8', borderRadius: '10px', padding: '14px', textAlign: 'center', margin: '6px', width: 'auto', color: '#475569', fontSize: '13px' }; break;
+        case 'video': base.props.src = ''; base.style = { ...base.style, width: '100%', padding: '0px', backgroundColor: '#000', minHeight: '160px' }; break;
+        case 'audio': base.props.src = ''; base.style = { ...base.style, width: '100%', padding: '4px' }; break;
+        case 'webview': base.props.src = 'https://example.com'; base.style = { ...base.style, width: '100%', height: '200px', border: '1px solid #cbd5e1', padding: '0px' }; break;
+        case 'link': base.props.text = 'رابط تشعبي'; base.props.href = 'https://google.com'; base.style = { ...base.style, color: '#2563eb', textDecoration: 'underline', fontSize: '14px', padding: '4px 8px', width: 'auto' }; break;
+        case 'listview': base.props.items = 'العنصر الأول, العنصر الثاني, العنصر الثالث'; base.style = { ...base.style, backgroundColor: '#ffffff', color: '#1f2937', padding: '8px 24px', border: '1px solid #e5e7eb', fontSize: '14px' }; break;
+        case 'gridview': base.props.items = 'بطاقة 1, بطاقة 2, بطاقة 3, بطاقة 4'; base.style = { ...base.style, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', padding: '8px' }; break;
+        case 'recyclerview': base.props.items = 'عنصر 1 | وصف قصير, عنصر 2 | وصف قصير'; base.style = { ...base.style, display: 'flex', flexDirection: 'column', gap: '6px', padding: '8px' }; break;
+        case 'spinner': base.props.items = 'خيار 1, خيار 2, خيار 3'; base.style = { ...base.style, backgroundColor: '#ffffff', color: '#111827', border: '1px solid #cbd5e1', padding: '9px', borderRadius: '8px', margin: '4px', width: 'auto', fontSize: '14px' }; break;
+        case 'viewpager': base.props.items = 'الشريحة 1, الشريحة 2, الشريحة 3'; base.style = { ...base.style, display: 'flex', overflowX: 'auto', gap: '8px', padding: '8px' }; break;
+        case 'table': base.props.items = 'الاسم | السعر\nمنتج 1 | $10\nمنتج 2 | $25'; base.style = { ...base.style, width: '100%', borderCollapse: 'collapse', fontSize: '13px', backgroundColor: '#ffffff', color: '#111827', padding: '0px' }; break;
+        case 'lottie': base.props = { src: '', text: 'Lottie Animation' }; base.style = { ...base.style, width: '140px', height: '140px', alignSelf: 'center', margin: '6px', padding: '4px' }; break;
+        case 'wavesidebar': base.props.items = 'أ, ب, ت, ث, ج, ح'; base.style = { ...base.style, display: 'flex', flexDirection: 'column', alignItems: 'center', width: '36px', backgroundColor: '#1e293b', color: '#fff', borderRadius: '18px', padding: '6px 2px', fontSize: '11px', gap: '3px', alignSelf: 'flex-end', margin: '4px' }; break;
+        case 'patternlock': base.style = { ...base.style, display: 'grid', gridTemplateColumns: 'repeat(3, 18px)', gap: '18px', justifyContent: 'center', padding: '16px', backgroundColor: '#0f172a', borderRadius: '12px', margin: '6px', width: 'auto', alignSelf: 'center' }; break;
+        case 'codeview': base.props.text = 'console.log("مرحباً!");'; base.style = { ...base.style, backgroundColor: '#0f172a', color: '#38bdf8', fontFamily: 'monospace', padding: '12px', borderRadius: '8px', margin: '6px', fontSize: '13px', direction: 'ltr', width: 'auto', overflowX: 'auto' }; break;
+        case 'otpview': base.style = { ...base.style, display: 'flex', justifyContent: 'center', gap: '8px', padding: '10px', direction: 'ltr' }; break;
+        case 'countdown': base.props.text = '02:14:55'; base.style = { ...base.style, backgroundColor: '#1e293b', color: '#fbbf24', fontSize: '20px', fontWeight: 'bold', textAlign: 'center', padding: '12px', borderRadius: '10px', margin: '6px', width: 'auto', fontFamily: 'monospace' }; break;
+        case 'mapview': base.props.src = 'https://maps.google.com/maps?q=Baghdad&t=&z=11&ie=UTF8&iwloc=&output=embed'; base.style = { ...base.style, width: '100%', height: '180px', border: 'none', padding: '0px' }; break;
+        case 'signinbtn': base.props.text = 'تسجيل الدخول باستخدام Google'; base.style = { ...base.style, backgroundColor: '#ffffff', color: '#374151', border: '1px solid #d1d5db', padding: '10px 16px', borderRadius: '8px', margin: '6px', fontWeight: 'bold', fontSize: '14px', textAlign: 'center', boxShadow: '0 1px 3px rgba(0,0,0,0.1)', width: 'auto' }; break;
+        case 'youtube': base.props.src = 'https://www.youtube.com/embed/dQw4w9WgXcQ'; base.style = { ...base.style, width: '100%', height: '190px', border: 'none', padding: '0px' }; break;
+        case 'analogclock': base.style = { ...base.style, width: '96px', height: '96px', borderRadius: '50%', border: '3px solid #1e293b', backgroundColor: '#fff', alignSelf: 'center', margin: '8px', padding: '0px', position: 'relative' }; break;
+        case 'digitalclock': base.style = { ...base.style, fontSize: '22px', fontWeight: 'bold', fontFamily: 'monospace', textAlign: 'center', padding: '8px', color: '#111827' }; break;
+        case 'timepicker': base.style = { ...base.style, backgroundColor: '#ffffff', color: '#111827', border: '1px solid #cbd5e1', padding: '9px', borderRadius: '8px', margin: '4px', width: 'auto', fontSize: '14px' }; break;
+        case 'datepicker': base.style = { ...base.style, backgroundColor: '#ffffff', color: '#111827', border: '1px solid #cbd5e1', padding: '9px', borderRadius: '8px', margin: '4px', width: 'auto', fontSize: '14px' }; break;
+        case 'calendar': base.style = { ...base.style, backgroundColor: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '10px', margin: '6px', width: 'auto', fontSize: '12px', color: '#1e293b' }; break;
+      }
+      return base;
+    }
+
+    function findNodeAndParent(id, list = currentProject?.tree || [], parent = null) { for (let i = 0; i < list.length; i++) { if (list[i].id === id) return { node: list[i], parent, list, index: i }; if (list[i].children && list[i].children.length > 0) { const res = findNodeAndParent(id, list[i].children, list[i]); if (res) return res; } } return null; }
+    function isDescendant(parentId, targetId) { const f = findNodeAndParent(parentId); if (!f) return false; const check = (n) => n.id === targetId || (n.children || []).some(check); return check(f.node); }
+    function resolveAssetUrl(src) { if (!src || !currentProject) return src; const found = (currentProject.assets || []).find(a => a.path === src || a.name === src); return found ? found.dataUrl : src; }
+
+    function renderCanvas() {
+      if (!currentProject) return;
+      if (typeof syncActivePageToStore === 'function') syncActivePageToStore();
+      canvasShadow.innerHTML = '';
+      const cssFile = (currentProject.files || []).find(f => f.name === 'styles.css'), projectCss = (cssFile ? cssFile.content : '').replace(/\b(html|body)\b/gi, '.sw-canvas-root'), styleTag = document.createElement('style');
+      styleTag.textContent = `* { box-sizing: border-box; -webkit-user-select: none !important; user-select: none !important; -webkit-touch-callout: none !important; } .sw-canvas-root { width: 100%; height: 100%; min-height: 100%; position: relative; padding: ${currentProject.padding || '0px'}; background-color: ${currentProject.bgColor || '#ffffff'}; direction: ${currentProject.dir || 'rtl'}; display: flex; flex-direction: column; align-items: flex-start; font-family: system-ui, -apple-system, sans-serif; } ${projectCss} .builder-node { position: relative; cursor: pointer; touch-action: pan-y; min-width: 0; } .builder-node.selected { outline: 2px solid #2563eb !important; outline-offset: -2px; } .builder-node.dragging-src { opacity: 0.4; } .node-badge { display: none; position: absolute; top: 0; left: 0; background: #2563eb; color: #fff; font-size: 9px; padding: 1px 5px; border-radius: 0 0 4px 0; z-index: 9999; pointer-events: none; font-weight: bold; } .builder-node.selected > .node-badge { display: block; } ${appPrefs.showGuides ? `.drop-container { min-height: 44px; outline: 1px dashed #cbd5e1; outline-offset: -1px; }` : ''} .drag-over { background-color: rgba(96, 165, 250, 0.25) !important; outline: 2px dashed #2563eb !important; outline-offset: -2px; } .ad-marker-box { background: repeating-linear-gradient(45deg, #fef3c7, #fef3c7 10px, #fde68a 10px, #fde68a 20px); border: 2px dashed #d97706; color: #92400e; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; font-weight: bold; font-size: 12px; border-radius: 6px; } .sw-empty-hint { margin: auto; text-align: center; color: #9ca3af; font-size: 0.78rem; padding: 16px 10px; border: 1.5px dashed #d1d5db; border-radius: 8px; width: 90%; pointer-events: none; } @keyframes swSpin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }`;
+      canvasShadow.appendChild(styleTag);
+      const root = document.createElement('div'); root.className = 'sw-canvas-root'; root.id = 'canvasRoot';
+      if (currentProject.tree.length === 0) root.innerHTML = `<div class="sw-empty-hint">المشروع فارغ ✨<br>اسحب وأفلت أي مكون من القائمة اليسرى هنا لإضافته</div>`;
+      else currentProject.tree.forEach(node => root.appendChild(createBuilderDom(node, null)));
+      root.addEventListener('click', () => { selectedId = null; renderCanvas(); });
+      canvasShadow.appendChild(root); renderPropBar();
+      if (typeof updateActiveViewPill === 'function') updateActiveViewPill();
+      if (typeof syncBlocksToCodeFiles === 'function') syncBlocksToCodeFiles(currentProject);
+      if (typeof updateBlocksTabBadge === 'function') updateBlocksTabBadge();
+      if (typeof refreshCodeFileSelector === 'function') refreshCodeFileSelector();
+      if (document.getElementById('panelBlocks')?.classList.contains('active') && typeof renderBlocksTab === 'function') renderBlocksTab();
+      autoSaveCurrent();
+    }
+
+    const PSEUDO_STYLE_KEYS = new Set(['translationX','translationY','scaleX','scaleY','rotation','weightSum']);
+    function applyStyles(el, st, nodeType = '', parentNode = null) {
+      const styleObj = st || {};
+      el.style.width = '';
+      el.style.height = '';
+      el.style.alignSelf = '';
+      el.style.flex = '';
+      el.style.flexGrow = '';
+      el.style.flexBasis = '';
+      el.style.flexShrink = '';
+      el.style.minWidth = '';
+      el.style.minHeight = '';
+      el.style.maxWidth = '';
+      el.style.overflow = '';
+      el.style.overflowX = '';
+      el.style.overflowY = '';
+      el.style.transform = '';
+      el.style.backgroundImage = '';
+      el.style.backgroundSize = '';
+      el.style.backgroundPosition = '';
+      el.style.opacity = '';
+
+      for (const [k, rawV] of Object.entries(styleObj)) {
+        if (PSEUDO_STYLE_KEYS.has(k)) continue;
+        if (rawV === undefined || rawV === null || rawV === '') { el.style[k] = ''; continue; }
+        if (k === 'backgroundImage') {
+          const cleanBg = String(rawV).replace(/^url\(['"]?|['"]?\)$/g, '');
+          const resolved = resolveAssetUrl(cleanBg);
+          el.style.backgroundImage = resolved ? `url("${resolved}")` : '';
+          el.style.backgroundSize = styleObj.backgroundSize || 'cover';
+          el.style.backgroundPosition = styleObj.backgroundPosition || 'center';
+          continue;
+        }
+        const v = normalizeCssUnit(k, rawV);
+        el.style[k] = v;
+      }
+
+      // دمج التحويلات الهندسية (TranslationX/Y, ScaleX/Y, Rotation)
+      const tfParts = [];
+      if (styleObj.translationX !== undefined && styleObj.translationX !== '' && parseFloat(styleObj.translationX) !== 0) {
+        tfParts.push(`translateX(${normalizeCssUnit('translationX', styleObj.translationX)})`);
+      }
+      if (styleObj.translationY !== undefined && styleObj.translationY !== '' && parseFloat(styleObj.translationY) !== 0) {
+        tfParts.push(`translateY(${normalizeCssUnit('translationY', styleObj.translationY)})`);
+      }
+      if (styleObj.scaleX !== undefined && styleObj.scaleX !== '' && Number(styleObj.scaleX) !== 1) {
+        tfParts.push(`scaleX(${Number(styleObj.scaleX)})`);
+      }
+      if (styleObj.scaleY !== undefined && styleObj.scaleY !== '' && Number(styleObj.scaleY) !== 1) {
+        tfParts.push(`scaleY(${Number(styleObj.scaleY)})`);
+      }
+      if (styleObj.rotation !== undefined && styleObj.rotation !== '' && parseFloat(styleObj.rotation) !== 0) {
+        tfParts.push(`rotate(${parseFloat(styleObj.rotation)}deg)`);
+      }
+      if (tfParts.length) el.style.transform = tfParts.join(' ');
+
+      const parentDir = parentNode
+        ? (parentNode.style?.flexDirection || (['linear_h','scroll_h'].includes(parentNode.type) ? 'row' : 'column'))
+        : (el.parentElement && el.parentElement.style && el.parentElement.style.flexDirection === 'row' ? 'row' : 'column');
+      const isParentRow = parentDir === 'row';
+
+      const normW = normalizeCssUnit('width', styleObj.width || '');
+      const normH = normalizeCssUnit('height', styleObj.height || '');
+      const weightNum = parseFloat(styleObj.flexGrow || '0');
+      const hasWeight = !isNaN(weightNum) && weightNum > 0;
+
+      // تطبيق العرض (Width) بشكل حقيقي ومباشر على الشاشة (match_parent / wrap_content / custom dp)
+      if (normW === '100%') {
+        el.style.width = '100%';
+        if (isParentRow && !hasWeight) {
+          el.style.flex = '1 1 0%';
+          el.style.minWidth = '0px';
+        } else if (!isParentRow && !styleObj.alignSelf) {
+          el.style.alignSelf = 'stretch';
+        }
+      } else if (normW === 'auto') {
+        el.style.width = (nodeType === 'imageview' || nodeType === 'avatar') ? 'auto' : 'fit-content';
+        el.style.maxWidth = '100%';
+        if (!isParentRow && !styleObj.alignSelf) {
+          el.style.alignSelf = (nodeType === 'avatar' ? 'center' : 'flex-start');
+        }
+        if (isParentRow && !hasWeight) {
+          el.style.flexShrink = '0';
+        }
+      } else if (normW) {
+        el.style.width = normW;
+        el.style.minWidth = '0px';
+        el.style.maxWidth = '100%';
+        if (!isParentRow && !styleObj.alignSelf) {
+          el.style.alignSelf = (nodeType === 'avatar' ? 'center' : 'flex-start');
+        }
+        if (!hasWeight) {
+          el.style.flexShrink = '0';
+        }
+      }
+
+      // تطبيق الارتفاع (Height) بشكل حقيقي ومباشر على الشاشة (match_parent / wrap_content / custom dp)
+      if (hasWeight) {
+        el.style.flexGrow = String(weightNum);
+        el.style.flexBasis = '0px';
+        el.style.minWidth = '0px';
+        el.style.minHeight = '0px';
+      } else if (normH === '100%') {
+        if (isParentRow) {
+          el.style.height = '100%';
+          if (!styleObj.alignSelf) el.style.alignSelf = 'stretch';
+        } else {
+          el.style.flex = '1 1 0%';
+          el.style.height = '100%';
+          el.style.minHeight = '0px';
+        }
+      } else if (normH === 'auto') {
+        el.style.height = 'auto';
+        if (!isParentRow) {
+          el.style.flexGrow = '0';
+          el.style.flexBasis = 'auto';
+          el.style.flexShrink = '0';
+        }
+      } else if (normH) {
+        el.style.height = normH;
+        el.style.minHeight = '0px';
+        if (!isParentRow) {
+          el.style.flexGrow = '0';
+          el.style.flexBasis = 'auto';
+          el.style.flexShrink = '0';
+        }
+      }
+
+      // قفل خواص كل تخطيط مع احترام Orientation المختار دون تحويل Linear إلى Scroll أبداً
+      if (nodeType === 'linear_v' || nodeType === 'linear_h') {
+        const dir = styleObj.flexDirection || (nodeType === 'linear_h' ? 'row' : 'column');
+        if (dir === 'none') {
+          el.style.display = 'block';
+        } else {
+          el.style.display = 'flex';
+          el.style.flexDirection = dir;
+        }
+        el.style.overflow = 'hidden';
+        el.style.minWidth = '0px';
+        el.style.maxWidth = '100%';
+      } else if (nodeType === 'scroll_v') {
+        el.style.display = 'flex';
+        el.style.flexDirection = 'column';
+        el.style.overflowY = 'auto';
+        el.style.overflowX = 'hidden';
+        el.style.minWidth = '0px';
+      } else if (nodeType === 'scroll_h') {
+        el.style.display = 'flex';
+        el.style.flexDirection = 'row';
+        el.style.overflowX = 'auto';
+        el.style.overflowY = 'hidden';
+        el.style.minWidth = '0px';
+      } else if (nodeType === 'swiperefresh') {
+        el.style.display = 'flex';
+        el.style.flexDirection = 'column';
+        el.style.overflow = 'hidden';
+        el.style.minWidth = '0px';
+      } else if (nodeType === 'relativelayout') {
+        el.style.position = 'relative';
+        el.style.overflow = 'hidden';
+      } else if (nodeType === 'imageview' || nodeType === 'avatar') {
+        el.style.display = 'block';
+        el.style.maxWidth = '100%';
+        el.style.objectFit = styleObj.objectFit || 'cover';
+      }
+    }
+
+    function createBuilderDom(node, parentNode = null) {
+      let el;
+      if (node.tag) { el = document.createElement(node.tag); if (node.className) el.className = node.className; for (const [k, v] of Object.entries(node.attrs || {})) if (!['style','class','id'].includes(k)) el.setAttribute(k, k === 'src' ? resolveAssetUrl(v) : v); if (isContainerType(node.type)) { el.classList.add('drop-container'); node.children.forEach(c => el.appendChild(createBuilderDom(c, node))); } else if (node.props.rawHtml !== undefined) el.innerHTML = node.props.rawHtml; else if (node.props.text !== undefined) el.textContent = node.props.text; }
+      else if (isContainerType(node.type)) { el = document.createElement('div'); el.className = 'drop-container'; }
+      else if (isAdType(node.type)) { el = document.createElement('div'); el.className = 'ad-marker-box'; const pub = normalizeAdsensePubId(currentProject.adsensePubId || '') || normalizeAdsensePubId(appPrefs.account.pubId || ''); el.innerHTML = `<span>📢 ${escapeHtml(node.props.adLabel || node.type)}</span><small style="font-size:10px;opacity:0.9;">${pub ? escapeHtml('AdSense • ' + pub + (node.props.slotId ? ' • ' + node.props.slotId : '')) : '⚠️ أضف معرّف ناشر AdSense'}</small>`; }
+      else if (node.type === 'spacer') { el = document.createElement('div'); if (appPrefs.showGuides) el.style.border = '1px dotted #cbd5e1'; }
+      else if (node.type === 'collapsingtoolbar') { el = document.createElement('header'); const [title, sub] = (node.props.text || 'عنوان|فرعي').split('|'); el.innerHTML = `<small style="font-size:11px;opacity:0.8;">${escapeHtml(sub || '')}</small><strong style="font-size:18px;">${escapeHtml(title || 'Toolbar')}</strong>`; }
+      else if (node.type === 'textinputlayout') { el = document.createElement('div'); el.innerHTML = `<div style="font-size:11px;color:#2563eb;font-weight:bold;margin-bottom:2px;">${escapeHtml(node.props.text || 'Label')}</div><input readonly placeholder="${escapeAttr(node.props.placeholder || '')}" style="width:100%;border:none;outline:none;background:transparent;font-size:14px;color:inherit;">`; }
+      else if (node.type === 'autocomplete') { el = document.createElement('input'); el.type = 'text'; el.placeholder = node.props.placeholder || 'إكمال تلقائي...'; el.readOnly = true; }
+      else if (node.type === 'radiobutton') { el = document.createElement('div'); el.innerHTML = `<input type="radio" onclick="return false;"> <span>${escapeHtml(node.props.text || 'RadioButton')}</span>`; }
+      else if (['alertbox', 'badge', 'signinbtn', 'footerpro'].includes(node.type)) { el = document.createElement('div'); el.textContent = node.props.text || ''; }
+      else if (node.type === 'navbarpro') { el = document.createElement('header'); const links = (node.props.items || '').split(',').map(s => `<span style="font-size:12px;opacity:0.9;">${escapeHtml(s.trim())}</span>`).join(''); el.innerHTML = `<b>${escapeHtml(node.props.text || '')}</b><div style="display:flex;gap:10px;">${links}</div>`; }
+      else if (node.type === 'herosection') { el = document.createElement('section'); const [h, sub, btn] = (node.props.text || '').split('|'); el.innerHTML = `<h2 style="margin:0;font-size:20px;">${escapeHtml(h||'')}</h2><p style="margin:0;font-size:13px;opacity:0.85;">${escapeHtml(sub||'')}</p><span style="background:#f59e0b;color:#111;padding:7px 16px;border-radius:8px;font-weight:bold;font-size:13px;">${escapeHtml(btn||'ابدأ')}</span>`; }
+      else if (node.type === 'pricingcard') { el = document.createElement('div'); const [t, p, feats, b] = (node.props.text || '').split('|'); el.innerHTML = `<h3 style="margin:0;color:#1e293b;">${escapeHtml(t||'')}</h3><div style="font-size:24px;font-weight:bold;color:#2563eb;margin:6px 0;">${escapeHtml(p||'')}</div><div style="font-size:12px;color:#475569;margin-bottom:10px;">${(feats||'').split(',').map(x=>`<div>✔ ${escapeHtml(x.trim())}</div>`).join('')}</div><div style="background:#2563eb;color:#fff;padding:8px;border-radius:8px;font-weight:bold;">${escapeHtml(b||'اشترك')}</div>`; }
+      else if (node.type === 'statscard') { el = document.createElement('div'); const [num, lbl] = (node.props.text || '').split('|'); el.innerHTML = `<div style="font-size:24px;font-weight:bold;color:#2563eb;">${escapeHtml(num||'')}</div><div style="font-size:12px;color:#64748b;">${escapeHtml(lbl||'')}</div>`; }
+      else if (node.type === 'testimonial') { el = document.createElement('div'); const [q, au] = (node.props.text || '').split('|'); el.innerHTML = `<p style="margin:0 0 6px;font-size:13px;color:#1e293b;">"${escapeHtml(q||'')}"</p><small style="color:#10b981;font-weight:bold;">— ${escapeHtml(au||'')}</small>`; }
+      else if (node.type === 'faq') { el = document.createElement('details'); const [q, a] = (node.props.text || '').split('|'); el.innerHTML = `<summary style="font-weight:bold;font-size:13px;">${escapeHtml(q||'')}</summary><p style="margin:6px 0 0;font-size:12px;color:#475569;">${escapeHtml(a||'')}</p>`; }
+      else if (node.type === 'contactform') { el = document.createElement('div'); const [t, b] = (node.props.text || '').split('|'); el.innerHTML = `<b style="font-size:15px;">${escapeHtml(t||'تواصل')}</b><input readonly placeholder="الاسم" style="padding:7px;border:1px solid #cbd5e1;border-radius:6px;"><input readonly placeholder="البريد الإلكتروني" style="padding:7px;border:1px solid #cbd5e1;border-radius:6px;"><textarea readonly placeholder="الرسالة" style="padding:7px;border:1px solid #cbd5e1;border-radius:6px;"></textarea><div style="background:#2563eb;color:#fff;padding:8px;text-align:center;border-radius:6px;font-weight:bold;">${escapeHtml(b||'إرسال')}</div>`; }
+      else if (node.type === 'socialicons') { el = document.createElement('div'); (node.props.items || '').split(',').forEach(s => { const sp = document.createElement('span'); sp.textContent = s.trim(); sp.style.cssText = 'background:#f1f5f9;padding:5px 10px;border-radius:20px;'; el.appendChild(sp); }); }
+      else if (node.type === 'bottomnav') { el = document.createElement('div'); (node.props.items || '').split(',').forEach(it => { const sp = document.createElement('span'); sp.textContent = it.trim(); el.appendChild(sp); }); }
+      else if (node.type === 'tabs') { el = document.createElement('div'); (node.props.items || '').split(',').forEach((it, idx) => { const sp = document.createElement('span'); sp.textContent = it.trim(); sp.style.cssText = `flex:1; text-align:center; padding:6px; ${idx===0 ? 'border-bottom:2px solid #2563eb; font-weight:bold; color:#2563eb;' : 'color:#64748b;'}`; el.appendChild(sp); }); }
+      else if (node.type === 'textview') { el = document.createElement('p'); el.textContent = node.props.text || ''; }
+      else if (node.type === 'heading') { el = document.createElement('h1'); el.textContent = node.props.text || ''; }
+      else if (['button', 'outline_btn'].includes(node.type)) { el = document.createElement('button'); el.type = 'button'; el.textContent = node.props.text || ''; }
+      else if (node.type === 'link') { el = document.createElement('a'); el.href = '#'; el.textContent = node.props.text || ''; el.onclick = e => e.preventDefault(); }
+      else if (node.type === 'divider') { el = document.createElement('hr'); }
+      else if (node.type === 'edittext') { el = document.createElement('input'); el.type = node.props.inputType || 'text'; el.placeholder = node.props.placeholder || ''; el.readOnly = true; }
+      else if (node.type === 'textarea') { el = document.createElement('textarea'); el.placeholder = node.props.placeholder || ''; el.readOnly = true; }
+      else if (['checkbox', 'switch'].includes(node.type)) { el = document.createElement('div'); el.innerHTML = `<input type="checkbox" onclick="return false;"> <span>${escapeHtml(node.props.text || '')}</span>`; }
+      else if (node.type === 'radiogroup') { el = document.createElement('div'); (node.props.items || '').split(',').forEach(it => { const r = document.createElement('div'); r.innerHTML = `<input type="radio" onclick="return false;"> <span>${escapeHtml(it.trim())}</span>`; el.appendChild(r); }); }
+      else if (node.type === 'seekbar') { el = document.createElement('input'); el.type = 'range'; }
+      else if (node.type === 'progressbar') { el = document.createElement('progress'); el.max = 100; el.value = parseInt(node.props.value || '65', 10); }
+      else if (node.type === 'ratingbar') { el = document.createElement('div'); const v = parseInt(node.props.value || '4', 10); el.textContent = '★'.repeat(Math.max(0, v)) + '☆'.repeat(Math.max(0, 5 - v)); }
+      else if (node.type === 'searchview') { el = document.createElement('div'); el.innerHTML = `<span>🔍</span><input type="text" placeholder="${escapeAttr(node.props.placeholder || 'بحث...')}" readonly style="border:none;background:transparent;outline:none;width:100%;padding:0 6px;">`; }
+      else if (node.type === 'fileupload') { el = document.createElement('div'); el.textContent = node.props.text || '📎 اختر ملفاً'; }
+      else if (['imageview', 'avatar'].includes(node.type)) { el = document.createElement('img'); el.src = resolveAssetUrl(node.props.src || ''); }
+      else if (node.type === 'video') { const src = resolveAssetUrl(node.props.src || ''); if (src) { el = document.createElement('video'); el.controls = true; el.src = src; } else { el = document.createElement('div'); el.style.cssText = 'color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;'; el.textContent = '🎬 مشغل فيديو'; } }
+      else if (node.type === 'audio') { const src = resolveAssetUrl(node.props.src || ''); if (src) { el = document.createElement('audio'); el.controls = true; el.src = src; } else { el = document.createElement('div'); el.style.cssText = 'background:#f1f5f9;color:#334155;padding:12px;border-radius:8px;text-align:center;font-size:12px;'; el.textContent = '🎵 مشغل صوت'; } }
+      else if (['webview', 'mapview', 'youtube'].includes(node.type)) { el = document.createElement('div'); el.style.cssText = 'background:#f1f5f9; color:#334155; display:flex; align-items:center; justify-content:center; font-size:12px;'; el.textContent = (node.type === 'mapview' ? '🗺️ خريطة جوجل' : node.type === 'youtube' ? '▶️ يوتيوب' : '🌐 متصفح'); }
+      else if (node.type === 'lottie') { el = document.createElement('div'); el.style.cssText = 'border:1px dashed #2563eb;background:#eff6ff;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;color:#1d4ed8;'; el.innerHTML = `<span style="font-size:28px;display:inline-block;animation:swSpin 2.5s linear infinite;">🌀</span><span>${(node.props.src||'').trim() ? 'Lottie جاهز ✅' : 'Lottie (اختر JSON)'}</span>`; }
+      else if (node.type === 'listview') { el = document.createElement('ul'); (node.props.items || '').split(',').forEach(it => { const li = document.createElement('li'); li.textContent = it.trim(); li.style.padding = '4px 0'; el.appendChild(li); }); }
+      else if (node.type === 'gridview') { el = document.createElement('div'); (node.props.items || '').split(',').forEach(it => { const c = document.createElement('div'); c.textContent = it.trim(); c.style.cssText = 'background:#f8fafc;border:1px solid #e2e8f0;padding:12px;border-radius:8px;text-align:center;'; el.appendChild(c); }); }
+      else if (node.type === 'recyclerview') { el = document.createElement('div'); (node.props.items || '').split(',').forEach(it => { const [t, d] = it.split('|'); const r = document.createElement('div'); r.style.cssText = 'background:#fff;border:1px solid #e2e8f0;padding:10px;border-radius:8px;'; r.innerHTML = `<b>${escapeHtml((t||'').trim())}</b><div style="font-size:12px;color:#64748b">${escapeHtml((d||'').trim())}</div>`; el.appendChild(r); }); }
+      else if (node.type === 'spinner') { el = document.createElement('select'); (node.props.items || '').split(',').forEach(it => { const op = document.createElement('option'); op.textContent = it.trim(); el.appendChild(op); }); }
+      else if (node.type === 'viewpager') { el = document.createElement('div'); (node.props.items || '').split(',').forEach(it => { const s = document.createElement('div'); s.textContent = it.trim(); s.style.cssText = 'min-width:85%;background:#eff6ff;border:1px solid #bfdbfe;padding:28px 12px;border-radius:10px;text-align:center;'; el.appendChild(s); }); }
+      else if (node.type === 'table') { el = document.createElement('table'); (node.props.items || '').split('\n').forEach((r, ri) => { const tr = document.createElement('tr'); r.split('|').forEach(cell => { const td = document.createElement(ri === 0 ? 'th' : 'td'); td.textContent = cell.trim(); td.style.cssText = 'border:1px solid #cbd5e1; padding:5px; text-align:center;'; tr.appendChild(td); }); el.appendChild(tr); }); }
+      else if (node.type === 'wavesidebar') { el = document.createElement('div'); (node.props.items || '').split(',').forEach(it => { const s = document.createElement('span'); s.textContent = it.trim(); el.appendChild(s); }); }
+      else if (node.type === 'patternlock') { el = document.createElement('div'); for (let i = 0; i < 9; i++) { const d = document.createElement('span'); d.style.cssText = 'width:12px;height:12px;border-radius:50%;background:#60a5fa;display:block;'; el.appendChild(d); } }
+      else if (node.type === 'codeview') { el = document.createElement('pre'); el.textContent = node.props.text || ''; }
+      else if (node.type === 'otpview') { el = document.createElement('div'); for (let i = 0; i < 4; i++) el.innerHTML += `<input maxlength="1" readonly style="width:38px;height:42px;text-align:center;font-size:18px;border:1px solid #cbd5e1;border-radius:8px;">`; }
+      else if (node.type === 'countdown') { el = document.createElement('div'); el.textContent = '⏳ ' + (node.props.text || '02:14:55'); }
+      else if (node.type === 'analogclock') { el = document.createElement('div'); el.innerHTML = `<div style="position:absolute;left:50%;top:22%;width:2px;height:28%;background:#1e293b;transform:translateX(-50%);"></div><div style="position:absolute;left:50%;top:50%;width:24%;height:2px;background:#ef4444;"></div>`; }
+      else if (node.type === 'digitalclock') { el = document.createElement('div'); el.textContent = new Date().toLocaleTimeString(); }
+      else if (node.type === 'timepicker') { el = document.createElement('input'); el.type = 'time'; }
+      else if (node.type === 'datepicker') { el = document.createElement('input'); el.type = 'date'; }
+      else if (node.type === 'calendar') { el = document.createElement('div'); el.innerHTML = `<div style="text-align:center;font-weight:bold;margin-bottom:6px;">التقويم</div><div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center;">${Array.from({length:30},(_,i)=>`<span style="padding:3px;background:#f1f5f9;border-radius:4px;">${i+1}</span>`).join('')}</div>`; }
+
+      if (node.customAttrs && typeof node.customAttrs === 'object') {
+        Object.entries(node.customAttrs).forEach(([ak, av]) => {
+          const cleanK = String(ak || '').trim();
+          if (cleanK && !['style','id','class','onclick'].includes(cleanK.toLowerCase())) {
+            try { el.setAttribute(cleanK, String(av ?? '')); } catch (_) {}
+          }
+        });
+      }
+      applyStyles(el, node.style, node.type, parentNode); el.classList.add('builder-node'); if (node.id === selectedId) el.classList.add('selected'); el.dataset.swId = node.id;
+      const badge = document.createElement('span'); badge.className = 'node-badge'; badge.textContent = node.name ? `${node.name} (${node.id})` : node.id; el.appendChild(badge);
+      el.addEventListener('click', (e) => { e.stopPropagation(); selectedId = node.id; renderCanvas(); });
+
+      let lpTimer = null, sx = 0, sy = 0, movingActive = false, moveGhost = null, lastHover = null, startLeft = 0, startTop = 0;
+      function cancelNodeMove() {
+        clearTimeout(lpTimer);
+        lpTimer = null;
+        movingActive = false;
+        el.classList.remove('dragging-src');
+        if (lastHover) { lastHover.classList.remove('drag-over'); lastHover = null; }
+        if (moveGhost) { moveGhost.remove(); moveGhost = null; }
+        swTrashHot(-1, -1);
+      }
+      el.addEventListener('contextmenu', (e) => { e.preventDefault(); });
+      el.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1) return; e.stopPropagation(); const t = e.touches[0]; sx = t.clientX; sy = t.clientY; movingActive = false; clearTimeout(lpTimer);
+        lpTimer = setTimeout(() => {
+          movingActive = true; selectedId = node.id; el.classList.add('dragging-src');
+          window._activeDragCleanup = cancelNodeMove;
+          if (node.style.position === 'absolute') {
+            startLeft = parseFloat(node.style.left) || el.offsetLeft || 0; startTop = parseFloat(node.style.top) || el.offsetTop || 0; showToast('حرّك العنصر بحرية ✥');
+          } else {
+            document.querySelectorAll('.touch-ghost').forEach(g => g.remove());
+            moveGhost = document.createElement('div'); moveGhost.className = 'touch-ghost'; moveGhost.textContent = '✋ نقل: ' + (node.name || node.id); moveGhost.style.left = sx + 'px'; moveGhost.style.top = sy + 'px'; document.body.appendChild(moveGhost); showToast('اسحب للمكان الجديد وأفلت ✋');
+          }
+        }, 300);
+      }, { passive: true });
+      el.addEventListener('touchmove', (e) => {
+        const t = e.touches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+        if (!movingActive) { if (Math.abs(dx) > 10 || Math.abs(dy) > 10) clearTimeout(lpTimer); return; }
+        e.stopPropagation(); e.preventDefault(); swTrashHot(t.clientX, t.clientY);
+        if (node.style.position === 'absolute') { node.style.left = Math.round(startLeft + dx) + 'px'; node.style.top = Math.round(startTop + dy) + 'px'; el.style.left = node.style.left; el.style.top = node.style.top; return; }
+        if (moveGhost) { moveGhost.style.left = t.clientX + 'px'; moveGhost.style.top = t.clientY + 'px'; }
+        if (lastHover) { lastHover.classList.remove('drag-over'); lastHover = null; }
+        const shadowHits = canvasShadow.elementsFromPoint ? canvasShadow.elementsFromPoint(t.clientX, t.clientY) : [];
+        const target = shadowHits.find(x => x.classList && x.classList.contains('builder-node') && x.dataset.swId !== node.id && !isDescendant(node.id, x.dataset.swId)) || shadowHits.find(x => x.id === 'canvasRoot');
+        if (target) { target.classList.add('drag-over'); lastHover = target; }
+      }, { passive: false });
+      el.addEventListener('touchcancel', () => { cancelNodeMove(); });
+      el.addEventListener('touchend', (e) => {
+        clearTimeout(lpTimer); if (!movingActive) return; e.stopPropagation();
+        const tt = e.changedTouches[0], hot = swOverTrash(tt.clientX, tt.clientY);
+        const wasAbs = node.style.position === 'absolute';
+        cancelNodeMove();
+        window._activeDragCleanup = null;
+        if (hot) { deleteNode(node.id); showToast('تم الحذف 🗑️'); return; }
+        if (wasAbs) { saveHistory(); renderCanvas(); return; }
+        const shadowHits = canvasShadow.elementsFromPoint ? canvasShadow.elementsFromPoint(tt.clientX, tt.clientY) : [];
+        const targetEl = shadowHits.find(x => x.classList && x.classList.contains('builder-node') && x.dataset.swId !== node.id && !isDescendant(node.id, x.dataset.swId)), rootEl = shadowHits.find(x => x.id === 'canvasRoot');
+        if (targetEl) { const targetInfo = findNodeAndParent(targetEl.dataset.swId), srcInfo = findNodeAndParent(node.id); if (targetInfo && srcInfo) { saveHistory(); srcInfo.list.splice(srcInfo.index, 1); if (isContainerType(targetInfo.node.type)) targetInfo.node.children.push(srcInfo.node); else { const ut = findNodeAndParent(targetInfo.node.id); ut.list.splice(ut.index, 0, srcInfo.node); } renderCanvas(); } }
+        else if (rootEl) { const srcInfo = findNodeAndParent(node.id); if (srcInfo) { saveHistory(); srcInfo.list.splice(srcInfo.index, 1); currentProject.tree.push(srcInfo.node); renderCanvas(); } }
+      });
+      if (!node.tag && isContainerType(node.type)) { if (node.children.length === 0 && appPrefs.showGuides) { const hint = document.createElement('div'); hint.style.cssText = 'font-size:10px; color:#94a3b8; text-align:center; padding:6px; pointer-events:none; margin:auto;'; hint.textContent = node.type === 'relativelayout' ? 'تخطيط حر' : 'حاوية فارغة'; el.appendChild(hint); } else node.children.forEach(c => el.appendChild(createBuilderDom(c, node))); }
+      return el;
+    }
+
+    function instantiateCustomWidget(wid) {
+      const list = Array.isArray(appPrefs.customWidgets) ? appPrefs.customWidgets : [];
+      const cw = list.find(w => w.id === wid);
+      if (!cw || !cw.template) return createNode('linear_v');
+      const clone = JSON.parse(JSON.stringify(cw.template));
+      (function reId(node) {
+        node.id = (node.type || 'widget').replace(/_/g, '') + (idCounter++);
+        if (Array.isArray(node.children)) node.children.forEach(reId);
+      })(clone);
+      if (!clone.name) clone.name = cw.name || '';
+      return clone;
+    }
+
+    function addWidgetToCanvas(widgetType, targetNode = null) {
+      if (!currentProject) return null;
+      saveHistory();
+      const n = String(widgetType || '').startsWith('custom_widget:')
+        ? instantiateCustomWidget(widgetType.slice('custom_widget:'.length))
+        : createNode(widgetType);
+
+      let parentContainer = null;
+      if (targetNode) {
+        if (isContainerType(targetNode.type)) parentContainer = targetNode;
+        else {
+          const tInfo = findNodeAndParent(targetNode.id);
+          if (tInfo && tInfo.parent) parentContainer = tInfo.parent;
+        }
+      } else {
+        const selInfo = selectedId ? findNodeAndParent(selectedId) : null;
+        if (selInfo && isContainerType(selInfo.node.type)) parentContainer = selInfo.node;
+      }
+
+      // منع خروج العناصر عن الحافة عند الإفلات داخل Linear(H) أو حاوية أفقية
+      if (parentContainer && (parentContainer.type === 'linear_h' || parentContainer.type === 'scroll_h' || parentContainer.style?.flexDirection === 'row')) {
+        if (!n.style.width || n.style.width === '100%') {
+          n.style.width = isContainerType(n.type) ? 'auto' : 'auto';
+          if (isContainerType(n.type)) {
+            n.style.flexGrow = n.style.flexGrow || '1';
+            n.style.minWidth = '48px';
+          }
+        }
+      }
+
+      if (targetNode) {
+        if (targetNode.type === 'relativelayout') { n.style.position = 'absolute'; n.style.left = '16px'; n.style.top = '16px'; n.style.width = 'auto'; }
+        if (isContainerType(targetNode.type)) targetNode.children.push(n);
+        else { const tInfo = findNodeAndParent(targetNode.id); if (tInfo) tInfo.list.splice(tInfo.index, 0, n); else currentProject.tree.push(n); }
+      } else {
+        const selInfo = selectedId ? findNodeAndParent(selectedId) : null;
+        if (selInfo && isContainerType(selInfo.node.type)) selInfo.node.children.push(n);
+        else currentProject.tree.push(n);
+      }
+      selectedId = n.id;
+      renderCanvas();
+      showToast(`تمت إضافة ${n.id} — تم توليد الكود وربطه بالبلوكات تلقائياً ✨`);
+      return n;
+    }
+    function handleDropOnNode(targetNode, widgetType) { addWidgetToCanvas(widgetType, targetNode); }
+    function isPointOverCanvasHost(x, y) {
+      const host = document.getElementById('canvasHost');
+      if (!host) return false;
+      const r = host.getBoundingClientRect();
+      return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+    }
+
+    function dropWidgetAtPoint(type, x, y) {
+      if (!isPointOverCanvasHost(x, y)) return false;
+      const shadowHits = canvasShadow.elementsFromPoint ? canvasShadow.elementsFromPoint(x, y) : [];
+      const nodeEl = shadowHits.find(el => el.classList && el.classList.contains('builder-node'));
+      if (nodeEl) {
+        const f = findNodeAndParent(nodeEl.dataset.swId);
+        if (f) { handleDropOnNode(f.node, type); return true; }
+      }
+      addWidgetToCanvas(type, null);
+      return true;
+    }
+
+    // السحب والإفلات فقط لإضافة المكونات — تم تعطيل الإضافة بالنقر المنفرد ومنع تعليق الشبح عند الضغط المطول
+    function bindWidgetPillDrag(pill) {
+      if (!pill || pill.dataset.dragBound === '1') return;
+      pill.dataset.dragBound = '1';
+      const type = pill.dataset.type;
+      let startX = 0, startY = 0, isDragging = false, decided = false, ghost = null, lastTarget = null, holdTimer = null, mouseActive = false;
+
+      function cleanupPillDrag() {
+        clearTimeout(holdTimer);
+        holdTimer = null;
+        isDragging = false;
+        decided = false;
+        mouseActive = false;
+        if (lastTarget) { lastTarget.classList.remove('drag-over'); lastTarget = null; }
+        if (ghost) { ghost.remove(); ghost = null; }
+        document.querySelectorAll('.touch-ghost').forEach(g => g.remove());
+      }
+
+      function startDragGhost(x, y) {
+        if (isDragging) return;
+        document.querySelectorAll('.touch-ghost').forEach(g => g.remove());
+        isDragging = true;
+        decided = true;
+        window._activeDragCleanup = cleanupPillDrag;
+        ghost = document.createElement('div');
+        ghost.className = 'touch-ghost';
+        ghost.textContent = pill.innerText.trim();
+        ghost.style.left = x + 'px';
+        ghost.style.top = y + 'px';
+        document.body.appendChild(ghost);
+      }
+
+      function updateHoverAt(x, y) {
+        if (ghost) {
+          ghost.style.left = x + 'px';
+          ghost.style.top = y + 'px';
+        }
+        if (lastTarget) { lastTarget.classList.remove('drag-over'); lastTarget = null; }
+        if (!isPointOverCanvasHost(x, y)) return;
+        const shadowHits = canvasShadow.elementsFromPoint ? canvasShadow.elementsFromPoint(x, y) : [];
+        const hit = shadowHits.find(el => el.classList && (el.classList.contains('builder-node') || el.id === 'canvasRoot'));
+        if (hit) { hit.classList.add('drag-over'); lastTarget = hit; }
+      }
+
+      pill.addEventListener('contextmenu', e => {
+        e.preventDefault();
+        e.stopPropagation();
+        cleanupPillDrag();
+      });
+
+      pill.addEventListener('touchstart', e => {
+        if (e.touches.length !== 1) return;
+        if (e.target && e.target.closest && e.target.closest('.cw-del-btn')) return;
+        const t = e.touches[0];
+        startX = t.clientX;
+        startY = t.clientY;
+        isDragging = false;
+        decided = false;
+        clearTimeout(holdTimer);
+        holdTimer = setTimeout(() => {
+          if (!decided) startDragGhost(startX, startY);
+        }, 260);
+      }, { passive: true });
+
+      pill.addEventListener('touchmove', e => {
+        const t = e.touches[0], dx = t.clientX - startX, dy = t.clientY - startY;
+        if (!decided) {
+          if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) {
+            clearTimeout(holdTimer);
+            startDragGhost(t.clientX, t.clientY);
+          } else if (Math.abs(dy) > 10) {
+            clearTimeout(holdTimer);
+            decided = true;
+            isDragging = false;
+            return;
+          }
+        }
+        if (isDragging) {
+          e.preventDefault();
+          updateHoverAt(t.clientX, t.clientY);
+        }
+      }, { passive: false });
+
+      pill.addEventListener('touchend', e => {
+        clearTimeout(holdTimer);
+        const wasDragging = isDragging;
+        const t = e.changedTouches[0];
+        cleanupPillDrag();
+        window._activeDragCleanup = null;
+        if (wasDragging && t) {
+          dropWidgetAtPoint(type, t.clientX, t.clientY);
+        } else if (!wasDragging && !decided && !(e.target && e.target.closest && e.target.closest('.cw-del-btn'))) {
+          showToast('اسحب المكون وأفلته داخل شاشة التصميم لإضافته ✋');
+        }
+      });
+
+      pill.addEventListener('touchcancel', () => {
+        cleanupPillDrag();
+        window._activeDragCleanup = null;
+      });
+
+      pill.addEventListener('mousedown', e => {
+        if (e.button !== 0) return;
+        if (e.target && e.target.closest && e.target.closest('.cw-del-btn')) return;
+        startX = e.clientX;
+        startY = e.clientY;
+        mouseActive = true;
+        isDragging = false;
+        decided = false;
+        const onMouseMove = (me) => {
+          if (!mouseActive) return;
+          const dx = me.clientX - startX, dy = me.clientY - startY;
+          if (!isDragging && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) {
+            startDragGhost(me.clientX, me.clientY);
+          }
+          if (isDragging) {
+            me.preventDefault();
+            updateHoverAt(me.clientX, me.clientY);
+          }
+        };
+        const onMouseUp = (ue) => {
+          window.removeEventListener('mousemove', onMouseMove);
+          window.removeEventListener('mouseup', onMouseUp);
+          const wasDragging = isDragging;
+          cleanupPillDrag();
+          window._activeDragCleanup = null;
+          if (wasDragging) {
+            dropWidgetAtPoint(type, ue.clientX, ue.clientY);
+          } else {
+            showToast('اسحب المكون وأفلته داخل شاشة التصميم لإضافته ✋');
+          }
+        };
+        window.addEventListener('mousemove', onMouseMove);
+        window.addEventListener('mouseup', onMouseUp);
+      });
+    }
+    document.querySelectorAll('.sw-widget-pill').forEach(bindWidgetPillDrag);
+
+    const TEXT_STYLE_TYPES = new Set([
+      'textview','heading','button','outline_btn','link','badge','alertbox',
+      'edittext','textarea','searchview','checkbox','switch','radiogroup','radiobutton','spinner',
+      'listview','gridview','recyclerview','table','codeview','countdown','digitalclock',
+      'footerpro','navbarpro','herosection','pricingcard','statscard','testimonial',
+      'faq','contactform','bottomnav','tabs','socialicons','signinbtn','fileupload',
+      'calendar','ratingbar','timepicker','datepicker','collapsingtoolbar','textinputlayout','autocomplete'
+    ]);
+    const FLEX_GAP_TYPES = new Set(['linear_h','linear_v','scroll_h','scroll_v','grid2','centerbox','card','swiperefresh']);
+    const NO_BG_TYPES = new Set(['divider','seekbar','progressbar']);
+    const NO_RADIUS_TYPES = new Set(['divider','spacer','seekbar','audio']);
+    const NO_PADDING_TYPES = new Set(['divider','spacer','imageview','avatar','video','webview','mapview','youtube']);
+
+    let propBarTab = 'basic';
+    let recentPropKeys = [];
+
+    function setPropTab(tab) {
+      propBarTab = tab || 'basic';
+      document.querySelectorAll('#propBarTabs .sw-prop-tab').forEach(b => {
+        b.classList.toggle('active', b.dataset.ptab === propBarTab);
+      });
+      renderPropBar();
+    }
+
+    function recordRecentProp(key) {
+      if (!key) return;
+      recentPropKeys = [key, ...recentPropKeys.filter(k => k !== key)].slice(0, 14);
+    }
+
+    function getOrientationLabel(n) {
+      const fd = n.style.flexDirection || (n.type === 'linear_h' ? 'row' : 'column');
+      if (fd === 'none') return 'none';
+      return fd === 'row' ? 'horizontal' : 'vertical';
+    }
+
+    function getGravitySummary(n, isLayoutGravity) {
+      if (isLayoutGravity) {
+        const a = n.style.alignSelf || 'auto';
+        if (a === 'center') return 'center';
+        if (a === 'flex-start') return 'start';
+        if (a === 'flex-end') return 'end';
+        return 'none';
+      }
+      const jc = n.style.justifyContent || '';
+      const ai = n.style.alignItems || '';
+      const parts = [];
+      if (jc === 'center' && ai === 'center') return 'center';
+      if (jc && jc !== 'flex-start') parts.push(jc.replace('flex-', ''));
+      if (ai && ai !== 'stretch' && ai !== 'flex-start') parts.push(ai.replace('flex-', ''));
+      return parts.length ? parts.join(' | ') : 'none';
+    }
+
+    function getNodePropList(n, found) {
+      const list = [];
+      const isContainer = isContainerType(n.type);
+      const isImg = n.type === 'imageview' || n.type === 'avatar';
+      const isAd = isAdType(n.type);
+      const hasTextStyle = TEXT_STYLE_TYPES.has(n.type);
+      const canFreePos = (found.parent && found.parent.type === 'relativelayout') || n.style.position === 'absolute';
+      const customAttrCount = Object.keys(n.customAttrs || {}).length;
+
+      const wrap = (key, fn) => () => { recordRecentProp(key); fn(); };
+
+      const swWidthChipIco = '<svg width="20" height="16" viewBox="0 0 24 20" fill="none" style="display:block;"><rect x="2" y="3" width="20" height="14" rx="2.5" stroke="currentColor" stroke-width="1.9"/><polygon points="8.5,7.2 5.2,10 8.5,12.8" fill="currentColor"/><polygon points="15.5,7.2 18.8,10 15.5,12.8" fill="currentColor"/></svg>';
+      const swHeightChipIco = '<svg width="16" height="20" viewBox="0 0 20 24" fill="none" style="display:block;"><rect x="3" y="2" width="14" height="20" rx="2.5" stroke="currentColor" stroke-width="1.9"/><polygon points="7.2,8.5 10,5.2 12.8,8.5" fill="currentColor"/><polygon points="7.2,15.5 10,18.8 12.8,15.5" fill="currentColor"/></svg>';
+
+      list.push({ key: 'customAttrs', ico: '<>', lbl: 'Custom attributes', val: customAttrCount ? `${customAttrCount} attrs` : 'إضافة', fn: wrap('customAttrs', () => editCustomAttrsModal(n.id)) });
+      list.push({ key: 'convert', ico: '⇄', lbl: 'Convert', val: n.type, fn: wrap('convert', () => editConvertWidgetModal(n.id)) });
+      list.push({ key: 'width', ico: swWidthChipIco, lbl: 'Width', val: formatSizeChipLabel('width', n.style.width || '100%'), fn: wrap('width', () => editSizeModal(n.id, 'width', 'Width')) });
+      if (n.type !== 'divider') {
+        list.push({ key: 'height', ico: swHeightChipIco, lbl: 'Height', val: formatSizeChipLabel('height', n.style.height || 'auto'), fn: wrap('height', () => editSizeModal(n.id, 'height', 'Height')) });
+      }
+      if (!NO_PADDING_TYPES.has(n.type) && !isAd) {
+        list.push({ key: 'padding', ico: '⤢', lbl: 'Padding', val: normalizeCssUnit('padding', n.style.padding || '0px') || '0px', fn: wrap('padding', () => editPaddingMarginModal(n.id, 'padding', 'Padding')) });
+      }
+      list.push({ key: 'margin', ico: '|↔|', lbl: 'Margin', val: normalizeCssUnit('margin', n.style.margin || '0px') || '0px', fn: wrap('margin', () => editPaddingMarginModal(n.id, 'margin', 'Margin')) });
+
+      if (['linear_h','linear_v','centerbox','radiogroup'].includes(n.type)) {
+        list.push({ key: 'orientation', ico: '▤', lbl: 'Orientation', val: getOrientationLabel(n), accent: true, fn: wrap('orientation', () => editOrientationModal(n.id)) });
+      }
+      if (['linear_h','linear_v'].includes(n.type)) {
+        list.push({ key: 'weightSum', ico: '▭', lbl: 'Weight sum', val: n.style.weightSum || '0', fn: wrap('weightSum', () => editWeightSumModal(n.id)) });
+      }
+      if (isContainer) {
+        list.push({ key: 'gravity', ico: '⌖', lbl: 'Gravity', val: getGravitySummary(n, false), fn: wrap('gravity', () => editGravityModal(n.id, false)) });
+      }
+      list.push({ key: 'layoutGravity', ico: '⊡', lbl: 'Layout gravity', val: getGravitySummary(n, true), fn: wrap('layoutGravity', () => editGravityModal(n.id, true)) });
+      list.push({ key: 'weight', ico: '⚖', lbl: 'Weight', val: n.style.flexGrow || '0', fn: wrap('weight', () => editWeightModal(n.id)) });
+
+      if (isAd) {
+        list.push({ key: 'adsense', ico: '📢', lbl: 'AdSense', val: currentProject.adsensePubId || 'غير مضبوط', accent: true, fn: wrap('adsense', () => editAdSettingsModal(n.id)) });
+        list.push({ key: 'slotId', ico: '🎯', lbl: 'Ad Slot', val: n.props.slotId || 'غير مضبوط', fn: wrap('slotId', () => editPropPrompt(n.id, 'slotId', 'معرّف الوحدة (data-ad-slot)')) });
+      }
+      if (n.props.text !== undefined) list.push({ key: 'text', ico: 'T', lbl: 'Text', val: n.props.text, accent: true, fn: wrap('text', () => editPropPrompt(n.id, 'text', 'تعديل النص', 'textarea')) });
+      if (n.props.items !== undefined) list.push({ key: 'items', ico: '☰', lbl: 'Items', val: n.props.items, fn: wrap('items', () => editPropPrompt(n.id, 'items', 'تعديل العناصر', 'textarea')) });
+      if (n.props.placeholder !== undefined) list.push({ key: 'placeholder', ico: '💬', lbl: 'Hint', val: n.props.placeholder, fn: wrap('placeholder', () => editPropPrompt(n.id, 'placeholder', 'النص التوضيحي')) });
+      if (n.props.src !== undefined) {
+        const srcLabel = isImg
+          ? (n.props.src && !n.props.src.includes('via.placeholder.com') ? formatAssetShortName(n.props.src) : 'default_image')
+          : ((n.props.src || '').split('/').pop() || 'اختر ملف');
+        const imgChipIco = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" style="display:block;"><rect x="3" y="3" width="18" height="18" rx="2.5" stroke="currentColor" stroke-width="1.9"/><circle cx="8.5" cy="8.5" r="1.5" fill="currentColor"/><path d="M4 17l5-5 4 4 3-3 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+        list.push({ key: 'src', ico: isImg ? imgChipIco : '🖼️', lbl: isImg ? 'Image' : 'Src', val: srcLabel, accent: true, fn: wrap('src', () => editMediaSrcModal(n.id)) });
+      }
+      if (n.props.href !== undefined) list.push({ key: 'href', ico: '🔗', lbl: 'Link', val: n.props.href, fn: wrap('href', () => editPropPrompt(n.id, 'href', 'الرابط')) });
+      if (n.props.value !== undefined) list.push({ key: 'value', ico: '#', lbl: 'Value', val: n.props.value, fn: wrap('value', () => editPropPrompt(n.id, 'value', 'القيمة')) });
+
+      if (isImg) {
+        const fitMap = { cover: 'CENTER_CROP', contain: 'FIT_CENTER', fill: 'FIT_XY', 'scale-down': 'CENTER_INSIDE' };
+        list.push({ key: 'objectFit', ico: '⛶', lbl: 'ScaleType', val: fitMap[n.style.objectFit || 'cover'] || 'CENTER_CROP', accent: true, fn: wrap('objectFit', () => editObjectFitModal(n.id)) });
+      }
+      if (!NO_BG_TYPES.has(n.type) && !isAd) {
+        list.push({ key: 'backgroundResource', ico: '🏞️', lbl: 'Background resource', val: n.style.backgroundImage ? 'صورة مخصصة' : 'none', fn: wrap('backgroundResource', () => editBgResourceModal(n.id)) });
+        list.push({ key: 'backgroundColor', ico: '🎨', lbl: 'Background color', val: n.style.backgroundColor || 'transparent', fn: wrap('backgroundColor', () => editColorModal(n.id, 'backgroundColor', 'Background color')) });
+      }
+      if (hasTextStyle) {
+        list.push({ key: 'fontSize', ico: 'Aa', lbl: 'Text size', val: normalizeCssUnit('fontSize', n.style.fontSize || '14px') || '14px', fn: wrap('fontSize', () => editStylePrompt(n.id, 'fontSize', 'Text size')) });
+        list.push({ key: 'color', ico: '🖍️', lbl: 'Text color', val: n.style.color || '#111', fn: wrap('color', () => editColorModal(n.id, 'color', 'Text color')) });
+        list.push({ key: 'textAlign', ico: '≡', lbl: 'Text align', val: n.style.textAlign || 'right', fn: wrap('textAlign', () => editAlignModal(n.id)) });
+      }
+      if (FLEX_GAP_TYPES.has(n.type)) {
+        list.push({ key: 'gap', ico: '⇳', lbl: 'Gap', val: normalizeCssUnit('gap', n.style.gap || '6px') || '6px', fn: wrap('gap', () => editStylePrompt(n.id, 'gap', 'المسافة بين العناصر (Gap)')) });
+      }
+      if (!NO_RADIUS_TYPES.has(n.type) && !isAd) {
+        list.push({ key: 'borderRadius', ico: '▢', lbl: 'Corner radius', val: normalizeCssUnit('borderRadius', n.style.borderRadius || '0px') || '0px', fn: wrap('borderRadius', () => editStylePrompt(n.id, 'borderRadius', 'Corner radius')) });
+      }
+      if (n.type === 'scroll_v') {
+        list.push({ key: 'maxHeight', ico: '⇕', lbl: 'Max height', val: normalizeCssUnit('maxHeight', n.style.maxHeight || '220px') || '220px', fn: wrap('maxHeight', () => editSizeModal(n.id, 'maxHeight', 'أقصى ارتفاع للتمرير')) });
+      }
+      if (isContainer) {
+        list.push({ key: 'fullscreen', ico: '⛶', lbl: 'Match screen', val: '100%', fn: wrap('fullscreen', () => makeNodeFullScreen(n.id)) });
+      }
+      if (canFreePos) {
+        const isFree = n.style.position === 'absolute';
+        list.push({ key: 'freePos', ico: '📍', lbl: 'Free position', val: isFree ? 'ON' : 'AUTO', accent: isFree, fn: wrap('freePos', () => toggleFreePosition(n.id)) });
+      }
+      if (n.type === 'grid2') {
+        list.push({ key: 'columns', ico: '⊞', lbl: 'Columns', val: n.style.gridTemplateColumns === '1fr' ? '1' : '2', fn: wrap('columns', () => swSetOrientation(n.id, n.style.gridTemplateColumns === '1fr' ? 'row' : 'column')) });
+      }
+
+      // خصائص التحويل والشفافية والـ ID المطابقة لـ Sketchware Pro
+      list.push({ key: 'translationX', ico: '⇥', lbl: 'TranslationX', val: n.style.translationX || '0', fn: wrap('translationX', () => editTransformPropModal(n.id, 'translationX', 'TranslationX', -200, 200, 1, 'px')) });
+      list.push({ key: 'translationY', ico: '⇩', lbl: 'TranslationY', val: n.style.translationY || '0', fn: wrap('translationY', () => editTransformPropModal(n.id, 'translationY', 'TranslationY', -200, 200, 1, 'px')) });
+      list.push({ key: 'scaleX', ico: '⬌', lbl: 'ScaleX', val: n.style.scaleX || '1.0', fn: wrap('scaleX', () => editTransformPropModal(n.id, 'scaleX', 'ScaleX', 0.1, 3.0, 0.1, '')) });
+      list.push({ key: 'scaleY', ico: '⬍', lbl: 'ScaleY', val: n.style.scaleY || '1.0', fn: wrap('scaleY', () => editTransformPropModal(n.id, 'scaleY', 'ScaleY', 0.1, 3.0, 0.1, '')) });
+      list.push({ key: 'rotation', ico: '↻', lbl: 'Rotation', val: (n.style.rotation || '0') + '°', fn: wrap('rotation', () => editTransformPropModal(n.id, 'rotation', 'Rotation', -360, 360, 1, '')) });
+      list.push({ key: 'opacity', ico: '◐', lbl: 'Alpha', val: n.style.opacity || '1.0', fn: wrap('opacity', () => editTransformPropModal(n.id, 'opacity', 'Alpha', 0, 1, 0.05, '')) });
+      list.push({ key: 'id', ico: '🆔', lbl: 'ID', val: n.id, accent: true, fn: wrap('id', () => editIdAndNameModal(n.id)) });
+      list.push({ key: 'duplicate', ico: '⧉', lbl: 'Duplicate', val: 'نسخ', fn: () => duplicateNode(n.id) });
+      list.push({ key: 'delete', ico: '🗑️', lbl: 'Delete', val: 'حذف', danger: true, fn: () => deleteNode(n.id) });
+      return list;
+    }
+
+    function getNodeEventList(n) {
+      const eb = currentProject?.eventBlocks || {};
+      const cnt = (k) => (eb[k] || []).length;
+      const openBlk = (evKey) => () => {
+        blkEventName = evKey;
+        if (typeof blkInsertIdx !== 'undefined') blkInsertIdx = null;
+        switchMainTab('blocks', document.querySelector('.sw-tab-btn[data-mtab="blocks"]'));
+      };
+      const items = [
+        { ico: '👆', lbl: 'onClick', val: cnt('onClick:' + n.id) ? `${cnt('onClick:' + n.id)} بلوك` : 'إضافة بلوك', accent: true, fn: openBlk('onClick:' + n.id) }
+      ];
+      if (['edittext','textarea','searchview','seekbar','autocomplete','textinputlayout'].includes(n.type)) {
+        items.push({ ico: '⌨️', lbl: 'onTextChanged', val: cnt('onInput:' + n.id) ? `${cnt('onInput:' + n.id)} بلوك` : 'إضافة بلوك', fn: openBlk('onInput:' + n.id) });
+      }
+      if (['checkbox','switch','spinner','radiogroup','radiobutton','datepicker','timepicker'].includes(n.type)) {
+        items.push({ ico: '☑️', lbl: 'onCheckedChange', val: cnt('onChange:' + n.id) ? `${cnt('onChange:' + n.id)} بلوك` : 'إضافة بلوك', fn: openBlk('onChange:' + n.id) });
+      }
+      items.push({ ico: '⚡', lbl: 'Quick Action', val: n.event?.type || 'none', fn: () => editEventModal(n.id) });
+      return items;
+    }
+
+    function renderPropBar() {
+      const bar = document.getElementById('propBar'), chips = document.getElementById('propChips');
+      if (!selectedId) { bar.classList.remove('open'); return; }
+      const found = findNodeAndParent(selectedId); if (!found) { bar.classList.remove('open'); return; }
+      const n = found.node; bar.classList.add('open');
+      document.getElementById('propBarTitle').textContent = `${n.name ? n.name + ' • ' : ''}${n.id}`;
+      document.querySelectorAll('#propBarTabs .sw-prop-tab').forEach(b => {
+        b.classList.toggle('active', b.dataset.ptab === propBarTab);
+      });
+
+      const allProps = getNodePropList(n, found);
+      let displayList;
+      if (propBarTab === 'event') {
+        displayList = getNodeEventList(n);
+      } else if (propBarTab === 'recent') {
+        displayList = recentPropKeys.map(k => allProps.find(p => p.key === k)).filter(Boolean);
+        if (!displayList.length) displayList = allProps.slice(0, 8);
+      } else {
+        displayList = allProps;
+      }
+
+      chips.innerHTML = '';
+      displayList.forEach(item => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'sw-prop-chip' + (item.danger ? ' danger' : '') + (item.accent ? ' accent' : '');
+        if (item.key) btn.dataset.propKey = item.key;
+        btn.innerHTML = `<span class="p-ico">${item.ico || '•'}</span><span class="p-lbl">${escapeHtml(item.lbl)}</span><span class="p-val">${escapeHtml(String(item.val ?? ''))}</span>`;
+        btn.onclick = item.fn;
+        chips.appendChild(btn);
+      });
+    }
+
+    function openSeeAllPropsModal() {
+      if (!selectedId) return;
+      const found = findNodeAndParent(selectedId);
+      if (!found) return;
+      const allProps = getNodePropList(found.node, found);
+      window._seeAllPropsCache = allProps;
+      openModal(`جميع خصائص: ${found.node.id}`, `
+        <input id="seeAllPropSearch" class="sw-input" placeholder="🔍 ابحث عن خاصية (Padding, Margin, Weight, Alpha...)" oninput="filterSeeAllProps(this.value)" style="margin-bottom:10px;">
+        <div id="seeAllPropsList" style="display:flex;flex-direction:column;gap:6px;">
+          ${renderSeeAllPropsRows(allProps)}
+        </div>
+      `, true);
+    }
+    function renderSeeAllPropsRows(items) {
+      if (!items.length) return '<div style="text-align:center;color:var(--sw-muted);padding:16px;">لا توجد خاصية مطابقة</div>';
+      return items.map((item, idx) => `
+        <div class="sw-menu-row" style="background:var(--sw-bg);border:1px solid var(--sw-border);border-radius:10px;padding:9px 10px;" onclick="closeModal(); window._seeAllPropsFiltered[${idx}].fn()">
+          <div class="sw-menu-ico" style="font-size:1rem;">${item.ico || '•'}</div>
+          <div class="sw-menu-txt"><strong>${escapeHtml(item.lbl)}</strong><span style="direction:ltr;">${escapeHtml(String(item.val ?? ''))}</span></div>
+          <span class="sw-menu-arrow">‹</span>
+        </div>
+      `).join('');
+    }
+    function filterSeeAllProps(q) {
+      const all = window._seeAllPropsCache || [];
+      const query = String(q || '').trim().toLowerCase();
+      const filtered = query ? all.filter(p => (p.lbl + ' ' + (p.key || '') + ' ' + (p.val || '')).toLowerCase().includes(query)) : all;
+      window._seeAllPropsFiltered = filtered;
+      const box = document.getElementById('seeAllPropsList');
+      if (box) box.innerHTML = renderSeeAllPropsRows(filtered);
+    }
+    // تهيئة مرجع التصفية عند فتح See All
+    const _origOpenSeeAll = openSeeAllPropsModal;
+    openSeeAllPropsModal = function() {
+      if (!selectedId) return;
+      const found = findNodeAndParent(selectedId);
+      if (!found) return;
+      const allProps = getNodePropList(found.node, found);
+      window._seeAllPropsCache = allProps;
+      window._seeAllPropsFiltered = allProps;
+      openModal(`جميع خصائص: ${found.node.id}`, `
+        <input id="seeAllPropSearch" class="sw-input" placeholder="🔍 ابحث عن خاصية (Padding, Margin, Weight, Alpha...)" oninput="filterSeeAllProps(this.value)" style="margin-bottom:10px;">
+        <div id="seeAllPropsList" style="display:flex;flex-direction:column;gap:6px;">
+          ${renderSeeAllPropsRows(allProps)}
+        </div>
+      `, true);
+    };
+
+    // ===== نوافذ Sketchware Pro الكاملة (Orientation, Padding, Margin, Weight, Gravity, BgResource, CustomAttrs, Convert, Transforms) =====
+    function editOrientationModal(id) {
+      const f = findNodeAndParent(id); if (!f) return;
+      const cur = getOrientationLabel(f.node);
+      window._pendingOrientation = cur;
+      openModal('Orientation', `
+        <div style="display:flex;flex-direction:column;gap:4px;direction:ltr;">
+          ${['none','horizontal','vertical'].map(opt => `
+            <label class="sw-radio-row">
+              <input type="radio" name="swOriOpt" value="${opt}" ${cur===opt?'checked':''} onchange="window._pendingOrientation=this.value" style="accent-color:var(--sw-accent);width:18px;height:18px;">
+              <span>${opt}</span>
+            </label>
+          `).join('')}
+        </div>
+        <div style="margin-top:14px;display:flex;justify-content:flex-end;gap:10px;direction:ltr;">
+          <button type="button" class="sw-btn" onclick="closeModal()">Cancel</button>
+          <button type="button" class="sw-btn primary" onclick="saveOrientationModal('${id}')">Select</button>
+        </div>
+      `, false, true);
+    }
+    function saveOrientationModal(id) {
+      const f = findNodeAndParent(id); if (!f) return;
+      const ori = window._pendingOrientation || 'vertical';
+      saveHistory();
+      if (ori === 'horizontal') {
+        f.node.style.flexDirection = 'row';
+        f.node.style.display = 'flex';
+      } else if (ori === 'vertical') {
+        f.node.style.flexDirection = 'column';
+        f.node.style.display = 'flex';
+      } else {
+        f.node.style.flexDirection = 'none';
+      }
+      closeModal();
+      renderCanvas();
+      showToast(`Orientation: ${ori} ✅`);
+    }
+
+    function parseFourSidesDp(raw) {
+      const parts = String(raw || '0').trim().split(/\s+/).map(p => parseInt(p, 10) || 0);
+      if (parts.length === 1) return { top: parts[0], right: parts[0], bottom: parts[0], left: parts[0], uniform: true };
+      if (parts.length === 2) return { top: parts[0], right: parts[1], bottom: parts[0], left: parts[1], uniform: parts[0] === parts[1] };
+      if (parts.length === 3) return { top: parts[0], right: parts[1], bottom: parts[2], left: parts[1], uniform: false };
+      return { top: parts[0], right: parts[1], bottom: parts[2], left: parts[3], uniform: parts[0] === parts[1] && parts[1] === parts[2] && parts[2] === parts[3] };
+    }
+    function editPaddingMarginModal(id, key, title) {
+      const f = findNodeAndParent(id); if (!f) return;
+      startLiveEditSession(id, key);
+      const parsed = parseFourSidesDp(f.node.style[key] || '0px');
+      const allLabel = key === 'padding' ? 'Padding on all sides' : 'Margin on all sides';
+      openModal(title, `
+        <div style="direction:ltr;display:flex;flex-direction:column;gap:10px;">
+          <div id="swPmAllWrap" style="display:${parsed.uniform ? 'block' : 'none'};">
+            <div class="sw-dp-box">
+              <input id="swPmAll" type="number" value="${parsed.top}" oninput="liveUpdatePaddingMargin('${id}','${key}')" placeholder="0">
+              <span>dp</span>
+            </div>
+          </div>
+          <label style="display:flex;align-items:center;gap:8px;font-size:0.84rem;cursor:pointer;">
+            <input id="swPmUniformChk" type="checkbox" ${parsed.uniform ? 'checked' : ''} onchange="togglePmUniformMode('${id}','${key}')" style="accent-color:var(--sw-accent);width:17px;height:17px;">
+            <span>${allLabel}</span>
+          </label>
+          <div id="swPmFourWrap" style="display:${parsed.uniform ? 'none' : 'grid'};grid-template-columns:1fr 1fr;gap:8px;">
+            <div><small style="color:var(--sw-muted);">Left</small><div class="sw-dp-box"><input id="swPmLeft" type="number" value="${parsed.left}" oninput="liveUpdatePaddingMargin('${id}','${key}')"><span>dp</span></div></div>
+            <div><small style="color:var(--sw-muted);">Top</small><div class="sw-dp-box"><input id="swPmTop" type="number" value="${parsed.top}" oninput="liveUpdatePaddingMargin('${id}','${key}')"><span>dp</span></div></div>
+            <div><small style="color:var(--sw-muted);">Right</small><div class="sw-dp-box"><input id="swPmRight" type="number" value="${parsed.right}" oninput="liveUpdatePaddingMargin('${id}','${key}')"><span>dp</span></div></div>
+            <div><small style="color:var(--sw-muted);">Bottom</small><div class="sw-dp-box"><input id="swPmBottom" type="number" value="${parsed.bottom}" oninput="liveUpdatePaddingMargin('${id}','${key}')"><span>dp</span></div></div>
+          </div>
+          <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:6px;">
+            <button type="button" class="sw-btn" onclick="cancelLiveEditModal()">Cancel</button>
+            <button type="button" class="sw-btn primary" onclick="liveUpdatePaddingMargin('${id}','${key}'); commitLiveEditModal();">Save</button>
+          </div>
+        </div>
+      `, false, true);
+    }
+    function togglePmUniformMode(id, key) {
+      const uniform = Boolean(document.getElementById('swPmUniformChk')?.checked);
+      const allW = document.getElementById('swPmAllWrap');
+      const fourW = document.getElementById('swPmFourWrap');
+      if (allW) allW.style.display = uniform ? 'block' : 'none';
+      if (fourW) fourW.style.display = uniform ? 'none' : 'grid';
+      if (!uniform) {
+        const v = document.getElementById('swPmAll')?.value || '0';
+        ['swPmLeft','swPmTop','swPmRight','swPmBottom'].forEach(elId => { const el = document.getElementById(elId); if (el) el.value = v; });
+      }
+      liveUpdatePaddingMargin(id, key);
+    }
+    function liveUpdatePaddingMargin(id, key) {
+      const uniform = Boolean(document.getElementById('swPmUniformChk')?.checked);
+      let cssVal = '0px';
+      if (uniform) {
+        const v = parseInt(document.getElementById('swPmAll')?.value || '0', 10) || 0;
+        cssVal = `${v}px`;
+      } else {
+        const l = parseInt(document.getElementById('swPmLeft')?.value || '0', 10) || 0;
+        const t = parseInt(document.getElementById('swPmTop')?.value || '0', 10) || 0;
+        const r = parseInt(document.getElementById('swPmRight')?.value || '0', 10) || 0;
+        const b = parseInt(document.getElementById('swPmBottom')?.value || '0', 10) || 0;
+        cssVal = `${t}px ${r}px ${b}px ${l}px`;
+      }
+      applyNodeStyleLive(id, key, cssVal);
+    }
+
+    function editWeightModal(id) {
+      const f = findNodeAndParent(id); if (!f) return;
+      startLiveEditSession(id, 'flexGrow');
+      const cur = parseFloat(f.node.style.flexGrow || '0') || 0;
+      openModal('Weight', `
+        <div style="direction:ltr;display:flex;flex-direction:column;gap:12px;">
+          <div style="text-align:center;font-size:2rem;font-weight:800;color:var(--sw-accent);" id="swWeightReadout">${cur}</div>
+          <input id="swWeightSlider" type="range" min="0" max="10" step="1" value="${Math.min(10, Math.max(0, Math.round(cur)))}" style="width:100%;accent-color:var(--sw-accent);" oninput="updateWeightLive('${id}', this.value)">
+          <div id="swWeightCustomWrap" style="display:none;">
+            <input id="swWeightCustomInp" type="number" step="0.5" min="0" class="sw-input" value="${cur}" placeholder="Enter custom weight..." oninput="updateWeightLive('${id}', this.value)">
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:4px;">
+            <button type="button" class="sw-btn" onclick="const w=document.getElementById('swWeightCustomWrap'); if(w) w.style.display=w.style.display==='none'?'block':'none';">Custom</button>
+            <div style="display:flex;gap:8px;">
+              <button type="button" class="sw-btn" onclick="updateWeightLive('${id}', '0')">Reset</button>
+              <button type="button" class="sw-btn primary" onclick="commitLiveEditModal()">Save</button>
+            </div>
+          </div>
+        </div>
+      `, false, true);
+    }
+    function updateWeightLive(id, rawVal) {
+      const num = Math.max(0, parseFloat(rawVal) || 0);
+      const out = document.getElementById('swWeightReadout');
+      if (out) out.textContent = String(num);
+      const sl = document.getElementById('swWeightSlider');
+      if (sl && num <= 10) sl.value = String(Math.round(num));
+      applyNodeStyleLive(id, 'flexGrow', num > 0 ? String(num) : '');
+    }
+
+    function editWeightSumModal(id) {
+      const f = findNodeAndParent(id); if (!f) return;
+      const cur = f.node.style.weightSum || '0';
+      openModal('Weight sum', `
+        <div style="direction:ltr;">
+          <input id="swWeightSumInp" type="number" min="0" step="1" class="sw-input" value="${escapeAttr(cur)}" placeholder="0">
+          <div style="font-size:0.72rem;color:var(--sw-muted);margin-top:6px;">مجموع الأوزان الكلي لتوزيع العناصر داخل Linear</div>
+          <div style="margin-top:12px;display:flex;justify-content:flex-end;gap:8px;">
+            <button type="button" class="sw-btn" onclick="closeModal()">Cancel</button>
+            <button type="button" class="sw-btn primary" onclick="saveWeightSum('${id}')">Save</button>
+          </div>
+        </div>
+      `, false, true);
+    }
+    function saveWeightSum(id) {
+      const f = findNodeAndParent(id); if (!f) return;
+      const val = document.getElementById('swWeightSumInp')?.value.trim() || '';
+      saveHistory();
+      if (!val || val === '0') delete f.node.style.weightSum;
+      else f.node.style.weightSum = val;
+      closeModal();
+      renderCanvas();
+    }
+
+    function editGravityModal(id, isLayoutGravity) {
+      const f = findNodeAndParent(id); if (!f) return;
+      if (isLayoutGravity) {
+        const cur = f.node.style.alignSelf || 'auto';
+        const opts = [
+          ['auto', 'none (auto)'],
+          ['flex-start', 'left / start'],
+          ['center', 'center_horizontal'],
+          ['flex-end', 'right / end'],
+          ['stretch', 'fill / stretch']
+        ];
+        openModal('Layout gravity', `
+          <div style="display:flex;flex-direction:column;gap:6px;direction:ltr;">
+            ${opts.map(([v, lbl]) => `<button type="button" class="sw-btn${cur===v?' primary':''}" style="justify-content:flex-start;" onclick="saveLayoutGravity('${id}','${v}')">${lbl}</button>`).join('')}
+          </div>
+        `, false, true);
+      } else {
+        const curJc = f.node.style.justifyContent || 'flex-start';
+        const curAi = f.node.style.alignItems || 'flex-start';
+        const presets = [
+          ['top | start', 'flex-start', 'flex-start'],
+          ['center_horizontal', 'flex-start', 'center'],
+          ['center_vertical', 'center', 'flex-start'],
+          ['center (both)', 'center', 'center'],
+          ['bottom | end', 'flex-end', 'flex-end'],
+          ['space-between', 'space-between', 'center']
+        ];
+        openModal('Gravity', `
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;direction:ltr;">
+            ${presets.map(([lbl, jc, ai]) => `<button type="button" class="sw-btn${curJc===jc && curAi===ai?' primary':''}" onclick="saveContainerGravity('${id}','${jc}','${ai}')">${lbl}</button>`).join('')}
+          </div>
+        `, false, true);
+      }
+    }
+    function saveLayoutGravity(id, val) {
+      const f = findNodeAndParent(id); if (!f) return;
+      saveHistory();
+      if (val === 'auto') delete f.node.style.alignSelf;
+      else f.node.style.alignSelf = val;
+      closeModal();
+      renderCanvas();
+    }
+    function saveContainerGravity(id, jc, ai) {
+      const f = findNodeAndParent(id); if (!f) return;
+      saveHistory();
+      f.node.style.justifyContent = jc;
+      f.node.style.alignItems = ai;
+      closeModal();
+      renderCanvas();
+    }
+
+    function editBgResourceModal(id) {
+      const f = findNodeAndParent(id); if (!f) return;
+      const cur = String(f.node.style.backgroundImage || '').replace(/^url\(['"]?|['"]?\)$/g, '');
+      const imgs = (currentProject?.assets || []).filter(a => (a.mime || '').startsWith('image/'));
+      openModal('Background resource', `
+        <input id="swBgResInp" class="sw-input" value="${escapeAttr(cur)}" placeholder="assets/bg.png أو https://..." style="direction:ltr;margin-bottom:8px;">
+        ${imgs.length
+          ? `<div class="sw-media-thumb-grid" style="max-height:200px;overflow-y:auto;">${imgs.map(a => `
+              <button type="button" class="sw-media-thumb-tile${cur===a.path?' selected':''}" onclick="document.getElementById('swBgResInp').value='${escapeJs(a.path)}'; applyBgResVal('${id}','${escapeJs(a.path)}')">
+                <img class="sw-thumb-img" src="${a.dataUrl}" alt="${escapeAttr(a.name)}" loading="lazy" />
+              </button>
+            `).join('')}</div>`
+          : '<div style="font-size:0.75rem;color:var(--sw-muted);text-align:center;padding:10px;">استورد صوراً من قائمة المشروع لتظهر هنا</div>'}
+        <div style="margin-top:12px;display:flex;justify-content:space-between;gap:8px;">
+          <button type="button" class="sw-btn danger" onclick="applyBgResVal('${id}',''); closeModal();">إزالة الخلفية</button>
+          <div style="display:flex;gap:8px;">
+            <button type="button" class="sw-btn" onclick="closeModal()">إلغاء</button>
+            <button type="button" class="sw-btn primary" onclick="applyBgResVal('${id}', document.getElementById('swBgResInp').value); closeModal();">حفظ</button>
+          </div>
+        </div>
+      `);
+    }
+    function applyBgResVal(id, rawPath) {
+      const f = findNodeAndParent(id); if (!f) return;
+      saveHistory();
+      const p = String(rawPath || '').trim();
+      if (!p) {
+        delete f.node.style.backgroundImage;
+        delete f.node.style.backgroundSize;
+        delete f.node.style.backgroundPosition;
+      } else {
+        f.node.style.backgroundImage = `url("${p}")`;
+        f.node.style.backgroundSize = 'cover';
+        f.node.style.backgroundPosition = 'center';
+      }
+      renderCanvas();
+    }
+
+    function editTransformPropModal(id, key, title, min, max, step, unit) {
+      const f = findNodeAndParent(id); if (!f) return;
+      startLiveEditSession(id, key);
+      const defVal = (key === 'scaleX' || key === 'scaleY' || key === 'opacity') ? 1 : 0;
+      const curNum = f.node.style[key] !== undefined && f.node.style[key] !== '' ? parseFloat(f.node.style[key]) : defVal;
+      openModal(title, `
+        <div style="direction:ltr;display:flex;flex-direction:column;gap:10px;">
+          <div style="text-align:center;font-size:1.5rem;font-weight:800;color:var(--sw-accent);" id="swTfVal">${curNum}${unit}</div>
+          <input id="swTfRange" type="range" min="${min}" max="${max}" step="${step}" value="${curNum}" style="width:100%;accent-color:var(--sw-accent);" oninput="updateTransformLive('${id}','${key}',this.value,'${unit}')">
+          <div style="display:flex;justify-content:space-between;gap:8px;">
+            <button type="button" class="sw-btn" onclick="updateTransformLive('${id}','${key}','${defVal}','${unit}')">Reset</button>
+            <div style="display:flex;gap:8px;">
+              <button type="button" class="sw-btn" onclick="cancelLiveEditModal()">Cancel</button>
+              <button type="button" class="sw-btn primary" onclick="commitLiveEditModal()">Save</button>
+            </div>
+          </div>
+        </div>
+      `, false, true);
+    }
+    function updateTransformLive(id, key, val, unit) {
+      const out = document.getElementById('swTfVal');
+      if (out) out.textContent = val + unit;
+      const sl = document.getElementById('swTfRange');
+      if (sl) sl.value = val;
+      applyNodeStyleLive(id, key, unit ? (val + unit) : String(val));
+    }
+
+    function editCustomAttrsModal(id) {
+      const f = findNodeAndParent(id); if (!f) return;
+      const entries = Object.entries(f.node.customAttrs || {});
+      const lines = entries.map(([k, v]) => `${k}=${v}`).join('\n');
+      openModal('Custom attributes (<>)', `
+        <div style="font-size:0.75rem;color:var(--sw-muted);margin-bottom:6px;">أضف سمة في كل سطر بصيغة <code>key=value</code> (مثل <code>data-role=card</code> أو <code>aria-label=Menu</code>):</div>
+        <textarea id="swCustomAttrsTxt" class="sw-textarea" rows="5" style="direction:ltr;font-family:monospace;" placeholder="data-role=hero&#10;title=My Element">${escapeHtml(lines)}</textarea>
+        <div style="margin-top:12px;display:flex;justify-content:flex-end;gap:8px;">
+          <button type="button" class="sw-btn" onclick="closeModal()">إلغاء</button>
+          <button type="button" class="sw-btn primary" onclick="saveCustomAttrsModal('${id}')">حفظ</button>
+        </div>
+      `);
+    }
+    function saveCustomAttrsModal(id) {
+      const f = findNodeAndParent(id); if (!f) return;
+      const raw = document.getElementById('swCustomAttrsTxt')?.value || '';
+      const map = {};
+      raw.split('\n').forEach(line => {
+        const idx = line.indexOf('=');
+        if (idx > 0) {
+          const k = line.slice(0, idx).trim();
+          const v = line.slice(idx + 1).trim();
+          if (k) map[k] = v;
+        }
+      });
+      saveHistory();
+      f.node.customAttrs = map;
+      closeModal();
+      renderCanvas();
+      showToast('تم حفظ السمات المخصصة ✅');
+    }
+
+    function editConvertWidgetModal(id) {
+      const f = findNodeAndParent(id); if (!f) return;
+      const targets = isContainerType(f.node.type)
+        ? [['linear_v','Linear(V)'],['linear_h','Linear(H)'],['scroll_v','Scroll(V)'],['scroll_h','Scroll(H)'],['card','CardView'],['centerbox','CenterBox'],['relativelayout','RelativeLayout'],['swiperefresh','SwipeRefreshLayout']]
+        : [['textview','TextView'],['heading','Heading'],['button','Button'],['outline_btn','OutlineButton'],['edittext','EditText'],['autocomplete','AutoCompleteTextView'],['textarea','TextArea'],['badge','Badge'],['link','Link']];
+      openModal(`Convert (${f.node.id})`, `
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;direction:ltr;">
+          ${targets.map(([t, lbl]) => `<button type="button" class="sw-btn${f.node.type===t?' primary':''}" onclick="convertNodeType('${id}','${t}')">${lbl}</button>`).join('')}
+        </div>
+      `, false, true);
+    }
+    function convertNodeType(id, newType) {
+      const f = findNodeAndParent(id); if (!f) return;
+      saveHistory();
+      const fresh = createNode(newType);
+      f.node.type = newType;
+      if (fresh.props.text !== undefined && f.node.props.text === undefined) f.node.props.text = fresh.props.text;
+      if (fresh.props.placeholder !== undefined && f.node.props.placeholder === undefined) f.node.props.placeholder = fresh.props.placeholder;
+      if (newType === 'linear_h') { f.node.style.flexDirection = 'row'; f.node.style.overflow = 'hidden'; }
+      else if (newType === 'linear_v') { f.node.style.flexDirection = 'column'; f.node.style.overflow = 'hidden'; }
+      else if (newType === 'scroll_v') { f.node.style.flexDirection = 'column'; f.node.style.overflowY = 'auto'; f.node.style.maxHeight = f.node.style.maxHeight || '220px'; }
+      else if (newType === 'scroll_h') { f.node.style.flexDirection = 'row'; f.node.style.overflowX = 'auto'; }
+      closeModal();
+      renderCanvas();
+      showToast(`تم التحويل إلى ${newType} ✅`);
+    }
+
+    // ===== + Create a widget (المكونات المخصصة القابلة للسحب) =====
+    function renderCustomWidgetsPalette() {
+      const wrap = document.getElementById('customWidgetsPaletteWrap');
+      if (!wrap) return;
+      const list = Array.isArray(appPrefs.customWidgets) ? appPrefs.customWidgets : [];
+      if (!list.length) { wrap.innerHTML = ''; return; }
+      wrap.innerHTML = `<div class="sw-cat-title">مكوناتي المخصصة (${list.length})</div>` + list.map(cw => `
+        <div class="sw-widget-pill" data-type="custom_widget:${escapeAttr(cw.id)}" style="justify-content:space-between;">
+          <span style="display:flex;align-items:center;gap:4px;overflow:hidden;"><span class="w-ico">${escapeHtml(cw.icon || '🧩')}</span><span style="overflow:hidden;text-overflow:ellipsis;">${escapeHtml(cw.name)}</span></span>
+          <button type="button" class="cw-del-btn" onclick="event.stopPropagation(); deleteCustomWidget('${escapeJs(cw.id)}')" style="background:none;border:none;color:#fca5a5;font-size:0.7rem;cursor:pointer;padding:0 2px;">✕</button>
+        </div>
+      `).join('');
+      wrap.querySelectorAll('.sw-widget-pill').forEach(bindWidgetPillDrag);
+    }
+
+    function openCreateCustomWidgetModal() {
+      const selNode = selectedId ? findNodeAndParent(selectedId)?.node : null;
+      openModal('＋ Create a widget', `
+        <label style="font-size:0.78rem;color:var(--sw-muted);">اسم المكون المخصص:</label>
+        <input id="cwNameInp" class="sw-input" value="${escapeAttr(selNode ? (selNode.name || selNode.id) : 'MyWidget')}" placeholder="مثال: بطاقة منتج">
+        <label style="font-size:0.78rem;color:var(--sw-muted);display:block;margin-top:8px;">الأيقونة:</label>
+        <input id="cwIconInp" class="sw-input" value="🧩" style="width:90px;text-align:center;">
+        <label style="font-size:0.78rem;color:var(--sw-muted);display:block;margin-top:8px;">النوع الأساسي:</label>
+        <select id="cwBaseType" class="sw-select">
+          ${selNode ? `<option value="__selected__" selected>نسخة من العنصر المحدد حالياً (${escapeHtml(selNode.id)})</option>` : ''}
+          <option value="card">CardView (بطاقة)</option>
+          <option value="linear_h">Linear(H) أفقي</option>
+          <option value="linear_v">Linear(V) عمودي</option>
+          <option value="button">Button زر مخصص</option>
+          <option value="textview">TextView نص مخصص</option>
+        </select>
+        <div style="margin-top:14px;display:flex;justify-content:flex-end;gap:8px;">
+          <button type="button" class="sw-btn" onclick="closeModal()">إلغاء</button>
+          <button type="button" class="sw-btn primary" onclick="confirmCreateCustomWidget()">إنشاء المكون</button>
+        </div>
+      `);
+    }
+
+    function confirmCreateCustomWidget() {
+      const name = (document.getElementById('cwNameInp')?.value || '').trim();
+      const icon = (document.getElementById('cwIconInp')?.value || '🧩').trim();
+      const baseType = document.getElementById('cwBaseType')?.value || 'card';
+      if (!name) return showToast('أدخل اسماً للمكون');
+      let tpl;
+      if (baseType === '__selected__' && selectedId) {
+        const f = findNodeAndParent(selectedId);
+        tpl = f ? JSON.parse(JSON.stringify(f.node)) : createNode('card');
+      } else {
+        tpl = createNode(baseType);
+        tpl.name = name;
+        if (tpl.props.text !== undefined) tpl.props.text = name;
+      }
+      appPrefs.customWidgets = Array.isArray(appPrefs.customWidgets) ? appPrefs.customWidgets : [];
+      appPrefs.customWidgets.push({ id: 'cw_' + Date.now(), name, icon, template: tpl });
+      saveAppPrefs();
+      renderCustomWidgetsPalette();
+      closeModal();
+      showToast(`تم إنشاء المكون "${name}" — اسحبه من القائمة لإضافته ✨`);
+    }
+
+    function saveSelectedAsCustomWidget() {
+      if (!selectedId) return showToast('حدد عنصراً أولاً');
+      openCreateCustomWidgetModal();
+    }
+
+    function deleteCustomWidget(wid) {
+      appPrefs.customWidgets = (appPrefs.customWidgets || []).filter(w => w.id !== wid);
+      saveAppPrefs();
+      renderCustomWidgetsPalette();
+      showToast('تم حذف المكون المخصص 🗑️');
+    }
+
+    // ===== مدير الصفحات والعروض (View / Custom View) المطابق لـ Sketchware Pro =====
+    function ensureProjectPages(proj = currentProject) {
+      if (!proj) return;
+      if (!Array.isArray(proj.pages) || !proj.pages.length) {
+        proj.pages = [{ id: 'main', name: 'index.html', title: 'MainView', tree: proj.tree || [] }];
+      }
+      if (!Array.isArray(proj.customViews)) proj.customViews = [];
+      if (!proj.activePageId) proj.activePageId = proj.pages[0].id;
+    }
+
+    function syncActivePageToStore() {
+      if (!currentProject) return;
+      ensureProjectPages(currentProject);
+      const isCustom = Boolean(currentProject.activeIsCustomView);
+      const list = isCustom ? currentProject.customViews : currentProject.pages;
+      const cur = list.find(p => p.id === currentProject.activePageId) || currentProject.pages[0];
+      if (cur) cur.tree = currentProject.tree;
+    }
+
+    function updateActiveViewPill() {
+      if (!currentProject) return;
+      ensureProjectPages(currentProject);
+      const isCustom = Boolean(currentProject.activeIsCustomView);
+      const list = isCustom ? currentProject.customViews : currentProject.pages;
+      const cur = list.find(p => p.id === currentProject.activePageId) || currentProject.pages[0];
+      const name = cur ? cur.name : 'index.html';
+      const pill = document.getElementById('activeViewPillLabel');
+      const status = document.getElementById('statusFileName');
+      const sub = document.getElementById('edProjectSub');
+      if (pill) pill.textContent = name;
+      if (status) status.textContent = name;
+      if (sub) sub.textContent = isCustom ? `Custom View • ${name}` : name;
+    }
+
+    let _viewsModalTab = 'view';
+    function openViewsManagerModal(tab = null) {
+      if (!currentProject) return;
+      syncActivePageToStore();
+      if (tab) _viewsModalTab = tab;
+      const isCustom = _viewsModalTab === 'custom';
+      const list = isCustom ? currentProject.customViews : currentProject.pages;
+      const cardsHtml = list.length ? list.map(pg => {
+        const isActive = currentProject.activePageId === pg.id && Boolean(currentProject.activeIsCustomView) === isCustom;
+        const count = (pg.tree || []).length;
+        return `
+          <div class="sw-view-card${isActive ? ' active' : ''}" onclick="switchActivePage('${escapeJs(pg.id)}', ${isCustom})">
+            <div class="sw-mini-phone">
+              <div class="sw-mini-phone-bar"></div>
+              <div style="padding:3px;display:flex;flex-direction:column;gap:2px;">
+                ${Array.from({length: Math.min(4, Math.max(1, count))}).map(() => `<div style="height:4px;background:#cbd5e1;border-radius:2px;"></div>`).join('')}
+              </div>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <strong style="display:block;font-size:0.86rem;color:var(--sw-text);">${escapeHtml(pg.name)}</strong>
+              <span style="font-size:0.72rem;color:var(--sw-muted);">${count} عنصر${isActive ? ' • النشط الآن' : ''}</span>
+            </div>
+            ${pg.id !== 'main' ? `<button type="button" class="sw-btn danger" style="padding:4px 8px;font-size:0.72rem;" onclick="event.stopPropagation(); deleteProjectPage('${escapeJs(pg.id)}', ${isCustom})">🗑️</button>` : ''}
+          </div>
+        `;
+      }).join('') : `<div style="text-align:center;color:var(--sw-muted);padding:20px;font-size:0.8rem;">لا توجد عروض مخصصة بعد — اضغط "＋ Create new view" لإضافة واحد</div>`;
+
+      openModal('الصفحات والعروض (Views)', `
+        <div class="sw-seg-tabs" style="direction:ltr;">
+          <button type="button" class="sw-seg-tab${!isCustom?' active':''}" onclick="openViewsManagerModal('view')">View (${currentProject.pages.length})</button>
+          <button type="button" class="sw-seg-tab${isCustom?' active':''}" onclick="openViewsManagerModal('custom')">Custom View (${currentProject.customViews.length})</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px;max-height:46vh;overflow-y:auto;">${cardsHtml}</div>
+        <button type="button" class="sw-btn primary" style="width:100%;margin-top:12px;" onclick="openCreateNewViewModal(${isCustom})">＋ Create new ${isCustom ? 'custom view' : 'view'}</button>
+      `, false, true);
+    }
+
+    function switchActivePage(pageId, isCustom) {
+      if (!currentProject) return;
+      syncActivePageToStore();
+      const list = isCustom ? currentProject.customViews : currentProject.pages;
+      const target = list.find(p => p.id === pageId);
+      if (!target) return;
+      currentProject.activePageId = target.id;
+      currentProject.activeIsCustomView = Boolean(isCustom);
+      currentProject.tree = Array.isArray(target.tree) ? target.tree : [];
+      selectedId = null;
+      closeModal();
+      updateActiveViewPill();
+      renderCanvas();
+      showToast(`تم فتح ${target.name} 📱`);
+    }
+
+    function openCreateNewViewModal(isCustom) {
+      swPrompt(isCustom ? 'اسم العرض المخصص (Custom View):' : 'اسم الصفحة الجديدة (مثال: about أو second):', isCustom ? 'custom_item' : 'page2', (raw) => {
+        const clean = String(raw || '').trim().replace(/[^a-zA-Z0-9_-]/g, '_');
+        if (!clean) return;
+        ensureProjectPages(currentProject);
+        const fileName = isCustom ? (clean.endsWith('.xml') ? clean : clean + '.xml') : (clean.endsWith('.html') ? clean : clean + '.html');
+        const list = isCustom ? currentProject.customViews : currentProject.pages;
+        if (list.some(p => p.name === fileName)) return showToast('هذا الاسم موجود بالفعل');
+        const newPg = { id: (isCustom ? 'cv_' : 'pg_') + Date.now(), name: fileName, title: clean, tree: [] };
+        list.push(newPg);
+        autoSaveCurrent();
+        switchActivePage(newPg.id, isCustom);
+      });
+    }
+
+    function deleteProjectPage(pageId, isCustom) {
+      if (!currentProject || pageId === 'main') return;
+      swConfirm('حذف هذه الصفحة نهائياً؟', () => {
+        const list = isCustom ? currentProject.customViews : currentProject.pages;
+        const idx = list.findIndex(p => p.id === pageId);
+        if (idx >= 0) list.splice(idx, 1);
+        if (currentProject.activePageId === pageId && Boolean(currentProject.activeIsCustomView) === isCustom) {
+          switchActivePage('main', false);
+        } else {
+          autoSaveCurrent();
+          openViewsManagerModal(isCustom ? 'custom' : 'view');
+        }
+      }, 'حذف');
+    }
+
+    let _liveEditSession = null;
+    function startLiveEditSession(id, key) {
+      const f = findNodeAndParent(id);
+      if (!f) return null;
+      _liveEditSession = {
+        id,
+        key,
+        oldValue: f.node.style[key],
+        treeSnapshot: JSON.stringify(currentProject.tree),
+        dirty: false,
+        finalized: false
+      };
+      return _liveEditSession;
+    }
+    function applyNodeStyleLive(id, key, rawVal) {
+      const f = findNodeAndParent(id);
+      if (!f) return;
+      const norm = normalizeCssUnit(key, rawVal);
+      if (!norm) {
+        delete f.node.style[key];
+      } else {
+        f.node.style[key] = norm;
+      }
+      if (_liveEditSession && _liveEditSession.id === id && _liveEditSession.key === key) {
+        _liveEditSession.dirty = true;
+      }
+      if (typeof canvasShadow !== 'undefined' && canvasShadow) {
+        const domEl = canvasShadow.querySelector(`[data-sw-id="${CSS.escape(id)}"]`);
+        if (domEl) applyStyles(domEl, f.node.style, f.node.type, f.parent);
+      }
+      const chipVal = document.querySelector(`#propChips .sw-prop-chip[data-prop-key="${key}"] .p-val`);
+      if (chipVal) {
+        chipVal.textContent = (key === 'width' || key === 'height' || key === 'maxHeight')
+          ? formatSizeChipLabel(key, norm)
+          : (norm || '0px');
+      }
+    }
+    function finalizeLiveEditOnClose() {
+      const s = _liveEditSession;
+      _liveEditSession = null;
+      if (!s || s.finalized || !s.dirty || !currentProject) return;
+      historyStack.push(s.treeSnapshot);
+      if (historyStack.length > 30) historyStack.shift();
+      redoStack = [];
+      updateUndoRedoUI();
+      autoSaveCurrent();
+      if (typeof syncBlocksToCodeFiles === 'function') syncBlocksToCodeFiles(currentProject);
+    }
+    function commitLiveEditModal() {
+      const s = _liveEditSession;
+      if (s && s.dirty && currentProject) {
+        s.finalized = true;
+        historyStack.push(s.treeSnapshot);
+        if (historyStack.length > 30) historyStack.shift();
+        redoStack = [];
+        updateUndoRedoUI();
+        autoSaveCurrent();
+        if (typeof syncBlocksToCodeFiles === 'function') syncBlocksToCodeFiles(currentProject);
+      }
+      _liveEditSession = null;
+      closeModal();
+    }
+    function cancelLiveEditModal() {
+      const s = _liveEditSession;
+      _liveEditSession = null;
+      if (s) {
+        s.finalized = true;
+        const f = findNodeAndParent(s.id);
+        if (f) {
+          if (s.oldValue === undefined) delete f.node.style[s.key];
+          else f.node.style[s.key] = s.oldValue;
+          if (typeof canvasShadow !== 'undefined' && canvasShadow) {
+            const domEl = canvasShadow.querySelector(`[data-sw-id="${CSS.escape(s.id)}"]`);
+            if (domEl) applyStyles(domEl, f.node.style, f.node.type, f.parent);
+          }
+          const chipVal = document.querySelector(`#propChips .sw-prop-chip[data-prop-key="${s.key}"] .p-val`);
+          if (chipVal) {
+            chipVal.textContent = (s.key === 'width' || s.key === 'height' || s.key === 'maxHeight')
+              ? formatSizeChipLabel(s.key, s.oldValue || '')
+              : (normalizeCssUnit(s.key, s.oldValue || '') || '0px');
+          }
+        }
+      }
+      closeModal();
+    }
+
+    function editIdAndNameModal(id) { const f = findNodeAndParent(id); if (!f) return; openModal('تغيير المعرّف والاسم', `<label style="font-size:0.8rem;color:var(--sw-muted);">اسم المكون:</label><input id="mNodeName" class="sw-input" value="${escapeAttr(f.node.name||'')}"><label style="font-size:0.8rem;color:var(--sw-muted);display:block;margin-top:10px;">ID:</label><input id="mNodeId" class="sw-input" value="${escapeAttr(f.node.id)}" style="direction:ltr;"><div style="margin-top:14px;display:flex;justify-content:flex-end;gap:8px;"><button class="sw-btn" onclick="closeModal()">إلغاء</button><button class="sw-btn primary" onclick="saveIdAndName('${id}')">حفظ</button></div>`); }
+    function saveIdAndName(oldId) { const f = findNodeAndParent(oldId); if (!f) return; const newName = document.getElementById('mNodeName').value.trim(), newId = document.getElementById('mNodeId').value.trim().replace(/\s+/g, '_'); if (!newId) return alert('اكتب ID صالح'); if (newId !== oldId && findNodeAndParent(newId)) return alert('ID مستخدم!'); saveHistory(); f.node.name = newName; f.node.id = newId; if (currentProject.eventBlocks && newId !== oldId) { ['onClick:', 'onInput:', 'onChange:'].forEach(p => { if (currentProject.eventBlocks[p + oldId]) { currentProject.eventBlocks[p + newId] = currentProject.eventBlocks[p + oldId]; delete currentProject.eventBlocks[p + oldId]; } }); } selectedId = newId; closeModal(); renderCanvas(); showToast('تم التحديث ✅'); }
+    function toggleFreePosition(id) { const f = findNodeAndParent(id); if (!f) return; saveHistory(); if (f.node.style.position === 'absolute') { f.node.style.position = 'relative'; delete f.node.style.left; delete f.node.style.top; delete f.node.style.zIndex; } else { f.node.style.position = 'absolute'; f.node.style.left = f.node.style.left || '20px'; f.node.style.top = f.node.style.top || '20px'; f.node.style.zIndex = '20'; if (f.node.style.width === '100%') f.node.style.width = 'auto'; showToast('اضغط مطولاً واسحب العنصر ✥'); } renderCanvas(); }
+    function editAdSettingsModal(id) {
+      const f = findNodeAndParent(id); if (!f) return;
+      const units = Array.isArray(appPrefs.account.adUnits) ? appPrefs.account.adUnits : [];
+      const unitBtns = units.length
+        ? `<div style="margin-top:8px;font-size:0.74rem;color:var(--sw-accent);">وحدات AdSense المجلوبة من حسابك:</div>
+           <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;">${units.map(u => `<button type="button" class="sw-btn" style="font-size:0.72rem;padding:4px 8px;" onclick="document.getElementById('mAdSlot').value='${escapeJs(u.slotId || '')}'">${escapeHtml(u.name || u.slotId)}</button>`).join('')}</div>`
+        : '';
+      openModal('إعدادات Google AdSense', `
+        <label style="font-size:0.78rem;color:var(--sw-muted);">معرّف الناشر (يقبل pub- أو ca-pub- أو 16 رقم):</label>
+        <input id="mAdPub" class="sw-input" value="${escapeAttr(currentProject.adsensePubId || appPrefs.account.pubId || '')}" placeholder="pub-7215240692306003 أو ca-pub-..." style="direction:ltr;">
+        <label style="font-size:0.78rem;color:var(--sw-muted);display:block;margin-top:8px;">رمز الوحدة الإعلانية (data-ad-slot أو الصق كود &lt;ins&gt;):</label>
+        <input id="mAdSlot" class="sw-input" value="${escapeAttr(f.node.props.slotId||'')}" placeholder="1234567890" style="direction:ltr;">
+        ${unitBtns}
+        <div style="margin-top:14px;display:flex;justify-content:flex-end;gap:8px;">
+          <button class="sw-btn" onclick="closeModal()">إلغاء</button>
+          <button class="sw-btn primary" onclick="saveAdSettings('${id}')">حفظ</button>
+        </div>
+      `);
+    }
+    function saveAdSettings(id) {
+      const f = findNodeAndParent(id); if (!f) return;
+      const rawPub = document.getElementById('mAdPub').value.trim();
+      const rawSlot = document.getElementById('mAdSlot').value.trim();
+      const pub = rawPub ? normalizeAdsensePubId(rawPub) : '';
+      const slot = rawSlot ? (extractAdsenseSlotId(rawSlot) || rawSlot) : '';
+      if (rawPub && !pub) return showToast('⚠️ أدخل معرّف ناشر صالح مثل pub-7215240692306003');
+      saveHistory();
+      if (pub) { currentProject.adsensePubId = pub; currentProject.adsEnabled = true; }
+      f.node.props.slotId = slot;
+      closeModal();
+      renderCanvas();
+      showToast('تم حفظ إعدادات الوحدة الإعلانية ✅');
+    }
+    function makeNodeFullScreen(id) { const f = findNodeAndParent(id); if (!f) return; saveHistory(); f.node.style.position = 'relative'; delete f.node.style.left; delete f.node.style.top; f.node.style.width = '100%'; f.node.style.height = '100%'; f.node.style.margin = '0px'; f.node.style.borderRadius = '0px'; currentProject.padding = '0px'; renderCanvas(); }
+
+    function formatSizeChipLabel(key, rawVal) {
+      const def = key === 'width' ? '100%' : 'auto';
+      const norm = normalizeCssUnit(key, rawVal || '') || def;
+      if (norm === '100%') return 'match_parent';
+      if (norm === 'auto') return 'wrap_content';
+      if (/^(\d+(\.\d+)?)px$/i.test(norm)) return norm.replace(/px$/i, 'dp');
+      return norm;
+    }
+
+    let _sizeModalMode = 'wrap_content';
+    function onSizeModeSelect(id, key, mode) {
+      _sizeModalMode = mode;
+      document.querySelectorAll('#swSizeRadioList .sw-m3-radio-opt').forEach(el => {
+        el.classList.toggle('selected', el.dataset.mode === mode);
+      });
+      const wrap = document.getElementById('swCustomSizeWrap');
+      if (wrap) wrap.classList.toggle('open', mode === 'custom');
+      if (mode === 'match_parent') {
+        applyNodeStyleLive(id, key, '100%');
+      } else if (mode === 'wrap_content') {
+        applyNodeStyleLive(id, key, 'auto');
+      } else if (mode === 'custom') {
+        const inp = document.getElementById('mSizeField');
+        if (inp) {
+          if (!inp.value.trim()) inp.value = '100';
+          applyNodeStyleLive(id, key, inp.value.trim());
+          setTimeout(() => { try { inp.focus(); inp.select(); } catch(_) {} }, 40);
+        }
+      }
+    }
+    function onSizeCustomInput(id, key, rawVal) {
+      const clean = String(rawVal || '').trim();
+      if (!clean) return;
+      applyNodeStyleLive(id, key, clean);
+    }
+    function editSizeModal(id, key, title) {
+      const f = findNodeAndParent(id); if (!f) return;
+      startLiveEditSession(id, key);
+      const defVal = key === 'width' ? '100%' : (key === 'maxHeight' ? '220px' : 'auto');
+      const cur = normalizeCssUnit(key, f.node.style[key] || defVal) || defVal;
+      const mode = cur === '100%' ? 'match_parent' : (cur === 'auto' ? 'wrap_content' : 'custom');
+      _sizeModalMode = mode;
+      const customVal = mode === 'custom' ? cur.replace(/px$/i, '') : '';
+      const isWidth = key === 'width';
+      const dlgTitle = title || (isWidth ? 'Width' : 'Height');
+      const dlgIcon = isWidth
+        ? '<svg width="28" height="22" viewBox="0 0 24 20" fill="none"><rect x="2" y="3" width="20" height="14" rx="2.5" stroke="currentColor" stroke-width="1.9"/><polygon points="8.5,7.2 5.2,10 8.5,12.8" fill="currentColor"/><polygon points="15.5,7.2 18.8,10 15.5,12.8" fill="currentColor"/></svg>'
+        : '<svg width="22" height="28" viewBox="0 0 20 24" fill="none"><rect x="3" y="2" width="14" height="20" rx="2.5" stroke="currentColor" stroke-width="1.9"/><polygon points="7.2,8.5 10,5.2 12.8,8.5" fill="currentColor"/><polygon points="7.2,15.5 10,18.8 12.8,15.5" fill="currentColor"/></svg>';
+
+      openModal(dlgTitle, `
+        <div class="sw-m3-size-head">
+          <div class="sw-m3-size-ico">${dlgIcon}</div>
+          <div class="sw-m3-size-title">${escapeHtml(dlgTitle)}</div>
+        </div>
+        <div id="swSizeRadioList" class="sw-m3-radio-list">
+          <div class="sw-m3-radio-opt${mode === 'match_parent' ? ' selected' : ''}" data-mode="match_parent" onclick="onSizeModeSelect('${id}','${key}','match_parent')">
+            <span class="sw-m3-radio-dot"></span>
+            <span>match_parent</span>
+          </div>
+          <div class="sw-m3-radio-opt${mode === 'wrap_content' ? ' selected' : ''}" data-mode="wrap_content" onclick="onSizeModeSelect('${id}','${key}','wrap_content')">
+            <span class="sw-m3-radio-dot"></span>
+            <span>wrap_content</span>
+          </div>
+          <div class="sw-m3-radio-opt${mode === 'custom' ? ' selected' : ''}" data-mode="custom" onclick="onSizeModeSelect('${id}','${key}','custom')">
+            <span class="sw-m3-radio-dot"></span>
+            <span>Custom value</span>
+          </div>
+          <div id="swCustomSizeWrap" class="sw-m3-custom-wrap${mode === 'custom' ? ' open' : ''}">
+            <div class="sw-dp-box">
+              <input id="mSizeField" value="${escapeAttr(customVal)}" placeholder="100" inputmode="decimal" autocomplete="off" autocorrect="off" spellcheck="false" oninput="onSizeCustomInput('${id}','${key}',this.value)">
+              <span>dp</span>
+            </div>
+          </div>
+        </div>
+        <div class="sw-m3-actions">
+          <button type="button" class="sw-m3-action-btn" onclick="cancelLiveEditModal()">Cancel</button>
+          <button type="button" class="sw-m3-action-btn" onclick="saveSizeModal('${id}','${key}')">Select</button>
+        </div>
+      `, false, false);
+      const ov = document.getElementById('modalOverlay');
+      if (ov) ov.classList.add('sw-m3-dialog');
+    }
+    function saveSizeModal(id, key) {
+      if (_sizeModalMode === 'match_parent') {
+        applyNodeStyleLive(id, key, '100%');
+      } else if (_sizeModalMode === 'wrap_content') {
+        applyNodeStyleLive(id, key, 'auto');
+      } else {
+        const inp = document.getElementById('mSizeField');
+        const val = (inp ? inp.value : '').trim();
+        applyNodeStyleLive(id, key, val || 'auto');
+      }
+      commitLiveEditModal();
+    }
+
+    function editObjectFitModal(id) {
+      const f = findNodeAndParent(id); if (!f) return;
+      startLiveEditSession(id, 'objectFit');
+      const cur = f.node.style.objectFit || 'cover';
+      const opts = [
+        ['cover', 'ملء وقص (Cover)'],
+        ['contain', 'احتواء كامل (Contain)'],
+        ['fill', 'تمديد (Fill)'],
+        ['scale-down', 'تصغير تلقائي']
+      ];
+      openModal('ملاءمة الصورة', `
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          ${opts.map(([val, lbl]) => `<button type="button" class="sw-btn${cur===val?' primary':''}" onclick="applyNodeStyleLive('${id}','objectFit','${val}');commitLiveEditModal();">${lbl}</button>`).join('')}
+        </div>
+      `, false, true);
+    }
+
+    function editContainerAlignModal(id) {
+      const f = findNodeAndParent(id); if (!f) return;
+      startLiveEditSession(id, 'alignItems');
+      const cur = f.node.style.alignItems || 'stretch';
+      const opts = [
+        ['flex-start', 'بداية'],
+        ['center', 'وسط'],
+        ['flex-end', 'نهاية'],
+        ['stretch', 'تمديد كامل']
+      ];
+      openModal('محاذاة العناصر داخل الحاوية', `
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          ${opts.map(([val, lbl]) => `<button type="button" class="sw-btn${cur===val?' primary':''}" onclick="applyNodeStyleLive('${id}','alignItems','${val}');commitLiveEditModal();">${lbl}</button>`).join('')}
+        </div>
+      `, false, true);
+    }
+
+    let pendingMediaNodeId = null;
+    let _imgPickerState = null;
+
+    function buildMediaThumbGridHtml(nodeId, currentSrc) {
+      const assets = currentProject?.assets || [];
+      if (!assets.length) {
+        return '<div style="font-size:0.75rem;color:var(--sw-muted);text-align:center;padding:12px;">لا توجد صور أو وسائط مستوردة بعد</div>';
+      }
+      return `<div class="sw-media-thumb-grid">${assets.map(a => {
+        const isImg = (a.mime || '').startsWith('image/');
+        const isSelected = currentSrc === a.path || currentSrc === a.dataUrl;
+        const icon = (a.mime || '').startsWith('video/') ? '🎬' : (a.mime || '').startsWith('audio/') ? '🎵' : '📄';
+        return `<button type="button" class="sw-media-thumb-tile" title="${escapeAttr(a.name)}" style="${isSelected ? 'border-color:var(--sw-accent);box-shadow:0 0 0 2px rgba(96,165,250,0.45);' : ''}" onclick="selectMediaThumb('${escapeJs(nodeId)}','${escapeJs(a.path)}',this)">
+          ${isImg
+            ? `<img class="sw-thumb-img" src="${a.dataUrl}" alt="${escapeAttr(a.name)}" loading="lazy" decoding="async" />`
+            : `<div class="sw-thumb-fallback">${icon}<span>${escapeHtml(a.name)}</span></div>`}
+        </button>`;
+      }).join('')}</div>`;
+    }
+    function selectMediaThumb(id, path, btnEl) {
+      const field = document.getElementById('mSrcField');
+      if (field) field.value = path;
+      document.querySelectorAll('#mediaPickerGridWrap .sw-media-thumb-tile').forEach(t => {
+        t.style.borderColor = '';
+        t.style.boxShadow = '';
+      });
+      if (btnEl) {
+        btnEl.style.borderColor = 'var(--sw-accent)';
+        btnEl.style.boxShadow = '0 0 0 2px rgba(96,165,250,0.45)';
+      }
+      const f = findNodeAndParent(id);
+      if (f && typeof canvasShadow !== 'undefined' && canvasShadow) {
+        const domEl = canvasShadow.querySelector(`[data-sw-id="${CSS.escape(id)}"]`);
+        if (domEl && domEl.tagName === 'IMG') domEl.src = resolveAssetUrl(path);
+      }
+    }
+
+    function buildSketchwareImageRowsHtml(id, selectedSrc) {
+      const imgs = (currentProject?.assets || []).filter(a => (a.mime || '').startsWith('image/'));
+      const isDefault = !selectedSrc || selectedSrc.includes('via.placeholder.com') || selectedSrc === DEFAULT_IMAGE_SVG_DATA;
+      const rows = [
+        `<div class="sw-m3-img-row sw-m3-radio-opt${isDefault ? ' selected' : ''}" data-src="__default__" onclick="onSketchwareImageRadioPick('${escapeJs(id)}','__default__')">
+          <span class="sw-m3-radio-dot"></span>
+          <span class="sw-m3-img-name">default_image</span>
+          <span class="sw-m3-img-thumb"><img src="${DEFAULT_IMAGE_SVG_DATA}" alt="default_image"></span>
+        </div>`
+      ];
+      imgs.forEach(a => {
+        const shortName = typeof formatAssetShortName === 'function' ? formatAssetShortName(a.name) : a.name;
+        const isSel = !isDefault && (selectedSrc === a.path || selectedSrc === a.dataUrl || selectedSrc === a.name);
+        rows.push(`<div class="sw-m3-img-row sw-m3-radio-opt${isSel ? ' selected' : ''}" data-src="${escapeAttr(a.path)}" onclick="onSketchwareImageRadioPick('${escapeJs(id)}','${escapeJs(a.path)}')">
+          <span class="sw-m3-radio-dot"></span>
+          <span class="sw-m3-img-name">${escapeHtml(shortName)}</span>
+          <span class="sw-m3-img-thumb"><img src="${a.dataUrl}" loading="lazy" decoding="async" alt="${escapeAttr(shortName)}"></span>
+        </div>`);
+      });
+      return rows.join('');
+    }
+
+    function onSketchwareImageRadioPick(id, chosenSrc) {
+      if (!_imgPickerState || _imgPickerState.id !== id) return;
+      _imgPickerState.selectedSrc = chosenSrc;
+      document.querySelectorAll('#swImageRadioList .sw-m3-img-row').forEach(row => {
+        row.classList.toggle('selected', row.dataset.src === chosenSrc);
+      });
+      const realSrc = chosenSrc === '__default__' ? DEFAULT_IMAGE_SVG_DATA : chosenSrc;
+      const f = findNodeAndParent(id);
+      if (f) {
+        f.node.props.src = realSrc;
+        if (typeof canvasShadow !== 'undefined' && canvasShadow) {
+          const domEl = canvasShadow.querySelector(`[data-sw-id="${CSS.escape(id)}"]`);
+          if (domEl && domEl.tagName === 'IMG') domEl.src = resolveAssetUrl(realSrc);
+        }
+      }
+    }
+
+    function cancelSketchwareImagePicker() {
+      const st = _imgPickerState;
+      _imgPickerState = null;
+      pendingMediaNodeId = null;
+      if (st) {
+        const f = findNodeAndParent(st.id);
+        if (f) {
+          f.node.props.src = st.oldSrc;
+          if (typeof canvasShadow !== 'undefined' && canvasShadow) {
+            const domEl = canvasShadow.querySelector(`[data-sw-id="${CSS.escape(st.id)}"]`);
+            if (domEl && domEl.tagName === 'IMG') domEl.src = resolveAssetUrl(st.oldSrc);
+          }
+        }
+      }
+      closeModal();
+    }
+
+    function commitSketchwareImagePicker() {
+      const st = _imgPickerState;
+      _imgPickerState = null;
+      pendingMediaNodeId = null;
+      if (st) {
+        const f = findNodeAndParent(st.id);
+        if (f) {
+          const realSrc = st.selectedSrc === '__default__' ? DEFAULT_IMAGE_SVG_DATA : st.selectedSrc;
+          if (realSrc !== st.oldSrc) {
+            f.node.props.src = st.oldSrc;
+            saveHistory();
+            f.node.props.src = realSrc;
+          }
+        }
+      }
+      closeModal();
+      renderCanvas();
+    }
+
+    function editMediaSrcModal(id) {
+      const f = findNodeAndParent(id); if (!f) return;
+      pendingMediaNodeId = id;
+      const curSrc = f.node.props.src || '';
+      if (f.node.type === 'imageview' || f.node.type === 'avatar') {
+        const isDefault = !curSrc || curSrc.includes('via.placeholder.com') || curSrc === DEFAULT_IMAGE_SVG_DATA;
+        _imgPickerState = { id, oldSrc: curSrc, selectedSrc: isDefault ? '__default__' : curSrc };
+        const imgIcon = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="18" height="18" rx="2.5" stroke="currentColor" stroke-width="1.9"/><circle cx="8.5" cy="8.5" r="1.5" fill="currentColor"/><path d="M4 17l5-5 4 4 3-3 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+        openModal('Image', `
+          <div class="sw-m3-size-head">
+            <div class="sw-m3-size-ico">${imgIcon}</div>
+            <div class="sw-m3-size-title">Image</div>
+          </div>
+          <div id="swImageRadioList" class="sw-m3-img-list">${buildSketchwareImageRowsHtml(id, curSrc)}</div>
+          <div style="margin-top:10px;text-align:center;">
+            <button type="button" class="sw-btn" style="font-size:0.75rem;padding:6px 12px;" onclick="window.SketchWebBridge.pickFile('mediaNode')">＋ استيراد صورة من الجهاز</button>
+          </div>
+          <div class="sw-m3-actions">
+            <button type="button" class="sw-m3-action-btn" onclick="cancelSketchwareImagePicker()">Cancel</button>
+            <button type="button" class="sw-m3-action-btn" onclick="commitSketchwareImagePicker()">Select</button>
+          </div>
+        `, false, false);
+        const ov = document.getElementById('modalOverlay');
+        if (ov) ov.classList.add('sw-m3-dialog');
+        return;
+      }
+      openModal('مصدر الوسائط', `
+        <button type="button" class="sw-btn primary" style="width:100%;margin-bottom:8px;" onclick="window.SketchWebBridge.pickFile('mediaNode')">📱 اختيار ملف من الجهاز (صورة / صوت / فيديو)</button>
+        <input id="mSrcField" class="sw-input" value="${escapeAttr(curSrc)}" placeholder="assets/file.png أو https://..." style="direction:ltr;">
+        <div id="mediaPickerGridWrap" style="margin-top:8px;max-height:220px;overflow-y:auto;">${buildMediaThumbGridHtml(id, curSrc)}</div>
+        <div style="margin-top:12px;display:flex;justify-content:flex-end;gap:8px;">
+          <button type="button" class="sw-btn" onclick="pendingMediaNodeId=null;closeModal()">إلغاء</button>
+          <button type="button" class="sw-btn primary" onclick="saveMediaSrc('${id}')">حفظ</button>
+        </div>
+      `);
+    }
+    function saveMediaSrc(id) { const f = findNodeAndParent(id); if (f) { saveHistory(); f.node.props.src = document.getElementById('mSrcField').value; renderCanvas(); } pendingMediaNodeId = null; closeModal(); }
+    function deselectNode() { selectedId = null; renderCanvas(); }
+    function duplicateNode(id) { const f = findNodeAndParent(id); if (!f) return; saveHistory(); const clone = JSON.parse(JSON.stringify(f.node)); (function reId(n) { n.id = n.type.replace(/_/g, '') + (idCounter++); if (n.children) n.children.forEach(reId); })(clone); f.list.splice(f.index + 1, 0, clone); selectedId = clone.id; renderCanvas(); }
+    function deleteNode(id) { const f = findNodeAndParent(id); if (!f) return; saveHistory(); f.list.splice(f.index, 1); selectedId = null; renderCanvas(); }
+
+    function openModal(title, htmlBody, full = false, liveSheet = false) {
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalBody').innerHTML = htmlBody;
+      document.getElementById('modalBox').classList.toggle('full', !!full);
+      const ov = document.getElementById('modalOverlay');
+      ov.classList.remove('sw-m3-dialog');
+      ov.classList.toggle('live-sheet', !!liveSheet);
+      ov.classList.add('open');
+    }
+    function editPropPrompt(id, key, title, type = 'input') { const f = findNodeAndParent(id); if (!f) return; const val = f.node.props[key] || '', field = type === 'textarea' ? `<textarea id="mField" class="sw-textarea" rows="4">${escapeHtml(val)}</textarea>` : `<input id="mField" class="sw-input" value="${escapeAttr(val)}">`; openModal(title, `${field}<div style="margin-top:12px;display:flex;justify-content:flex-end;gap:8px;"><button class="sw-btn" onclick="closeModal()">إلغاء</button><button class="sw-btn primary" onclick="savePropModal('${id}','${key}')">حفظ</button></div>`); }
+    function savePropModal(id, key) { const f = findNodeAndParent(id); if (f) { saveHistory(); f.node.props[key] = document.getElementById('mField').value; if (f.node.props.rawHtml !== undefined && key === 'text') delete f.node.props.rawHtml; renderCanvas(); } closeModal(); }
+    function editStylePrompt(id, key, title) {
+      const f = findNodeAndParent(id); if (!f) return;
+      startLiveEditSession(id, key);
+      const cur = normalizeCssUnit(key, f.node.style[key] || '') || '0px';
+      const maxSlider = key === 'fontSize' ? 64 : (key === 'borderRadius' ? 60 : 48);
+      const numPx = /^(\d+(\.\d+)?)px$/i.test(cur) ? Math.min(maxSlider, Math.max(0, Math.round(parseFloat(cur)))) : 8;
+      openModal(title + ' (تغيير فوري)', `
+        <div style="display:flex;gap:8px;align-items:center;">
+          <input type="range" min="0" max="${maxSlider}" value="${numPx}" style="flex:1;accent-color:var(--sw-accent);" oninput="document.getElementById('mField').value=this.value+'px';applyNodeStyleLive('${id}','${key}',this.value+'px')">
+          <input id="mField" class="sw-input" value="${escapeAttr(cur)}" autocomplete="off" autocorrect="off" spellcheck="false" style="width:118px;margin:0;direction:ltr;text-align:center;" oninput="applyNodeStyleLive('${id}','${key}',this.value)">
+        </div>
+        <div style="margin-top:12px;display:flex;justify-content:flex-end;gap:8px;">
+          <button type="button" class="sw-btn" onclick="cancelLiveEditModal()">إلغاء</button>
+          <button type="button" class="sw-btn primary" onclick="saveStyleModal('${id}','${key}')">تطبيق</button>
+        </div>
+      `, false, true);
+    }
+    function saveStyleModal(id, key) {
+      const inp = document.getElementById('mField');
+      if (inp) applyNodeStyleLive(id, key, inp.value);
+      commitLiveEditModal();
+    }
+    function editColorModal(id, key, title) {
+      const f = findNodeAndParent(id); if (!f) return;
+      startLiveEditSession(id, key);
+      const cur = f.node.style[key] || '#ffffff', hex = /^#[0-9A-F]{6}$/i.test(cur) ? cur : '#ffffff';
+      openModal(title + ' (تغيير فوري)', `
+        <div style="display:flex;gap:10px;align-items:center;">
+          <input type="color" value="${hex}" style="width:55px;height:42px;border:none;background:none;" oninput="document.getElementById('mColTxt').value=this.value;applyNodeStyleLive('${id}','${key}',this.value)">
+          <input id="mColTxt" class="sw-input" value="${escapeAttr(cur)}" autocomplete="off" style="margin:0;direction:ltr;" oninput="applyNodeStyleLive('${id}','${key}',this.value)">
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;">
+          ${['transparent','#ffffff','#000000','#2563eb','#10b981','#ef4444','#f59e0b','#8b5cf6','#f1f5f9'].map(c=>`<button type="button" class="sw-btn" style="background:${c==='transparent'?'#333':c};width:34px;height:28px;padding:0;" onclick="document.getElementById('mColTxt').value='${c}';applyNodeStyleLive('${id}','${key}','${c}')"></button>`).join('')}
+        </div>
+        <div style="margin-top:14px;display:flex;justify-content:flex-end;gap:8px;">
+          <button type="button" class="sw-btn" onclick="cancelLiveEditModal()">إلغاء</button>
+          <button type="button" class="sw-btn primary" onclick="saveColorModal('${id}','${key}')">حفظ</button>
+        </div>
+      `, false, true);
+    }
+    function saveColorModal(id, key) {
+      const inp = document.getElementById('mColTxt');
+      if (inp) applyNodeStyleLive(id, key, inp.value);
+      commitLiveEditModal();
+    }
+    function editAlignModal(id) { openModal('محاذاة النص', `<div style="display:flex;gap:8px;"><button class="sw-btn" style="flex:1" onclick="setAlign('${id}','right')">يمين</button><button class="sw-btn" style="flex:1" onclick="setAlign('${id}','center')">وسط</button><button class="sw-btn" style="flex:1" onclick="setAlign('${id}','left')">يسار</button></div>`, false, true); }
+    function setAlign(id, val) { const f = findNodeAndParent(id); if (f) { saveHistory(); f.node.style.textAlign = val; renderCanvas(); } closeModal(); }
+    function editEventModal(id) { const f = findNodeAndParent(id); if (!f) return; const ev = f.node.event; openModal(`حدث عند النقر: ${id}`, `<select id="mEvType" class="sw-select"><option value="none" ${ev.type==='none'?'selected':''}>بدون حدث</option><option value="alert" ${ev.type==='alert'?'selected':''}>إظهار رسالة</option><option value="url" ${ev.type==='url'?'selected':''}>فتح رابط خارجي</option><option value="changeText" ${ev.type==='changeText'?'selected':''}>تغيير نص هذا العنصر</option><option value="toggleHide" ${ev.type==='toggleHide'?'selected':''}>إخفاء عنصر بالـ ID</option><option value="js" ${ev.type==='js'?'selected':''}>كود JavaScript مخصص</option></select><textarea id="mEvVal" class="sw-textarea" rows="3" style="direction:ltr;">${escapeHtml(ev.value||'')}</textarea><div style="margin-top:14px;display:flex;justify-content:flex-end;gap:8px;"><button class="sw-btn" onclick="closeModal()">إلغاء</button><button class="sw-btn primary" onclick="saveEventModal('${id}')">حفظ</button></div>`); }
+    function saveEventModal(id) { const f = findNodeAndParent(id); if (f) { saveHistory(); f.node.event = { type: document.getElementById('mEvType').value, value: document.getElementById('mEvVal').value }; renderCanvas(); } closeModal(); }
+
+    let _importBatchCount = 0;
+    window.onNativeFilePicked = async function(purpose, fileName, mime, base64Data, isLast = true, idx = 1, total = 1) {
+      try {
+        const cleanB64 = String(base64Data || '').replace(/\s+/g, '');
+        const safeName = String(fileName || ('file_' + Date.now())).split(/[\\/]/).pop();
+        const cleanMime = mime || guessMime(safeName);
+
+        if (purpose === 'firebaseJson') { applyFirebaseFileContent(new TextDecoder('utf-8').decode(base64ToUint8(cleanB64))); return; }
+
+        if (purpose === 'logo') {
+          const dataUrl = `data:${cleanMime};base64,${cleanB64}`;
+          window._tempPickedLogoDataUrl = dataUrl;
+          const prev = document.getElementById('psLogoPreview');
+          if (prev) prev.innerHTML = `<img src="${dataUrl}" alt="logo" />`;
+          showToast('تم اختيار شعار المشروع ✅');
+          return;
+        }
+
+        if (purpose === 'project') {
+          closeModal();
+          const bytes = base64ToUint8(cleanB64);
+          if (/\.zip$/i.test(safeName)) {
+            const entries = await readZipBuffer(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
+            await handleImportedZipEntries(safeName.replace(/\.zip$/i, ''), entries);
+          } else {
+            const text = new TextDecoder('utf-8').decode(bytes);
+            if (/\.json$/i.test(safeName)) {
+              const parsed = JSON.parse(text);
+              if (Array.isArray(parsed.projects)) {
+                let cnt = 0;
+                for (const bp of parsed.projects) if (bp && bp.id) { const i = projectsList.findIndex(x => x.id === bp.id); if (i >= 0) projectsList[i] = bp; else projectsList.push(bp); await dbSaveProject(bp, true); cnt++; }
+                renderHomeProjects(); showToast(`تمت استعادة ${cnt} مشروع ✅`);
+              } else if (parsed.id && Array.isArray(parsed.tree)) {
+                const i = projectsList.findIndex(x => x.id === parsed.id); if (i >= 0) projectsList[i] = parsed; else projectsList.push(parsed);
+                await dbSaveProject(parsed); renderHomeProjects(); openProject(parsed.id); showToast(`تم استيراد "${parsed.name}" ✅`);
+              } else showToast('ملف JSON لا يحتوي على مشروع صالح');
+            } else {
+              await importHtmlCodeString(text, safeName);
+            }
+          }
+          return;
+        }
+
+        if (purpose === 'webfile' && currentProject) {
+          const text = new TextDecoder('utf-8').decode(base64ToUint8(cleanB64));
+          currentProject.files = currentProject.files || [];
+          if (safeName.toLowerCase() === 'index.html') parseHtmlIntoCurrentProject(text);
+          else { const fi = currentProject.files.findIndex(f => f.name === safeName); if (fi >= 0) currentProject.files[fi].content = text; else currentProject.files.push({ name: safeName, content: text }); }
+          if (isLast) {
+            await dbSaveProject(currentProject); renderCanvas();
+            if (document.getElementById('editorRightDrawer')?.classList.contains('open')) renderDrawerFilesView();
+            showToast(total > 1 ? `تم استيراد ${total} ملفات داخل المشروع ✅` : `تم استيراد ${safeName} داخل المشروع ✅`);
+          }
+          return;
+        }
+
+        if (currentProject) {
+          if (idx === 1) _importBatchCount = 0;
+          const dataUrl = `data:${cleanMime};base64,${cleanB64}`, path = 'assets/' + safeName;
+          const item = { id: 'as_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), name: safeName, path, mime: cleanMime, dataUrl };
+          currentProject.assets = currentProject.assets || [];
+          const ex = currentProject.assets.findIndex(a => a.name === safeName);
+          if (ex >= 0) currentProject.assets[ex] = item; else currentProject.assets.push(item);
+          _importBatchCount++;
+
+          // حفظ كل ملف مستورد بشكل منفرد على القرص لمنع تجميع سلاسل ضخمة وإغلاق البرنامج
+          try {
+            if (window.SketchWebBridge?.saveProjectAssetToSW) {
+              const safeProjName = (currentProject.name || 'Project').replace(/[\\/:*?"<>|]/g, '_');
+              window.SketchWebBridge.saveProjectAssetToSW(safeProjName, path, cleanB64);
+            }
+          } catch (_) {}
+
+          if (purpose === 'mediaNode' && pendingMediaNodeId) {
+            if (isLast) {
+              const targetId = pendingMediaNodeId;
+              const f = findNodeAndParent(targetId);
+              if (f) { saveHistory(); f.node.props.src = path; }
+              _imgPickerState = null;
+              pendingMediaNodeId = null; closeModal();
+              await dbSaveProject(currentProject); renderCanvas();
+              showToast(_importBatchCount > 1 ? `تم استيراد ${_importBatchCount} وسائط وربط الأخيرة بالعنصر ✅` : `تم ربط ${safeName} بالعنصر بنجاح ✅`);
+              _importBatchCount = 0;
+            } else if (idx % 3 === 0 || idx === 1) {
+              showToast(`جاري استيراد الوسائط (${idx}/${total})...`);
+            }
+          } else {
+            if (isLast) {
+              await dbSaveProject(currentProject);
+              if (document.getElementById('imageManagerScreen')?.classList.contains('active') && typeof renderImageManagerGrid === 'function') {
+                renderImageManagerGrid();
+              }
+              const imgRadioList = document.getElementById('swImageRadioList');
+              if (imgRadioList && _imgPickerState) {
+                imgRadioList.innerHTML = buildSketchwareImageRowsHtml(_imgPickerState.id, _imgPickerState.selectedSrc);
+              }
+              const pickerWrap = document.getElementById('mediaPickerGridWrap');
+              if (pickerWrap && pendingMediaNodeId) {
+                const fieldVal = document.getElementById('mSrcField')?.value || '';
+                pickerWrap.innerHTML = buildMediaThumbGridHtml(pendingMediaNodeId, fieldVal);
+              }
+              showToast(_importBatchCount > 1 ? `تم استيراد ${_importBatchCount} صورة/ملف بنجاح ✅` : `تم استيراد "${safeName}" في أصول المشروع ✅`);
+              _importBatchCount = 0;
+            } else if (idx % 4 === 0 || idx === 1) {
+              showToast(`جاري استيراد الملفات (${idx}/${total})...`);
+            }
+          }
+        }
+      } catch (e) { showToast('تعذر استيراد الملف: ' + (e.message || e)); }
+    };
+
+    window.onNativeBatchFinished = async function(purpose, skippedCount) {
+      if (!currentProject) return;
+      if (_importBatchCount > 0) {
+        await dbSaveProject(currentProject);
+        if (document.getElementById('imageManagerScreen')?.classList.contains('active') && typeof renderImageManagerGrid === 'function') {
+          renderImageManagerGrid();
+        }
+        showToast(`تم استيراد ${_importBatchCount} ملف (تم تخطي ${skippedCount || 0} ملف كبير جداً) ✅`);
+        _importBatchCount = 0;
+      }
+    };
+
+    function addAssetByUrlModal() { openModal('إضافة وسائط عبر رابط', `<input id="auName" class="sw-input" placeholder="الاسم"><select id="auMime" class="sw-select"><option value="image/png">صورة</option><option value="audio/mpeg">صوت</option><option value="video/mp4">فيديو</option><option value="application/json">Lottie JSON</option></select><input id="auUrl" class="sw-input" placeholder="https://..." style="direction:ltr;"><div style="margin-top:12px;display:flex;justify-content:flex-end;"><button class="sw-btn primary" onclick="saveAssetByUrl()">إضافة</button></div>`); }
+    function saveAssetByUrl() { const name = document.getElementById('auName').value.trim() || ('media_' + Date.now()), mime = document.getElementById('auMime').value, url = document.getElementById('auUrl').value.trim(); if (!url) return; currentProject.assets = currentProject.assets || []; currentProject.assets.push({ id: 'as_' + Date.now(), name, path: url, mime, dataUrl: url }); autoSaveCurrent(); closeModal(); renderDrawerAssetsView(); showToast('تمت الإضافة ✅'); }
+    function insertAssetToCanvas(assetId) { const a = (currentProject.assets || []).find(x => x.id === assetId); if (!a) return; saveHistory(); let node; if (a.mime.startsWith('image/')) { node = createNode('imageview'); node.props.src = a.path; node.name = a.name; } else if (a.mime.startsWith('audio/')) { node = createNode('audio'); node.props.src = a.path; node.name = a.name; } else if (a.mime.startsWith('video/')) { node = createNode('video'); node.props.src = a.path; node.name = a.name; } else if (a.name.toLowerCase().endsWith('.json')) { node = createNode('lottie'); node.props.src = a.path; node.name = a.name; } else { node = createNode('link'); node.props.text = 'تحميل: ' + a.name; node.props.href = a.path; node.name = a.name; } const found = selectedId ? findNodeAndParent(selectedId) : null; if (found && isContainerType(found.node.type)) found.node.children.push(node); else currentProject.tree.push(node); selectedId = node.id; closeAllDrawers(); renderCanvas(); showToast(`تم إدراج "${a.name}" في الشاشة وتحديث الكود ✅`); }
+    function deleteAsset(assetId) { currentProject.assets = (currentProject.assets || []).filter(a => a.id !== assetId); autoSaveCurrent(); renderDrawerAssetsView(); renderCanvas(); }
+    function createNewProjectFile() { swPrompt('اسم الملف:', 'file.js', (name) => { if (!name || !name.trim()) return; const clean = name.trim(); if (clean === 'index.html') return; currentProject.files = currentProject.files || []; if (!currentProject.files.some(f => f.name === clean)) currentProject.files.push({ name: clean, content: '' }); autoSaveCurrent(); renderDrawerFilesView(); openFileInCodeTab(clean); }); }
+    function deleteProjectFile(idx) { currentProject.files.splice(idx, 1); if (currentCodeFile !== 'index.html') currentCodeFile = 'index.html'; autoSaveCurrent(); renderDrawerFilesView(); refreshCodeFileSelector(); }
+    function openFileInCodeTab(fileName) { closeAllDrawers(); currentCodeFile = fileName; switchMainTab('code', document.querySelector('.sw-tab-btn[data-mtab="code"]')); }
+

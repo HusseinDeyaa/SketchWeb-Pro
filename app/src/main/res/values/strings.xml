@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SketchWeb Pro</string>
+
+    <!-- Navigation tabs -->
+    <string name="nav_workspace">المحرر</string>
+    <string name="nav_exports">مجلد SW</string>
+
+    <!-- Auth Screen -->
+    <string name="auth_subtitle">صمّم مواقعك وتطبيقاتك بالبلوكات والأكواد مع مزامنة سحابية آمنة لحساب Google.</string>
+    <string name="auth_google_button">تسجيل الدخول باستخدام Google</string>
+    <string name="auth_signing_in">جاري تسجيل الدخول...</string>
+    <string name="auth_sign_out">تسجيل الخروج</string>
+    <string name="auth_continue_guest">المتابعة كضيف</string>
+
+    <!-- Privacy Policy -->
+    <string name="privacy_policy_title">سياسة الخصوصية</string>
+    <string name="privacy_policy_body">1. جمع البيانات واستخدامها:\nيستخدم تطبيق SketchWeb Pro تسجيل الدخول عبر حساب Google (بريدك الإلكتروني واسمك فقط) لحفظ ومزامنة مشاريعك السحابية بأمان لكل مستخدم بشكل مستقل.\n\n2. التخزين المحلي والوسائط:\nتُحفظ مشاريعك والصور والملفات المستوردة محلياً داخل جهازك ومجلد SW، ولا يتم رفع أي مشروع إلى المتجر إلا عند اختيارك للنشر.\n\n3. الخدمات الاختيارية (AdSense و Firebase):\nأي معرّف ناشر AdSense أو إعدادات Firebase تُدخلها لمشاريعك تُستخدم فقط لتوليد أكواد مشروعك الخاص ولا نطلع عليها أو نشاركها مع أي طرف ثالث.\n\n4. الأذونات والأمان:\nيعتمد التطبيق على منتقي ملفات النظام الرسمي بدون أذونات تخزين شاملة، ويحمي بياناتك بقواعد أمان صارمة.\n\n5. حذف البيانات والتواصل:\nيمكنك حذف مشاريعك المحلية والسحابية في أي وقت من التطبيق أو التواصل معنا عبر: husseindeyaa7609@gmail.com</string>
+
+    <!-- Workspace -->
+    <string name="workspace_loading">جاري تحميل سكتش ويب برو...</string>
+    <string name="workspace_fullscreen_enter">وضع ملء الشاشة</string>
+    <string name="workspace_fullscreen_exit">إظهار شريط التنقل</string>
+    <string name="workspace_reload">إعادة تحميل</string>
+
+    <!-- SW Exports -->
+    <string name="exports_title">مجلد العمل SW</string>
+    <string name="exports_subtitle">المشاريع والنسخ السحابية وحزم بناء الأندرويد</string>
+    <string name="exports_refresh">تحديث القائمة</string>
+    <string name="exports_connected_account">حساب Google المتصل</string>
+    <string name="exports_guest_mode">وضع الضيف (حفظ محلي فقط)</string>
+    <string name="exports_sign_in_cta">تسجيل الدخول</string>
+    <string name="exports_cloud_section">النسخ السحابية (Firebase Firestore)</string>
+    <string name="exports_local_section">الملفات المحفوظة محلياً</string>
+    <string name="exports_empty_title">لا توجد ملفات محفوظة بعد</string>
+    <string name="exports_empty_desc">عند حفظ مشروع أو بناء تطبيق أندرويد من المحرر سيظهر هنا ويمكنك مشاركته أو فتحه مباشرة.</string>
+    <string name="exports_share">مشاركة</string>
+    <string name="exports_delete">حذف</string>
+    <string name="exports_delete_confirm_title">تأكيد الحذف</string>
+    <string name="exports_delete_confirm_msg">هل تريد حذف هذا العنصر من مجلد SW؟</string>
+    <string name="exports_cancel">إلغاء</string>
+    <string name="exports_confirm">حذف</string>
+
+    <!-- Native Bridge & Dialogs -->
+    <string name="dialog_ok">موافق</string>
+    <string name="dialog_cancel">إلغاء</string>
+    <string name="bridge_saved_backup">تم حفظ النسخة الاحتياطية في مجلد SW</string>
+    <string name="bridge_saved_project">تم حفظ المشروع في مجلد SW</string>
+    <string name="bridge_saved_zip">تم حفظ ملف ZIP في التنزيلات/SW</string>
+    <string name="bridge_deleted_project">تم حذف المشروع من مجلد SW</string>
+    <string name="bridge_deleted_cloud_project">تم حذف النسخة السحابية من Firebase</string>
+    <string name="bridge_file_error">تعذر قراءة الملف المختار</string>
+    <string name="bridge_android_build_ready">تم إنشاء ملف (%1$s) بنجاح: %2$s</string>
+    <string name="bridge_android_build_failed">تعذر إكمال البناء</string>
+</resources>

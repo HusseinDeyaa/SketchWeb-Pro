@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>سكتش ويب برو</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="toast" id="toastMsg"></div>
+  <input type="file" id="fallbackNativePicker" style="position:fixed; left:-9999px; top:0; width:1px; height:1px; opacity:0;" />
+
+  <section class="screen active" id="homeScreen">
+    <header class="home-header">
+      <div class="home-brand">
+        <button class="sw-icon-btn" onclick="openHomeDrawer()" style="font-size:1.35rem;">☰</button>
+        <span>SketchWeb Pro</span>
+      </div>
+      <div style="display:flex; align-items:center; gap:4px;">
+        <button class="sw-icon-btn notif-btn" title="الإشعارات" onclick="openNotificationsModal()" style="font-size:1.1rem;">🔔<span class="notif-dot" id="notifDot"></span></button>
+        <button class="sw-icon-btn" title="المتجر" onclick="openStoreScreen()" style="font-size:1.1rem;">🛒</button>
+        <button class="sw-icon-btn" title="استيراد مشروع" onclick="openImportModal('newProject')" style="font-size:1.15rem;">📥</button>
+        <button class="sw-btn" title="استخراج المشروع" onclick="openExtractDialog()" style="padding:5px 9px; font-size:0.75rem; border-color:var(--sw-accent); color:var(--sw-accent);">📦 استخراج</button>
+        <button class="sw-icon-btn" title="الإعدادات" onclick="openSettingsScreen()" style="font-size:1.1rem;">⚙️</button>
+      </div>
+    </header>
+    <div class="home-body">
+      <div class="project-list" id="projectGrid"></div>
+    </div>
+    <button class="swp-fab" title="إنشاء مشروع جديد" onclick="openNewProjectModal()">+</button>
+  </section>
+
+  <section class="screen" id="storeScreen">
+    <header class="home-header">
+      <div class="home-brand">
+        <button class="sw-icon-btn" onclick="closeStoreScreen()" style="font-size:1.2rem;">→</button>
+        <span>🛒 المتجر</span>
+      </div>
+      <button class="sw-btn primary" onclick="syncStoreFromDrive(true)">🔄 تحديث</button>
+    </header>
+    <div class="home-body">
+      <div id="storeLoadingBar" style="display:none; margin-bottom:10px;">
+        <div style="font-size:0.76rem; color:var(--sw-accent); margin-bottom:4px;">⏳ جاري الاتصال وجلب المشاريع من المتجر...</div>
+        <div style="width:100%; height:6px; background:var(--sw-surface-2); border-radius:99px; overflow:hidden;">
+          <div id="storeLoadingFill" style="width:30%; height:100%; background:var(--sw-accent); transition:width 0.3s;"></div>
+        </div>
+      </div>
+      <input id="storeSearchInput" class="sw-input" placeholder="🔍 ابحث عن مشروع في المتجر…" oninput="renderStoreProjects()" style="margin-bottom:10px;">
+      <div style="display:flex;gap:6px;overflow-x:auto;margin-bottom:12px;padding-bottom:4px;" id="storeCatTabs">
+        <span class="project-badge active" onclick="setStoreCat('الكل', this)">الكل</span>
+        <span class="project-badge" onclick="setStoreCat('تطبيقات', this)">تطبيقات</span>
+        <span class="project-badge" onclick="setStoreCat('ألعاب', this)">ألعاب</span>
+        <span class="project-badge" onclick="setStoreCat('أدوات', this)">أدوات</span>
+        <span class="project-badge" onclick="setStoreCat('قوالب', this)">قوالب</span>
+        <span class="project-badge" onclick="setStoreCat('تعليمي', this)">تعليمي</span>
+      </div>
+      <div id="storeGrid" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;"></div>
+    </div>
+  </section>
+
+  <section class="screen" id="settingsScreen">
+    <header class="settings-header">
+      <button class="sw-icon-btn" onclick="closeSettingsScreen()">→</button>
+      <strong style="font-size:1.05rem;">الإعدادات</strong>
+    </header>
+    <div class="settings-body">
+      <div class="settings-group-title">المدراء</div>
+      <div class="settings-card">
+        <div class="sw-menu-row" onclick="openAdsenseAccountModal()">
+          <div class="sw-menu-ico">📢</div>
+          <div class="sw-menu-txt"><strong>حساب Google وإعلانات AdSense</strong><span id="setAdDesc">تسجيل الدخول وتفعيل الإعلانات التلقائية</span></div>
+          <span class="sw-menu-arrow">‹</span>
+        </div>
+        <div class="sw-menu-row" onclick="openFirebaseModal()">
+          <div class="sw-menu-ico">🔥</div>
+          <div class="sw-menu-txt"><strong>مدير خدمة Firebase</strong><span>ربط قاعدة البيانات والمصادقة عبر google-services.json أو Web Config</span></div>
+          <span class="sw-menu-arrow">‹</span>
+        </div>
+        <div class="sw-menu-row" onclick="openExtractDialog()">
+          <div class="sw-menu-ico">📦</div>
+          <div class="sw-menu-txt"><strong>استخراج المشروع (APK / AAB / Android Studio)</strong><span>اختيار صيغة الاستخراج وبناء تطبيق أندرويد مباشرة</span></div>
+          <span class="sw-menu-arrow">‹</span>
+        </div>
+        <div class="sw-menu-row" onclick="openComponentsInfoModal()">
+          <div class="sw-menu-ico">🧩</div>
+          <div class="sw-menu-txt"><strong>مدير المكونات والعناصر</strong><span>استعراض جميع مكونات التصميم والإعلانات المتوفرة</span></div>
+          <span class="sw-menu-arrow">‹</span>
+        </div>
+      </div>
+      <div class="settings-group-title">عام</div>
+      <div class="settings-card">
+        <div class="sw-menu-row" onclick="checkForAppUpdate(true)">
+          <div class="sw-menu-ico">🔄</div>
+          <div class="sw-menu-txt"><strong>البحث عن آخر تحديث للبرنامج</strong><span>التحقق من توفر إصدار جديد (الحالي v1.0)</span></div>
+          <span class="sw-menu-arrow">‹</span>
+        </div>
+        <div class="sw-menu-row" onclick="openGeneralPrefsModal()">
+          <div class="sw-menu-ico">⚙️</div>
+          <div class="sw-menu-txt"><strong>إعدادات التطبيق العامة</strong><span>حدود التصميم وحفظ الجلسة التلقائي</span></div>
+          <span class="sw-menu-arrow">‹</span>
+        </div>
+        <div class="sw-menu-row" onclick="openThemeModal()">
+          <div class="sw-menu-ico">🎨</div>
+          <div class="sw-menu-txt"><strong>المظهر والألوان</strong><span>تغيير ألوان واجهة سكتش ويب</span></div>
+          <span class="sw-menu-arrow">‹</span>
+        </div>
+        <div class="sw-menu-row" onclick="manualBackupAllToSW()">
+          <div class="sw-menu-ico">📁</div>
+          <div class="sw-menu-txt"><strong>مجلد العمل (/Download/SW/)</strong><span>نسخة احتياطية فورية لجميع المشاريع داخل مجلد SW</span></div>
+          <span class="sw-menu-arrow">‹</span>
+        </div>
+        <div class="sw-menu-row" onclick="openPrivacyModal()">
+          <div class="sw-menu-ico">🔒</div>
+          <div class="sw-menu-txt"><strong>سياسة الخصوصية</strong><span>تفاصيل حماية بياناتك وحسابك ومشاريعك</span></div>
+          <span class="sw-menu-arrow">‹</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen" id="editorScreen">
+    <header class="sw-topbar">
+      <div class="sw-title-group">
+        <button class="sw-icon-btn" title="خروج" onclick="promptExitProject()">←</button>
+        <button class="sw-icon-btn" id="btnToggleLeft" onclick="toggleLeftDrawer()">☰</button>
+        <div class="sw-project-name"><strong id="edProjectName">موقعي</strong><span id="edProjectSub">index.html</span></div>
+      </div>
+      <div class="sw-top-actions">
+        <button class="sw-icon-btn" id="btnUndo" title="تراجع" onclick="undo()" disabled>↶</button>
+        <button class="sw-icon-btn" id="btnRedo" title="إعادة" onclick="redo()" disabled>↷</button>
+        <button class="sw-icon-btn" id="btnTrash" title="حذف العنصر" onclick="if(selectedId){ deleteNode(selectedId); showToast('تم الحذف 🗑️'); } else { showToast('اسحب العنصر هنا أو حدده للحذف'); }">🗑️</button>
+        <button class="sw-icon-btn" id="btnPreview" title="معاينة حية للمشروع" onclick="runPreview()">👁️</button>
+        <button class="sw-icon-btn" title="استيراد كود أو مشروع" onclick="openImportModal('current')">📥</button>
+        <button class="sw-icon-btn" onclick="openEditorRightDrawer()" title="إعدادات المشروع" style="color:var(--sw-accent); font-size:1.25rem;">☰</button>
+      </div>
+    </header>
+
+    <div class="sw-main-tabs">
+      <button class="sw-tab-btn active" data-mtab="view" onclick="switchMainTab('view', this)">التصميم</button>
+      <button class="sw-tab-btn" data-mtab="blocks" onclick="switchMainTab('blocks', this)">البلوكات <span id="blocksCountBadge" class="sw-tab-badge"></span></button>
+      <button class="sw-tab-btn" data-mtab="code" onclick="switchMainTab('code', this)">الأكواد</button>
+    </div>
+
+    <div class="sw-tab-panel active" id="panelView">
+      <aside class="sw-left-drawer" id="leftDrawer">
+        <button type="button" class="sw-create-widget-btn" onclick="openCreateCustomWidgetModal()">
+          <span style="font-size:1.15rem;line-height:1;">＋</span>
+          <span>Create a widget</span>
+        </button>
+        <div id="customWidgetsPaletteWrap"></div>
+        <div class="sw-cat-title">التخطيطات (Layouts)</div>
+        <div class="sw-widget-pill" data-type="linear_h"><span class="w-ico">▥</span>Linear(H)</div>
+        <div class="sw-widget-pill" data-type="linear_v"><span class="w-ico">▤</span>Linear(V)</div>
+        <div class="sw-widget-pill" data-type="scroll_h"><span class="w-ico">⇆</span>Scroll(H)</div>
+        <div class="sw-widget-pill" data-type="scroll_v"><span class="w-ico">⇅</span>Scroll(V)</div>
+        <div class="sw-widget-pill" data-type="radiogroup"><span class="w-ico">◉</span>RadioGroup</div>
+        <div class="sw-widget-pill" data-type="relativelayout"><span class="w-ico">✥</span>RelativeLayout</div>
+        <div class="sw-widget-pill" data-type="grid2"><span class="w-ico">⊞</span>Grid(2)</div>
+        <div class="sw-widget-pill" data-type="centerbox"><span class="w-ico">⌖</span>CenterBox</div>
+        <div class="sw-widget-pill" data-type="spacer"><span class="w-ico">↕</span>Spacer</div>
+        <div class="sw-cat-title">AndroidX</div>
+        <div class="sw-widget-pill" data-type="tabs"><span class="w-ico">🗂️</span>TabLayout</div>
+        <div class="sw-widget-pill" data-type="bottomnav"><span class="w-ico">▭</span>BottomNavigationView</div>
+        <div class="sw-widget-pill" data-type="collapsingtoolbar"><span class="w-ico">🗞️</span>CollapsingToolbar</div>
+        <div class="sw-widget-pill" data-type="card"><span class="w-ico">▢</span>CardView</div>
+        <div class="sw-widget-pill" data-type="textinputlayout"><span class="w-ico">⬚</span>TextInputLayout</div>
+        <div class="sw-widget-pill" data-type="swiperefresh"><span class="w-ico">🔄</span>SwipeRefreshLayout</div>
+        <div class="sw-cat-title">إعلانات AdSense</div>
+        <div class="sw-widget-pill" data-type="ad_banner"><span class="w-ico">📢</span>Display / Banner</div>
+        <div class="sw-widget-pill" data-type="ad_infeed"><span class="w-ico">📰</span>In-feed Ad</div>
+        <div class="sw-widget-pill" data-type="ad_inarticle"><span class="w-ico">📄</span>In-article Ad</div>
+        <div class="sw-widget-pill" data-type="ad_multiplex"><span class="w-ico">💠</span>Multiplex Ad</div>
+        <div class="sw-widget-pill" data-type="ad_large_banner"><span class="w-ico">📣</span>Large Banner</div>
+        <div class="sw-widget-pill" data-type="ad_rectangle"><span class="w-ico">🪧</span>Rectangle 300x250</div>
+        <div class="sw-widget-pill" data-type="ad_interstitial"><span class="w-ico">⚡</span>Interstitial Ad</div>
+        <div class="sw-cat-title">مكونات احترافية</div>
+        <div class="sw-widget-pill" data-type="navbarpro"><span class="w-ico">🧭</span>NavBar</div>
+        <div class="sw-widget-pill" data-type="herosection"><span class="w-ico">✨</span>HeroSection</div>
+        <div class="sw-widget-pill" data-type="pricingcard"><span class="w-ico">💎</span>PricingCard</div>
+        <div class="sw-widget-pill" data-type="statscard"><span class="w-ico">📊</span>StatsCard</div>
+        <div class="sw-widget-pill" data-type="testimonial"><span class="w-ico">💬</span>Testimonial</div>
+        <div class="sw-widget-pill" data-type="faq"><span class="w-ico">❓</span>FAQ</div>
+        <div class="sw-widget-pill" data-type="contactform"><span class="w-ico">✉️</span>ContactForm</div>
+        <div class="sw-widget-pill" data-type="footerpro"><span class="w-ico">🦶</span>Footer</div>
+        <div class="sw-widget-pill" data-type="alertbox"><span class="w-ico">⚠️</span>AlertBox</div>
+        <div class="sw-widget-pill" data-type="badge"><span class="w-ico">🏷️</span>Badge</div>
+        <div class="sw-widget-pill" data-type="socialicons"><span class="w-ico">🌐</span>SocialIcons</div>
+        <div class="sw-widget-pill" data-type="divider"><span class="w-ico">➖</span>Divider</div>
+        <div class="sw-cat-title">Widgets (العناصر)</div>
+        <div class="sw-widget-pill" data-type="textview"><span class="w-ico">TT</span>TextView</div>
+        <div class="sw-widget-pill" data-type="heading"><span class="w-ico">H1</span>Heading</div>
+        <div class="sw-widget-pill" data-type="button"><span class="w-ico">🔘</span>Button</div>
+        <div class="sw-widget-pill" data-type="outline_btn"><span class="w-ico">🔲</span>OutlineButton</div>
+        <div class="sw-widget-pill" data-type="edittext"><span class="w-ico">⌨️</span>EditText</div>
+        <div class="sw-widget-pill" data-type="autocomplete"><span class="w-ico">🔎</span>AutoCompleteTextView</div>
+        <div class="sw-widget-pill" data-type="textarea"><span class="w-ico">📝</span>TextArea</div>
+        <div class="sw-widget-pill" data-type="imageview"><span class="w-ico">🖼️</span>ImageView</div>
+        <div class="sw-widget-pill" data-type="avatar"><span class="w-ico">⭕</span>CircleImageView</div>
+        <div class="sw-widget-pill" data-type="checkbox"><span class="w-ico">☑️</span>CheckBox</div>
+        <div class="sw-widget-pill" data-type="radiobutton"><span class="w-ico">🔘</span>RadioButton</div>
+        <div class="sw-widget-pill" data-type="switch"><span class="w-ico">🎚️</span>Switch</div>
+        <div class="sw-widget-pill" data-type="seekbar"><span class="w-ico">━●</span>SeekBar</div>
+        <div class="sw-widget-pill" data-type="progressbar"><span class="w-ico">▬</span>ProgressBar</div>
+        <div class="sw-widget-pill" data-type="ratingbar"><span class="w-ico">⭐</span>RatingBar</div>
+        <div class="sw-widget-pill" data-type="searchview"><span class="w-ico">🔍</span>SearchView</div>
+        <div class="sw-widget-pill" data-type="fileupload"><span class="w-ico">📎</span>FileUpload</div>
+        <div class="sw-widget-pill" data-type="video"><span class="w-ico">🎬</span>VideoView</div>
+        <div class="sw-widget-pill" data-type="audio"><span class="w-ico">🎵</span>AudioPlayer</div>
+        <div class="sw-widget-pill" data-type="webview"><span class="w-ico">🌐</span>WebView</div>
+        <div class="sw-widget-pill" data-type="link"><span class="w-ico">🔗</span>Link</div>
+        <div class="sw-cat-title">القوائم والبيانات</div>
+        <div class="sw-widget-pill" data-type="listview"><span class="w-ico">☰</span>ListView</div>
+        <div class="sw-widget-pill" data-type="gridview"><span class="w-ico">▦</span>GridView</div>
+        <div class="sw-widget-pill" data-type="recyclerview"><span class="w-ico">≣</span>RecyclerView</div>
+        <div class="sw-widget-pill" data-type="spinner"><span class="w-ico">▾</span>Spinner</div>
+        <div class="sw-widget-pill" data-type="viewpager"><span class="w-ico">📖</span>ViewPager</div>
+        <div class="sw-widget-pill" data-type="table"><span class="w-ico">⊞</span>TableView</div>
+        <div class="sw-cat-title">مكتبات ومؤثرات</div>
+        <div class="sw-widget-pill" data-type="lottie"><span class="w-ico">🌀</span>Lottie</div>
+        <div class="sw-widget-pill" data-type="wavesidebar"><span class="w-ico">🌊</span>WaveSideBar</div>
+        <div class="sw-widget-pill" data-type="patternlock"><span class="w-ico">⣿</span>PatternLockView</div>
+        <div class="sw-widget-pill" data-type="codeview"><span class="w-ico">&lt;/&gt;</span>CodeView</div>
+        <div class="sw-widget-pill" data-type="otpview"><span class="w-ico">***</span>OTPView</div>
+        <div class="sw-widget-pill" data-type="countdown"><span class="w-ico">⏳</span>CountDown</div>
+        <div class="sw-cat-title">خدمات جوجل</div>
+        <div class="sw-widget-pill" data-type="mapview"><span class="w-ico">🗺️</span>MapView</div>
+        <div class="sw-widget-pill" data-type="signinbtn"><span class="w-ico">G</span>GoogleSignIn</div>
+        <div class="sw-widget-pill" data-type="youtube"><span class="w-ico">▶️</span>YoutubePlayer</div>
+        <div class="sw-cat-title">الوقت والتاريخ</div>
+        <div class="sw-widget-pill" data-type="analogclock"><span class="w-ico">🕒</span>AnalogClock</div>
+        <div class="sw-widget-pill" data-type="digitalclock"><span class="w-ico">⏱️</span>DigitalClock</div>
+        <div class="sw-widget-pill" data-type="timepicker"><span class="w-ico">⏰</span>TimePicker</div>
+        <div class="sw-widget-pill" data-type="datepicker"><span class="w-ico">📅</span>DatePicker</div>
+        <div class="sw-widget-pill" data-type="calendar"><span class="w-ico">🗓️</span>CalendarView</div>
+      </aside>
+
+      <div class="sw-canvas-wrap">
+        <div class="sw-phone-frame">
+          <div class="sw-android-statusbar"><span id="statusFileName">index.html</span><span>📶 🔋 100%</span></div>
+          <div id="canvasHost"></div>
+        </div>
+      </div>
+
+      <div class="sw-prop-bar" id="propBar">
+        <div class="sw-prop-bar-head">
+          <span id="propBarTitle" onclick="openNodePicker()" style="color:var(--sw-accent); font-weight:bold; cursor:pointer;"></span>
+          <div style="display:flex; gap:4px; align-items:center;">
+            <button type="button" class="sw-btn" style="padding:3px 8px; font-size:0.78rem;" title="اختيار عنصر" onclick="openNodePicker()">▾</button>
+            <button type="button" class="sw-btn" style="padding:3px 7px; font-size:0.78rem;" title="حفظ كمكوّن مخصص" onclick="saveSelectedAsCustomWidget()">💾</button>
+            <button type="button" class="sw-btn danger" style="padding:3px 7px; font-size:0.78rem;" title="حذف العنصر" onclick="if(selectedId) deleteNode(selectedId)">🗑️</button>
+            <button type="button" class="sw-btn" style="padding:3px 7px; font-size:0.72rem;" title="إغلاق" onclick="deselectNode()">✖</button>
+          </div>
+        </div>
+        <div class="sw-prop-tabs" id="propBarTabs">
+          <button type="button" class="sw-prop-tab active" data-ptab="basic" onclick="setPropTab('basic')">Basic</button>
+          <button type="button" class="sw-prop-tab" data-ptab="recent" onclick="setPropTab('recent')">Recent</button>
+          <button type="button" class="sw-prop-tab" data-ptab="event" onclick="setPropTab('event')">Event</button>
+        </div>
+        <div class="sw-prop-chips-wrap">
+          <div class="sw-prop-chips" id="propChips"></div>
+          <button type="button" class="sw-see-all-btn" onclick="openSeeAllPropsModal()">
+            <span style="font-size:0.95rem;line-height:1;">•••</span>
+            <span>See All</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="sw-tab-panel" id="panelBlocks" style="direction:ltr;flex-direction:column;"></div>
+
+    <div class="sw-tab-panel sw-code-panel" id="panelCode">
+      <div class="sw-code-toolbar">
+        <div style="display:flex; align-items:center; gap:4px;">
+          <select id="codeFileSelector" class="sw-select" style="width:auto; margin:0; padding:5px 8px; font-size:0.76rem; background:var(--sw-surface-2);" onchange="switchCodeFile(this.value)"></select>
+          <button class="sw-icon-btn" id="btnCodeUndo" title="تراجع" onclick="codeUndo()" disabled>↶</button>
+          <button class="sw-icon-btn" id="btnCodeRedo" title="إعادة" onclick="codeRedo()" disabled>↷</button>
+          <button class="sw-icon-btn" id="btnCodeFind" title="بحث واستبدال" onclick="toggleCodeFindBar()">🔍</button>
+          <button class="sw-icon-btn" title="تنسيق الكود" onclick="formatCurrentCode()">✨</button>
+          <button class="sw-icon-btn" id="btnCodeWrap" title="التفاف النص" onclick="toggleCodeWrap()">↩</button>
+          <button class="sw-icon-btn" id="btnCodeSyntax" title="تلوين الأكواد (اختياري)" onclick="toggleCodeSyntax()">🎨</button>
+          <button class="sw-icon-btn" title="تصغير الخط" onclick="changeCodeFontSize(-1)" style="font-size:0.78rem;">A-</button>
+          <button class="sw-icon-btn" title="تكبير الخط" onclick="changeCodeFontSize(1)" style="font-size:0.86rem;">A+</button>
+        </div>
+        <div style="display:flex; gap:4px; flex-wrap:wrap;">
+          <button class="sw-btn primary" onclick="saveCodeChanges()">💾 حفظ</button>
+          <button class="sw-btn" id="btnApplyHtmlToView" onclick="applyHtmlCodeToView()">🔄 للتصميم</button>
+          <button class="sw-btn" onclick="copyCurrentCode()">📋 نسخ</button>
+        </div>
+      </div>
+
+      <div class="sw-find-bar" id="codeFindBar">
+        <input id="codeFindInput" class="sw-find-input" placeholder="بحث في الكود..." oninput="updateFindCount()" />
+        <input id="codeReplaceInput" class="sw-find-input" placeholder="استبدال بـ..." />
+        <span id="codeFindCount" class="sw-find-count">0</span>
+        <button type="button" class="sw-btn" style="padding:4px 8px; font-size:0.72rem;" onclick="findNextInCode()">التالي</button>
+        <button type="button" class="sw-btn" style="padding:4px 8px; font-size:0.72rem;" onclick="replaceOneInCode()">استبدال</button>
+        <button type="button" class="sw-btn primary" style="padding:4px 8px; font-size:0.72rem;" onclick="replaceAllInCode()">الكل</button>
+        <button type="button" class="sw-btn" style="padding:4px 7px; font-size:0.72rem;" onclick="toggleCodeFindBar(false)">✖</button>
+      </div>
+
+      <div class="sw-code-quickbar" id="codeQuickBar">
+        <button type="button" class="sw-qkey" onmousedown="event.preventDefault()" onclick="moveCodeCursor('left')" title="تحريك المؤشر يساراً">◀</button>
+        <button type="button" class="sw-qkey" onmousedown="event.preventDefault()" onclick="moveCodeCursor('right')" title="تحريك المؤشر يميناً">▶</button>
+        <button type="button" class="sw-qkey" onmousedown="event.preventDefault()" onclick="moveCodeCursor('up')" title="تحريك المؤشر لأعلى">▲</button>
+        <button type="button" class="sw-qkey" onmousedown="event.preventDefault()" onclick="moveCodeCursor('down')" title="تحريك المؤشر لأسفل">▼</button>
+        <button type="button" class="sw-qkey" onmousedown="event.preventDefault()" onclick="moveCodeCursor('home')" title="بداية السطر">⇤</button>
+        <button type="button" class="sw-qkey" onmousedown="event.preventDefault()" onclick="moveCodeCursor('end')" title="نهاية السطر">⇥</button>
+        <button type="button" class="sw-qkey" onmousedown="event.preventDefault()" onclick="insertCodeSnippet('  ')">Tab</button>
+        <button type="button" class="sw-qkey" onmousedown="event.preventDefault()" onclick="insertCodeSnippet('<')">&lt;</button>
+        <button type="button" class="sw-qkey" onmousedown="event.preventDefault()" onclick="insertCodeSnippet('>')">&gt;</button>
+        <button type="button" class="sw-qkey" onmousedown="event.preventDefault()" onclick="insertCodeSnippet('</')">&lt;/</button>
+        <button type="button" class="sw-qkey" onclick="insertCodeSnippet('/')">/</button>
+        <button type="button" class="sw-qkey" onclick="insertCodeSnippet('=')">=</button>
+        <button type="button" class="sw-qkey" onclick="insertCodeSnippet('\"\"')">""</button>
+        <button type="button" class="sw-qkey" onclick="insertCodeSnippet('{}')">{}</button>
+        <button type="button" class="sw-qkey" onclick="insertCodeSnippet('()')">()</button>
+        <button type="button" class="sw-qkey" onclick="insertCodeSnippet('[]')">[]</button>
+        <button type="button" class="sw-qkey" onclick="insertCodeSnippet(';')">;</button>
+        <button type="button" class="sw-qkey" onclick="insertCodeSnippet('<div></div>')">div</button>
+        <button type="button" class="sw-qkey" onclick="insertCodeSnippet('class=\"\"')">class</button>
+        <button type="button" class="sw-qkey" onclick="insertCodeSnippet('id=\"\"')">id</button>
+        <button type="button" class="sw-qkey" onclick="insertCodeSnippet('style=\"\"')">style</button>
+        <button type="button" class="sw-qkey" onclick="insertCodeSnippet('const  = ;')">const</button>
+        <button type="button" class="sw-qkey" onclick="insertCodeSnippet('function () {\n  \n}')">func</button>
+        <button type="button" class="sw-qkey" onclick="insertCodeSnippet('console.log()')">log</button>
+        <button type="button" class="sw-qkey" onclick="insertCodeSnippet('document.getElementById(\"\")')">getById</button>
+      </div>
+
+      <div class="sw-autocomplete-box" id="codeAutocompleteBox"></div>
+
+      <div class="sw-pro-editor-shell" id="proEditorShell">
+        <div class="sw-code-gutter" id="codeLineGutter" aria-hidden="true">1</div>
+        <div class="sw-code-editor-wrap" id="codeEditorWrap">
+          <div class="sw-active-line-bar" id="codeActiveLineBar" aria-hidden="true"></div>
+          <pre class="sw-code-backdrop" id="codeHighlightBackdrop" aria-hidden="true"></pre>
+          <textarea class="sw-code-area" id="liveCodeArea" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off" oninput="onCodeAreaInput(event)" onkeydown="onCodeAreaKeydown(event)" onkeyup="updateCodeCursorStatus()" onclick="updateCodeCursorStatus()" onselect="updateCodeCursorStatus()" ontouchend="setTimeout(updateCodeCursorStatus, 30)" onscroll="syncCodeScroll()"></textarea>
+        </div>
+      </div>
+
+      <div class="sw-code-statusbar" id="codeStatusBar">
+        <span id="codeStatusPos">Ln 1, Col 1</span>
+        <span id="codeStatusMeta">HTML • 1 سطر</span>
+      </div>
+    </div>
+
+    <div class="sw-build-strip" id="liveBuildStrip">
+      <div class="sw-build-strip-row">
+        <span class="sw-build-strip-text" id="liveBuildText">Linking resources with AAPT2...</span>
+        <button type="button" class="sw-stop-btn" onclick="stopLiveAndroidBuild()">■ Stop</button>
+      </div>
+      <div class="sw-build-progress-track"><div class="sw-build-progress-fill" id="liveBuildFill"></div></div>
+    </div>
+
+    <footer class="sw-bottom-bar">
+      <div style="display:flex; align-items:center; gap:5px; min-width:0;">
+        <button type="button" class="sw-file-pill" onclick="openViewsManagerModal()" title="الصفحات والعروض (View / Custom View)">
+          <span>📱</span><span id="activeViewPillLabel">index.html</span><span>▾</span>
+        </button>
+        <button type="button" class="sw-icon-btn" style="width:34px;height:34px;background:var(--sw-surface);border:1px solid var(--sw-border);border-radius:9px;" onclick="openPageSettingsModal()" title="إعدادات الصفحة">⚙️</button>
+      </div>
+      <div class="sw-bottom-right">
+        <button type="button" class="sw-zip-btn" onclick="openExtractDialog(currentProject && currentProject.id)">📦 استخراج</button>
+        <button type="button" class="sw-run-btn" onclick="openBuildAndroidModal('APK')">🔨 بناء</button>
+      </div>
+    </footer>
+  </section>
+
+  <section class="screen" id="imageManagerScreen">
+    <header class="sw-im-header">
+      <button type="button" class="sw-icon-btn" title="رجوع" onclick="closeImageManagerScreen()">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M19 12H5M12 19l-7-7 7-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="sw-im-title">Image Manager</div>
+      <div class="sw-im-actions">
+        <button type="button" class="sw-icon-btn" title="استيراد صور / ملفات" onclick="openImageManagerImportAction()">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button type="button" class="sw-icon-btn" id="imDeleteToggleBtn" title="تحديد للحذف" onclick="toggleImageManagerDeleteMode()">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none"><path d="M3 6h18M8 6V4a1 1 0 011-1h6a1 1 0 011 1v2m2 0v13a2 2 0 01-2 2H8a2 2 0 01-2-2V6h12z" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+    </header>
+    <div class="sw-im-tabs">
+      <button type="button" class="sw-im-tab active" data-imtab="project" onclick="switchImageManagerTab('project')">This project</button>
+      <button type="button" class="sw-im-tab" data-imtab="collection" onclick="switchImageManagerTab('collection')">My collection</button>
+    </div>
+    <div class="sw-im-body">
+      <div id="imDeleteBar" class="sw-im-delete-bar">
+        <span id="imDeleteCount">اختر الصور للحذف</span>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="sw-btn" onclick="toggleImageManagerDeleteMode(false)">إلغاء</button>
+          <button type="button" class="sw-btn danger" onclick="confirmDeleteSelectedImages()">حذف المحدد</button>
+        </div>
+      </div>
+      <div id="imgMgrGrid" class="sw-im-grid"></div>
+    </div>
+    <button type="button" class="sw-im-fab" title="إضافة صور" onclick="window.SketchWebBridge.pickFile('image')">＋</button>
+  </section>
+
+  <div class="drawer-backdrop" id="drawerBackdrop" onclick="closeAllDrawers()"></div>
+  <aside class="sw-drawer right" id="homeDrawer">
+    <div class="drawer-logo-head"><span style="font-size:1.5rem;">⚡</span><span class="drawer-logo-title">SketchWeb Pro</span></div>
+    <div class="drawer-scroll">
+      <div class="sw-menu-row" onclick="closeAllDrawers(); openAdsenseAccountModal();"><div class="sw-menu-ico">👤</div><div class="sw-menu-txt"><strong>حساب Google والإعلانات</strong><span id="hdAccSub">تسجيل الدخول</span></div></div>
+      <div class="sw-menu-row" onclick="closeAllDrawers(); manualRestoreFromSW();"><div class="sw-menu-ico">📂</div><div class="sw-menu-txt"><strong>استعادة المشاريع من مجلد SW</strong><span>جلب المشاريع من /Download/SW/</span></div></div>
+      <div class="sw-menu-row" onclick="closeAllDrawers(); openSettingsScreen();"><div class="sw-menu-ico">⚙️</div><div class="sw-menu-txt"><strong>الإعدادات</strong><span>المدراء، المظهر، ومجلد العمل</span></div></div>
+      <div class="sw-menu-row" onclick="closeAllDrawers(); openAboutModal();"><div class="sw-menu-ico">ℹ️</div><div class="sw-menu-txt"><strong>حول التطبيق</strong><span>معلومات النسخة وطريقة العمل</span></div></div>
+      <div class="sw-menu-row" onclick="closeAllDrawers(); openStoreScreen();"><div class="sw-menu-ico">🛒</div><div class="sw-menu-txt"><strong>المتجر</strong><span>تصفّح وحمّل مشاريع جاهزة</span></div></div>
+      <div class="sw-menu-row" onclick="closeAllDrawers(); openPrivacyModal();"><div class="sw-menu-ico">🔒</div><div class="sw-menu-txt"><strong>سياسة الخصوصية</strong><span>كيف نحمي بياناتك ومشاريعك</span></div></div>
+      <div style="border-top:1px solid var(--sw-border); margin:8px 10px;"></div>
+      <div class="drawer-sec-title">روابط ومساعدة</div>
+      <div class="sw-menu-row" onclick="closeAllDrawers(); openFirebaseModal();"><div class="sw-menu-ico">🔥</div><div class="sw-menu-txt"><strong>إعداد Firebase الافتراضي</strong><span>ربط سريع عبر google-services.json</span></div></div>
+      <div class="sw-menu-row" onclick="closeAllDrawers(); manualBackupAllToSW();"><div class="sw-menu-ico">💾</div><div class="sw-menu-txt"><strong>نسخ احتياطي الآن</strong><span>حفظ كل المشاريع في مجلد SW</span></div></div>
+    </div>
+  </aside>
+
+  <aside class="sw-drawer right" id="editorRightDrawer">
+    <div class="drawer-logo-head" style="padding:14px 16px;"><span style="font-size:1.1rem; font-weight:bold; color:var(--sw-accent);">إعدادات المشروع</span></div>
+    <div class="drawer-scroll" id="editorDrawerContent"></div>
+  </aside>
+
+  <div class="modal-overlay" id="modalOverlay" onclick="if(event.target===this && !_forceUpdateLocked) closeModal()">
+    <div class="modal-box" id="modalBox">
+      <div class="modal-head"><span id="modalTitle">تعديل</span><button class="sw-btn" onclick="closeModal()">✖</button></div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <script src="js/01_bridge_storage.js"></script>
+  <script src="js/02_home_store.js"></script>
+  <script src="js/03_blocks.js"></script>
+  <script src="js/04_project_settings.js"></script>
+  <script src="js/05_canvas_widgets.js"></script>
+  <script src="js/06_code_export.js"></script>
+</body>
+</html>
