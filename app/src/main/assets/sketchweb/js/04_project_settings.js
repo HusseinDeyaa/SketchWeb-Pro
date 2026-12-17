@@ -42,8 +42,8 @@
       updateEditorHeaderUI(); updateUndoRedoUI(); renderCanvas();
     }
 
-    function openHomeDrawer() { updateAccountLabels(); document.getElementById('drawerBackdrop').classList.add('open'); document.getElementById('homeDrawer').classList.add('open'); }
-    function openEditorRightDrawer() { document.getElementById('drawerBackdrop').classList.add('open'); document.getElementById('editorRightDrawer').classList.add('open'); renderEditorConfigMenu(); }
+    function openHomeDrawer() { if (typeof clearAllTouchGhosts === 'function') clearAllTouchGhosts(); updateAccountLabels(); document.getElementById('drawerBackdrop').classList.add('open'); document.getElementById('homeDrawer').classList.add('open'); }
+    function openEditorRightDrawer() { if (typeof clearAllTouchGhosts === 'function') clearAllTouchGhosts(); document.getElementById('drawerBackdrop').classList.add('open'); document.getElementById('editorRightDrawer').classList.add('open'); renderEditorConfigMenu(); }
     function closeAllDrawers() { document.getElementById('drawerBackdrop').classList.remove('open'); document.getElementById('homeDrawer').classList.remove('open'); document.getElementById('editorRightDrawer').classList.remove('open'); }
     function openSettingsScreen() { if (typeof clearAllTouchGhosts === 'function') clearAllTouchGhosts(); updateAccountLabels(); document.getElementById('homeScreen').classList.remove('active'); document.getElementById('settingsScreen').classList.add('active'); }
     function closeSettingsScreen() { document.getElementById('settingsScreen').classList.remove('active'); document.getElementById('homeScreen').classList.add('active'); }
@@ -1871,7 +1871,7 @@
       finishExitToHome();
       showToast('تم الخروج بدون حفظ');
     }
-    function finishExitToHome() { if (typeof clearAllTouchGhosts === 'function') clearAllTouchGhosts(); if (typeof closeNodePickerPopover === 'function') closeNodePickerPopover(); try { window.SketchWebBridge?.setEditorActive?.(false); } catch (_) {} try { localStorage.removeItem('sw_draft'); } catch {} currentProject = null; projectOpenSnapshot = null; appPrefs.lastOpenProjectId = null; saveAppPrefs(); document.getElementById('swManagerScreen')?.classList.remove('active'); document.getElementById('imageManagerScreen')?.classList.remove('active'); document.getElementById('editorScreen').classList.remove('active'); document.getElementById('homeScreen').classList.add('active'); renderHomeProjects(); }
+    function finishExitToHome() { if (typeof clearAllTouchGhosts === 'function') clearAllTouchGhosts(); if (typeof closeNodePickerPopover === 'function') closeNodePickerPopover(); selectedId = null; if (typeof canvasShadow !== 'undefined' && canvasShadow) canvasShadow.innerHTML = ''; try { window.SketchWebBridge?.setEditorActive?.(false); } catch (_) {} try { localStorage.removeItem('sw_draft'); } catch {} currentProject = null; projectOpenSnapshot = null; appPrefs.lastOpenProjectId = null; saveAppPrefs(); document.getElementById('swManagerScreen')?.classList.remove('active'); document.getElementById('imageManagerScreen')?.classList.remove('active'); document.getElementById('editorScreen').classList.remove('active'); document.getElementById('homeScreen').classList.add('active'); renderHomeProjects(); }
     let _autoSaveTimer = null;
     function autoSaveCurrent() {
       if (!currentProject) return;

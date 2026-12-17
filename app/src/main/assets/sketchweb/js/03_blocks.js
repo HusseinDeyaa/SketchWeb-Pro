@@ -234,6 +234,67 @@
     let blkSearch = '';
     let blkEventName = 'onCreate';
     let blkInsertIdx = null; // فهرس الإدراج داخل بلوك C أو في نهاية السلسلة
+    let blkRedoStack = [];
+
+    function filterBlocksForProjectWidgets(catIndex, blockList, projViews) {
+      const hasViews = Array.isArray(projViews) && projViews.length > 0;
+      const types = new Set((projViews || []).map(v => v.type));
+      const hasText = ['textview','heading','button','outline_btn','edittext','textarea','autocomplete','textinputlayout','link','badge','alertbox','checkbox','switch','radiobutton','searchview','footerpro','collapsingtoolbar','codeview','countdown','signinbtn'].some(t => types.has(t));
+      const hasImg = types.has('imageview') || types.has('avatar');
+      const hasVideo = types.has('video');
+      const hasAudio = types.has('audio');
+      const hasWeb = types.has('webview') || types.has('mapview') || types.has('youtube');
+      const hasAds = (projViews || []).some(v => isAdType(v.type));
+
+      if (catIndex === 0) {
+        const hasVars = Array.isArray(currentProject?.variables) && currentProject.variables.length > 0;
+        if (!hasVars && !hasViews) return [];
+        return blockList.filter(t => {
+          if (t.includes('%v') && !hasViews) return false;
+          if (!hasVars && !t.includes('%v')) return false;
+          return true;
+        });
+      }
+      if (catIndex === 1) {
+        const hasLists = Array.isArray(currentProject?.lists) && currentProject.lists.length > 0;
+        if (!hasLists) return [];
+        return blockList.filter(t => !t.includes('%v') || hasViews);
+      }
+      if (catIndex === 6) {
+        if (!hasViews) return [];
+        return blockList.filter(t => {
+          if (t.startsWith('WebView %v')) return hasWeb;
+          if (t === '%v setImage %s') return hasImg;
+          if (t === '%v setVideo %s') return hasVideo;
+          if (t === '%v setAudio %s') return hasAudio;
+          if (t === '%v playMedia' || t === '%v pauseMedia') return hasVideo || hasAudio;
+          if (t.includes('setText') || t.includes('appendText') || t.includes('setHtml')) return hasText;
+          return true;
+        });
+      }
+      if (catIndex === 7) {
+        return blockList.filter(t => {
+          if (t.startsWith('AdView %v')) return hasAds;
+          if (t.includes('%v') && !hasViews) return false;
+          return true;
+        });
+      }
+      return blockList.filter(t => !t.includes('%v') || hasViews);
+    }
+
+    function openBlocksEventPickerModal() {
+      const eventChoices = collectEventChoices();
+      const rows = eventChoices.map(ec => {
+        const cnt = (currentProject?.eventBlocks?.[ec.id] || []).length;
+        const active = ec.id === blkEventName;
+        return `<div class="sw-menu-row" style="background:${active ? 'var(--sw-surface-2)' : 'transparent'};border:1px solid ${active ? 'var(--sw-accent)' : 'var(--sw-border)'};margin-bottom:6px;border-radius:10px;padding:10px 12px;" onclick="blkEventName='${escapeJs(ec.id)}'; blkInsertIdx=null; blkRedoStack=[]; closeModal(); renderBlocksTab();">
+          <div class="sw-menu-ico">⚡</div>
+          <div class="sw-menu-txt"><strong>${escapeHtml(ec.title)}${cnt ? ` (${cnt})` : ''}</strong><span>${escapeHtml(ec.ar)}</span></div>
+          ${active ? '<span style="color:var(--sw-accent);font-weight:bold;">✓</span>' : ''}
+        </div>`;
+      }).join('');
+      openModal('اختر الحدث (Event)', `<div style="max-height:55vh;overflow-y:auto;">${rows}</div>`, false, true);
+    }
 
     function sanitizeVarName(raw, fallback = 'myVar') {
       const cleaned = String(raw || '')
@@ -280,8 +341,8 @@
 
     function collectEventChoices() {
       const choices = [
-        { id: 'onCreate', title: 'onCreate', ar: 'عند بدء النشاط (onCreate)', subtitle: 'Activity • DOMContentLoaded' },
-        { id: 'onBackPressed', title: 'onBackPressed', ar: 'عند زر الرجوع (onBackPressed)', subtitle: 'Activity • popstate' }
+        { id: 'onCreate', title: 'onCreate', hat: 'On activity create', ar: 'عند بدء النشاط (onCreate)', subtitle: 'On activity create' },
+        { id: 'onBackPressed', title: 'onBackPressed', hat: 'On back pressed', ar: 'عند زر الرجوع (onBackPressed)', subtitle: 'On back pressed' }
       ];
       const inputTypes = ['edittext', 'textarea', 'searchview', 'seekbar'];
       const changeTypes = ['checkbox', 'switch', 'spinner', 'radiogroup', 'datepicker', 'timepicker'];
@@ -388,7 +449,7 @@
 
     function renderWorkspaceStackHtml(curBlocks) {
       if (!curBlocks || !curBlocks.length) {
-        return `<div class="swb-empty-drop">اسحب أي بلوك من الأسفل أو اضغط عليه لتركيبه هنا — يُترجم تلقائياً إلى <b>script.js</b></div>`;
+        return '';
       }
       let html = '';
       let openSpines = 0;
@@ -462,6 +523,7 @@
       currentProject.variables = currentProject.variables || [];
       currentProject.lists = currentProject.lists || [];
 
+      const projViews = collectProjectViews();
       const eventChoices = collectEventChoices();
       if (!eventChoices.some(x => x.id === blkEventName)) blkEventName = 'onCreate';
       const curChoice = eventChoices.find(x => x.id === blkEventName) || eventChoices[0];
@@ -469,46 +531,46 @@
       const c = BLK_CATS[blkCat] || BLK_CATS[0];
       const q = blkSearch.trim().toLowerCase();
       const filteredBlocks = q
-        ? BLK_CATS.flatMap((cat, ci) => cat[2].filter(t => t.toLowerCase().includes(q)).map(t => ({ t, color: cat[1], ci })))
-        : c[2].map(t => ({ t, color: c[1], ci: blkCat }));
-      const projViews = collectProjectViews();
-      const totalBlocks = countTotalProjectBlocks(currentProject);
+        ? BLK_CATS.flatMap((cat, ci) => filterBlocksForProjectWidgets(ci, cat[2], projViews).filter(t => t.toLowerCase().includes(q)).map(t => ({ t, color: cat[1], ci })))
+        : filterBlocksForProjectWidgets(blkCat, c[2], projViews).map(t => ({ t, color: c[1], ci: blkCat }));
 
       const renderedWorkspace = renderWorkspaceStackHtml(curBlocks);
+      const hatLabel = curChoice.hat || curChoice.title || 'On activity create';
+      const showViewsList = projViews.length > 0;
+      const showAnyWorkspaceHat = projViews.length > 0 || curBlocks.length > 0;
 
       p.innerHTML = `<style>
-        .swb-root{display:flex;flex-direction:column;flex:1;height:100%;background:#1e222a;color:#f1f5f9;position:relative;overflow:hidden;direction:ltr;font-family:'Roboto','Segoe UI',sans-serif}
-        .swb-header{min-height:50px;background:#008DCD;color:#fff;display:flex;align-items:center;justify-content:space-between;padding:4px 8px;box-shadow:0 2px 6px rgba(0,0,0,0.35);flex-shrink:0;gap:6px;z-index:10}
-        .swb-header .sw-icon-btn{color:#fff}
-        .swb-ev-title{display:flex;flex-direction:column;line-height:1.15;min-width:0;flex:1}
-        .swb-ev-title select{background:rgba(0,0,0,0.22);border:1px solid rgba(255,255,255,0.28);border-radius:6px;color:#fff;font-size:0.8rem;font-weight:700;outline:none;padding:4px 8px;max-width:100%}
-        .swb-ev-title select option{background:#1e222a;color:#fff}
-        .swb-ev-title span{font-size:0.65rem;color:rgba(255,255,255,0.88);margin-top:2px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
-        .swb-sync-pill{background:rgba(16,185,129,0.28);color:#d1fae5;border:1px solid rgba(209,250,229,0.4);padding:1px 6px;border-radius:999px;font-size:0.62rem;font-weight:700}
+        .swb-root{display:flex;flex-direction:column;flex:1;height:100%;background:#F8FBF8;color:#1F2937;position:relative;overflow:hidden;direction:ltr;font-family:'Roboto','Segoe UI',sans-serif}
+        .swb-header{min-height:54px;background:#F7FAF6;color:#1F2937;display:flex;align-items:center;justify-content:space-between;padding:4px 8px;border-bottom:1px solid #E5ECE6;flex-shrink:0;gap:6px;z-index:10}
+        .swb-hdr-btn{background:transparent;border:none;color:#2E3833;width:38px;height:38px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+        .swb-hdr-btn:active{background:rgba(0,0,0,0.08)}
+        .swb-hdr-btn:disabled{opacity:0.32;pointer-events:none}
+        .swb-ev-trigger{display:flex;flex-direction:column;line-height:1.18;min-width:0;flex:1;cursor:pointer;padding:4px 6px;border-radius:8px}
+        .swb-ev-trigger:active{background:rgba(0,0,0,0.06)}
+        .swb-ev-main{font-size:1.05rem;font-weight:500;color:#111827;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .swb-ev-sub{font-size:0.78rem;color:#4B5952;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-        /* مساحة العمل على نمط Sketchware Pro */
+        /* مساحة العمل البيضاء النظيفة المطابقة لـ Sketchware Pro */
         .swb-workspace{
-          flex:1;overflow:auto;padding:18px 14px 96px;position:relative;
-          background-color:#f4f6f9;
-          background-image:radial-gradient(#cbd5e1 1px, transparent 1px);
-          background-size:18px 18px;
-          color:#1e293b;
+          flex:1;overflow:auto;padding:12px 12px 96px;position:relative;
+          background-color:#F8FBF8;color:#1e293b;
         }
-        .swb-workspace.drop-hot{outline:3px dashed #008DCD;outline-offset:-6px;background-color:#e0f2fe}
+        .swb-workspace.drop-hot{outline:2.5px dashed #3478D6;outline-offset:-6px;background-color:#EFF7F2}
         .swb-stack{display:flex;flex-direction:column;align-items:flex-start;position:relative}
+        .swb-blank-hint{margin:auto;text-align:center;color:#7C8B82;font-size:0.84rem;padding:48px 20px;direction:rtl;line-height:1.65;user-select:none}
 
-        /* بلوك الحدث العلوي (Hat Block) المطابق لسكتشوير */
+        /* بلوك الحدث العلوي (Hat Block) الذهبي المطابق تماماً لصورة Sketchware Pro */
         .swb-hat{
-          position:relative;display:inline-flex;align-items:center;gap:7px;
-          background:#E1A91A;color:#fff;font-size:13px;font-weight:700;
-          padding:12px 16px 10px 14px;min-height:42px;
-          border-radius:26px 26px 5px 5px;
-          box-shadow:inset 0 2px 0 rgba(255,255,255,0.38), inset 0 -2px 0 rgba(0,0,0,0.22), 0 2px 4px rgba(0,0,0,0.22);
+          position:relative;display:inline-flex;align-items:center;gap:6px;
+          background:#BA9137;color:#ffffff;font-size:12.5px;font-weight:700;
+          padding:11px 14px 8px 12px;min-height:38px;
+          border-radius:28px 28px 4px 4px;
+          box-shadow:inset 0 1.5px 0 rgba(255,255,255,0.28), inset 0 -2px 0 rgba(0,0,0,0.22), 0 1px 3px rgba(0,0,0,0.16);
           margin-bottom:0;z-index:2;
         }
         .swb-hat::after{
           content:"";position:absolute;bottom:-5px;left:16px;width:18px;height:6px;
-          background:#E1A91A;border-radius:0 0 4px 4px;
+          background:#BA9137;border-radius:0 0 4px 4px;
           box-shadow:inset 0 -2px 0 rgba(0,0,0,0.22);z-index:4;
         }
 
@@ -516,13 +578,13 @@
         .swb-piece{
           position:relative;background:var(--blk-bg,#4A6CD4);color:#fff;
           font-size:12px;font-weight:700;letter-spacing:0.1px;
-          padding:7px 11px 7px 10px;min-height:36px;
+          padding:7px 11px 7px 10px;min-height:35px;
           border-radius:4px;display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap;
-          width:max-content;max-width:100%;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
-          box-shadow:inset 0 1px 0 rgba(255,255,255,0.34), inset 0 -2px 0 rgba(0,0,0,0.24), 0 1px 2px rgba(0,0,0,0.2);
-          margin:0 0 0 0;z-index:1;
+          width:max-content;max-width:100%;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+          box-shadow:inset 0 1px 0 rgba(255,255,255,0.3), inset 0 -2px 0 rgba(0,0,0,0.22), 0 1px 2px rgba(0,0,0,0.14);
+          margin:0;z-index:1;touch-action:pan-y;
         }
-        /* تجويف علوي + لسان سفلي متشابك بلا فراغات */
+        .swb-piece.swb-hold-ready{transform:scale(1.03);box-shadow:0 4px 12px rgba(0,0,0,0.28)}
         .swb-piece::before{
           content:"";position:absolute;top:0;left:16px;width:18px;height:5px;
           background:rgba(0,0,0,0.16);border-radius:0 0 4px 4px;pointer-events:none;
@@ -534,7 +596,6 @@
         }
         .swb-piece.tray-blk{margin-bottom:7px}
 
-        /* بلوكات التحكم C-Shaped المطابقة تماماً لـ Sketchware Pro */
         .swb-c-wrapper{display:flex;flex-direction:column;align-items:flex-start;margin:0;position:relative}
         .swb-c-top{border-bottom-left-radius:0 !important}
         .swb-c-top::after{left:30px !important}
@@ -547,14 +608,12 @@
           border-left:14px solid var(--spine-col,#E1A92A);
           padding-left:0;min-height:24px;min-width:96px;
           display:flex;flex-direction:column;align-items:flex-start;
-          position:relative;
-          box-shadow:inset 1px 0 0 rgba(0,0,0,0.14);
+          position:relative;box-shadow:inset 1px 0 0 rgba(0,0,0,0.14);
         }
         .swb-c-unclosed-hint{font-size:10px;color:#94a3b8;padding:4px 8px;font-style:italic}
         .swb-cap-lbl{font-size:11px;font-weight:700;opacity:0.95}
         .swb-asd-tag{background:#263238;color:#80cbc4;font-size:9px;font-weight:800;padding:2px 5px;border-radius:3px;letter-spacing:0.5px}
 
-        /* الخانات المطابقة لسكتشوير: مستطيل للنص، بيضاوي للرقم، سداسي للشرط، قائمة منسدلة للمتغيرات والعناصر */
         .sws-slot{display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;line-height:1.25;min-height:20px;vertical-align:middle}
         .sws-slot.editable{cursor:pointer}
         .sws-str{background:#ffffff;color:#111827;border-radius:2px;padding:2px 7px;min-width:26px;box-shadow:inset 0 1px 2px rgba(0,0,0,0.24)}
@@ -570,146 +629,155 @@
         .swb-var-pill{
           display:inline-flex;align-items:center;gap:5px;padding:5px 12px;border-radius:999px;
           color:#fff;font-size:11.5px;font-weight:700;cursor:pointer;width:max-content;
-          box-shadow:inset 0 1px 0 rgba(255,255,255,0.35), 0 1px 3px rgba(0,0,0,0.25);
+          box-shadow:inset 0 1px 0 rgba(255,255,255,0.35), 0 1px 3px rgba(0,0,0,0.2);
         }
 
         .swb-act-group{display:inline-flex;align-items:center;gap:2px;margin-left:6px}
         .swb-mini-btn{background:rgba(0,0,0,0.28);color:#fff;border:none;border-radius:3px;padding:2px 6px;font-size:10px;cursor:pointer;line-height:1.2}
         .swb-mini-btn.add-in{background:rgba(16,185,129,0.85)}
         .swb-mini-btn.del{background:rgba(220,38,38,0.88)}
-
         .swb-insert-marker{
           background:#0284c7;color:#fff;font-size:10.5px;font-weight:700;
           padding:3px 10px;border-radius:999px;margin:4px 0 2px 10px;direction:rtl;
         }
-        .swb-empty-drop{
-          margin-top:12px;padding:12px 14px;border:1.5px dashed #94a3b8;border-radius:8px;
-          color:#475569;font-size:0.78rem;background:rgba(255,255,255,0.75);direction:rtl;text-align:right;max-width:340px;
-        }
 
-        /* زر فتح/إغلاق مكتبة البلوكات السفلي مثل Sketchware */
+        /* زر البلوكات المربع الدائري الأخضر النعناعي المطابق لـ Sketchware Pro */
         .swb-fab{
-          position:absolute;right:14px;bottom:${blkTrayOpen ? '47%' : '14px'};
-          width:48px;height:48px;border-radius:50%;background:#008DCD;color:#fff;border:none;
-          display:flex;align-items:center;justify-content:center;font-size:1.3rem;
-          box-shadow:0 4px 12px rgba(0,0,0,0.42);cursor:pointer;z-index:25;
+          position:absolute;right:16px;bottom:${blkTrayOpen ? 'calc(44% + 14px)' : '18px'};
+          width:56px;height:56px;border-radius:16px;background:#B8E8CC;color:#183D2B;border:none;
+          display:flex;align-items:center;justify-content:center;
+          box-shadow:0 3px 10px rgba(0,0,0,0.16);cursor:pointer;z-index:25;
         }
+        .swb-fab:active{transform:scale(0.94)}
 
-        /* الدرج السفلي لمكتبة البلوكات المطابق لـ Sketchware Pro */
+        /* الدرج السفلي بالنعناعي الفاتح المطابق لصورة Sketchware Pro */
         .swb-tray{
-          height:46%;min-height:235px;background:#ffffff;color:#1e293b;
-          border-top:2px solid #cbd5e1;display:${blkTrayOpen ? 'flex' : 'none'};flex-shrink:0;
+          height:44%;min-height:240px;background:#EBF1EC;color:#1F2937;
+          border-top:1px solid #D9E2DB;display:${blkTrayOpen ? 'flex' : 'none'};flex-shrink:0;
         }
         .swb-tray-left{
-          flex:1;overflow-y:auto;padding:10px 10px 22px;display:flex;flex-direction:column;gap:4px;
-          background:#f8fafc;border-right:1px solid #e2e8f0;
+          flex:1;overflow-y:auto;padding:10px 10px 24px;display:flex;flex-direction:column;gap:6px;
+          background:#EBF1EC;-webkit-overflow-scrolling:touch;
         }
         .swb-sw-btn{
-          background:#e2e8f0;border:1px solid #cbd5e1;color:#0f172a;
-          padding:7px 10px;border-radius:18px;font-size:0.74rem;font-weight:700;
-          text-align:center;cursor:pointer;
+          background:#DCE2DD;border:none;color:#24302A;
+          padding:11px 14px;border-radius:999px;font-size:0.8rem;font-weight:600;
+          text-align:center;cursor:pointer;width:100%;
         }
-        .swb-sw-btn:active{background:#cbd5e1}
+        .swb-sw-btn:active{background:#CCD5CE}
         .swb-sec-pill{
-          background:#e2e8f0;color:#475569;font-size:0.68rem;padding:3px 9px;border-radius:10px;
-          margin:6px 0 4px;width:max-content;font-weight:700;
+          background:#0F1412;color:#ffffff;font-size:0.78rem;padding:5px 14px;border-radius:999px;
+          margin:8px 0 2px;width:92%;max-width:250px;font-weight:500;letter-spacing:0.1px;
         }
         .swb-view-chip{
-          background:#4A6CD4;color:#fff;font-size:0.72rem;font-weight:700;padding:5px 10px;
-          border-radius:4px;display:inline-flex;align-items:center;gap:5px;width:max-content;cursor:pointer;
-          box-shadow:inset 0 -2px 0 rgba(0,0,0,0.2);
+          background:#3478D6;color:#ffffff;font-size:0.75rem;font-weight:600;padding:5px 8px;
+          border-radius:2px;display:inline-flex;align-items:center;gap:4px;width:max-content;max-width:100%;cursor:pointer;
+          box-shadow:inset 0 -2px 0 rgba(0,0,0,0.18);border-left:2px solid rgba(255,255,255,0.35);
+          overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
         }
         .swb-tray-right{
-          width:118px;overflow-y:auto;background:#ffffff;display:flex;flex-direction:column;
-          border-left:1px solid #e2e8f0;
+          width:116px;overflow-y:auto;background:#EBF1EC;display:flex;flex-direction:column;
+          padding:4px 0 12px;-webkit-overflow-scrolling:touch;
         }
-        .swb-search-box{padding:6px;border-bottom:1px solid #e2e8f0;background:#f8fafc}
+        .swb-search-box{padding:4px 8px 6px}
         .swb-search-box input{
-          width:100%;background:#ffffff;border:1px solid #cbd5e1;border-radius:6px;
-          padding:5px 6px;color:#0f172a;font-size:0.72rem;outline:none;
+          width:100%;background:transparent;border:none;border-bottom:1px solid #CFD9D1;
+          padding:5px 2px;color:#1F2937;font-size:0.86rem;outline:none;
         }
+        .swb-search-box input::placeholder{color:#5A6961}
         .swb-cat-item{
-          padding:9px 8px;font-size:0.75rem;border-left:6px solid;cursor:pointer;
-          white-space:nowrap;font-weight:700;border-bottom:1px solid #f1f5f9;
+          padding:7px 8px 7px 10px;font-size:0.88rem;border-left:4px solid;cursor:pointer;
+          white-space:nowrap;font-weight:400;margin:2px 0;border-radius:2px 0 0 2px;
         }
       </style>
       <div class="swb-root">
         <div class="swb-header">
-          <div style="display:flex;align-items:center;gap:6px;flex:1;min-width:0;">
-            <button class="sw-icon-btn" onclick="switchMainTab('view', document.querySelector('.sw-tab-btn[data-mtab=view]'))" title="رجوع للتصميم">←</button>
-            <div class="swb-ev-title">
-              <select onchange="blkEventName=this.value; blkInsertIdx=null; renderBlocksTab()">
-                ${eventChoices.map(ec => {
-                  const cnt = (currentProject.eventBlocks[ec.id] || []).length;
-                  return `<option value="${escapeAttr(ec.id)}" ${ec.id === blkEventName ? 'selected' : ''}>${escapeHtml(ec.title)} — ${escapeHtml(ec.ar)}${cnt ? ` (${cnt})` : ''}</option>`;
-                }).join('')}
-              </select>
-              <span>${escapeHtml(curChoice.subtitle)} <span class="swb-sync-pill">script.js (${totalBlocks})</span></span>
-            </div>
+          <button type="button" class="swb-hdr-btn" onclick="switchMainTab('view', document.querySelector('.sw-tab-btn[data-mtab=view]'))" title="رجوع للتصميم">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+          </button>
+          <div class="swb-ev-trigger" onclick="openBlocksEventPickerModal()">
+            <span class="swb-ev-main">${escapeHtml(curChoice.title)}</span>
+            <span class="swb-ev-sub">${escapeHtml(curChoice.subtitle)}</span>
           </div>
           <div style="display:flex;align-items:center;gap:2px;flex-shrink:0;">
-            ${blkInsertIdx !== null ? `<button class="sw-icon-btn" onclick="blkInsertIdx=null; renderBlocksTab();" title="إلغاء الإدراج بالداخل">✖</button>` : ''}
-            <button class="sw-icon-btn" onclick="showBlocksCodeModal()" title="عرض الكود المترجم">&lt;&gt;</button>
-            <button class="sw-icon-btn" onclick="undoBlock()" title="تراجع">↶</button>
-            <button class="sw-icon-btn" onclick="clearEventBlocks()" title="مسح بلوكات الحدث">🗑️</button>
+            ${blkInsertIdx !== null ? `<button type="button" class="swb-hdr-btn" onclick="blkInsertIdx=null; renderBlocksTab();" title="إلغاء الإدراج بالداخل">✖</button>` : ''}
+            <button type="button" class="swb-hdr-btn" onclick="showBlocksCodeModal()" title="عرض الكود">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+            </button>
+            <button type="button" class="swb-hdr-btn" onclick="undoBlock()" ${curBlocks.length ? '' : 'disabled'} title="تراجع">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+            </button>
+            <button type="button" class="swb-hdr-btn" onclick="redoBlock()" ${blkRedoStack.length ? '' : 'disabled'} title="إعادة">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/></svg>
+            </button>
+            <button type="button" class="swb-hdr-btn" onclick="clearEventBlocks()" title="مسح بلوكات الحدث">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+            </button>
           </div>
         </div>
 
         <div class="swb-workspace" id="swBlocksWorkspace">
-          <div class="swb-stack">
-            <div class="swb-hat"><span>⚡</span><span>${escapeHtml(curChoice.title)}</span></div>
-            ${renderedWorkspace}
-          </div>
+          ${showAnyWorkspaceHat ? `
+            <div class="swb-stack">
+              <div class="swb-hat"><span>${escapeHtml(hatLabel)}</span></div>
+              ${renderedWorkspace}
+            </div>
+          ` : `
+            <div class="swb-blank-hint">
+              صفحة البلوكات فارغة حالياً<br>
+              <span style="font-size:0.75rem;opacity:0.8;">أضف أي عنصر في واجهة التصميم ليظهر البلوك الخاص به هنا تلقائياً</span>
+            </div>
+          `}
         </div>
 
-        <button class="swb-fab" onclick="blkTrayOpen=!blkTrayOpen; renderBlocksTab();" title="مكتبة البلوكات">🧩</button>
+        <button type="button" class="swb-fab" onclick="blkTrayOpen=!blkTrayOpen; renderBlocksTab();" title="مكتبة البلوكات">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M20.5 11H19V7c0-1.1-.9-2-2-2h-4V3.5a2.5 2.5 0 0 0-5 0V5H4c-1.1 0-1.99.9-1.99 2v3.8H3.5c1.49 0 2.7 1.21 2.7 2.7s-1.21 2.7-2.7 2.7H2V20c0 1.1.9 2 2 2h3.8v-1.5c0-1.49 1.21-2.7 2.7-2.7s2.7 1.21 2.7 2.7V22H17c1.1 0 2-.9 2-2v-4h1.5a2.5 2.5 0 0 0 0-5z"/></svg>
+        </button>
 
         <div class="swb-tray">
-          <div class="swb-tray-left">
+          <div class="swb-tray-left" id="swbTrayLeftScroll">
             ${blkCat === 0 && !q ? `
-              <div style="display:flex;flex-direction:column;gap:5px;margin-bottom:6px;">
-                <div style="display:flex;gap:6px;">
-                  <button type="button" class="swb-sw-btn" style="flex:1;" onclick="addSwVariable(false)">Add variable</button>
-                  <button type="button" class="swb-sw-btn" style="flex:1;" onclick="addSwVariable(true)">Add custom variable</button>
-                </div>
+              <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:8px;">
+                <button type="button" class="swb-sw-btn" onclick="addSwVariable(false)">Add variable</button>
+                <button type="button" class="swb-sw-btn" onclick="addSwVariable(true)">Add custom variable</button>
                 <button type="button" class="swb-sw-btn" onclick="removeSwVariable()">Remove variable</button>
               </div>
-              ${currentProject.variables.length ? `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px;">
-                ${currentProject.variables.map(v => `<div class="swb-var-pill" style="background:#EE7D16;" onclick="addBlock(0, 'set %m to %s', ['${escapeJs(sanitizeVarName(v))}',''])">${escapeHtml(v)}</div>`).join('')}
+              ${currentProject.variables.length ? `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px;">
+                ${currentProject.variables.map(v => `<div class="swb-var-pill" style="background:#D9822B;" onclick="addBlock(0, 'set %m to %s', ['${escapeJs(sanitizeVarName(v))}',''])">${escapeHtml(v)}</div>`).join('')}
               </div>` : ''}
             ` : ''}
 
             ${blkCat === 1 && !q ? `
-              <div style="display:flex;gap:6px;margin-bottom:4px;">
-                <button type="button" class="swb-sw-btn" style="flex:1;" onclick="addSwList()">Add list</button>
-                <button type="button" class="swb-sw-btn" style="flex:1;" onclick="removeSwList()">Remove list</button>
+              <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:8px;">
+                <button type="button" class="swb-sw-btn" onclick="addSwList()">Add list</button>
+                <button type="button" class="swb-sw-btn" onclick="removeSwList()">Remove list</button>
               </div>
-              ${currentProject.lists.length ? `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px;">
-                ${currentProject.lists.map(l => `<div class="swb-var-pill" style="background:#CC5B22;" onclick="addBlock(1, 'add %s to %l', ['item','${escapeJs(sanitizeVarName(l))}'])">${escapeHtml(l)}</div>`).join('')}
+              ${currentProject.lists.length ? `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px;">
+                ${currentProject.lists.map(l => `<div class="swb-var-pill" style="background:#B85D19;" onclick="addBlock(1, 'add %s to %l', ['item','${escapeJs(sanitizeVarName(l))}'])">${escapeHtml(l)}</div>`).join('')}
               </div>` : ''}
             ` : ''}
 
-            <div class="swb-sec-pill">${q ? `Search (${filteredBlocks.length})` : (c[0] === 'File' ? `FileUtil Blocks (${filteredBlocks.length})` : `${c[0]} (${filteredBlocks.length})`)}</div>
+            <div class="swb-sec-pill">${q ? `Search (${filteredBlocks.length})` : 'Blocks'}</div>
             ${filteredBlocks.length
               ? filteredBlocks.map(item => {
                   const piece = renderBlockPiece(item.t, item.color, -1, false, 'tray-blk');
                   return `<div class="swb-tray-draggable" data-ci="${item.ci}" data-tpl="${escapeAttr(item.t)}" data-col="${escapeAttr(item.color)}">${piece}</div>`;
                 }).join('')
-              : '<div style="font-size:0.75rem;color:#64748b;">لا توجد نتائج مطابقة</div>'}
+              : (blkCat === 6 && !showViewsList ? `<div style="font-size:0.74rem;color:#64748b;padding:6px 4px;direction:rtl;">أضف عنصراً في التصميم لتظهر بلوكات العرض الخاصة به</div>` : '')}
 
-            <div class="swb-sec-pill">Views (${projViews.length})</div>
-            <div style="display:flex;flex-direction:column;gap:5px;">
-              ${projViews.length
-                ? projViews.map(v => `<div class="swb-view-chip" onclick="selectViewQuickBlock('${escapeJs(v.id)}')"><span>${escapeHtml(getSwViewClassLabel(v))} : ${escapeHtml(v.id)}</span></div>`).join('')
-                : `<div style="font-size:0.74rem;color:#64748b;direction:rtl;">اسحب عنصراً في شاشة التصميم ليظهر هنا تلقائياً</div>`}
-            </div>
+            ${showViewsList ? `
+              <div class="swb-sec-pill">Views</div>
+              <div style="display:flex;flex-direction:column;gap:6px;margin-top:4px;">
+                ${projViews.map(v => `<div class="swb-view-chip" onclick="selectViewQuickBlock('${escapeJs(v.id)}')"><span>${escapeHtml(getSwViewClassLabel(v))} : binding.${escapeHtml(v.id)}</span></div>`).join('')}
+              </div>
+            ` : ''}
           </div>
 
           <div class="swb-tray-right">
             <div class="swb-search-box">
               <input placeholder="Search..." value="${escapeAttr(blkSearch)}" oninput="blkSearch=this.value; renderBlocksTab();">
             </div>
-            ${BLK_CATS.map((x, i) => `<div class="swb-cat-item" style="border-left-color:${x[1]};background:${i === blkCat && !q ? x[1] : '#ffffff'};color:${i === blkCat && !q ? '#ffffff' : '#1e293b'};" onclick="blkSearch=''; blkCat=${i}; renderBlocksTab()">${x[0]}</div>`).join('')}
+            ${BLK_CATS.map((x, i) => `<div class="swb-cat-item" style="border-left-color:${x[1]};background:${i === blkCat && !q ? x[1] : 'transparent'};color:${i === blkCat && !q ? '#ffffff' : '#1F2937'};" onclick="blkSearch=''; blkCat=${i}; renderBlocksTab()">${x[0]}</div>`).join('')}
           </div>
         </div>
       </div>`;
@@ -720,76 +788,159 @@
 
     function bindBlockTrayInteractions() {
       const ws = document.getElementById('swBlocksWorkspace');
+      const trayScroll = document.getElementById('swbTrayLeftScroll');
+      let cancelActiveHold = null;
+
+      if (trayScroll) {
+        trayScroll.addEventListener('scroll', () => {
+          if (typeof cancelActiveHold === 'function') cancelActiveHold();
+        }, { passive: true });
+      }
+
       document.querySelectorAll('.swb-tray-draggable').forEach(wrap => {
         const ci = Number(wrap.dataset.ci || 0);
         const tpl = wrap.dataset.tpl || '';
         const col = wrap.dataset.col || '#4A6CD4';
-        let sx = 0, sy = 0, dragging = false, decided = false, ghost = null, touchHandled = false;
+        const pieceEl = wrap.querySelector('.swb-piece');
+        let sx = 0, sy = 0, dragging = false, moved = false, holdTimer = null, ghost = null;
 
         function cleanupBlockDrag() {
+          clearTimeout(holdTimer);
+          holdTimer = null;
           dragging = false;
-          decided = false;
+          moved = false;
+          if (pieceEl) pieceEl.classList.remove('swb-hold-ready');
           if (ghost) { ghost.remove(); ghost = null; }
+          document.querySelectorAll('.touch-ghost').forEach(g => g.remove());
           if (ws) ws.classList.remove('drop-hot');
+          if (cancelActiveHold === cancelPendingOnly) cancelActiveHold = null;
         }
 
-        wrap.addEventListener('contextmenu', e => { e.preventDefault(); cleanupBlockDrag(); });
+        function cancelPendingOnly() {
+          if (!dragging && holdTimer) {
+            clearTimeout(holdTimer);
+            holdTimer = null;
+            moved = true;
+          }
+        }
+
+        function activateLongPressDrag(x, y) {
+          if (dragging) return;
+          document.querySelectorAll('.touch-ghost').forEach(g => g.remove());
+          dragging = true;
+          window._activeDragCleanup = cleanupBlockDrag;
+          if (pieceEl) pieceEl.classList.add('swb-hold-ready');
+          try { navigator.vibrate?.(18); } catch (_) {}
+          ghost = document.createElement('div');
+          ghost.className = 'touch-ghost';
+          ghost.style.background = col;
+          ghost.style.color = '#fff';
+          ghost.style.borderColor = 'rgba(255,255,255,0.35)';
+          ghost.textContent = tpl.replace(/%[sbnvlm]/g, '[ ]');
+          ghost.style.left = x + 'px';
+          ghost.style.top = y + 'px';
+          document.body.appendChild(ghost);
+        }
+
+        wrap.addEventListener('contextmenu', e => {
+          e.preventDefault();
+          e.stopPropagation();
+        });
+
         wrap.addEventListener('touchstart', e => {
           if (e.touches.length !== 1) return;
           const t = e.touches[0];
           sx = t.clientX; sy = t.clientY;
-          dragging = false; decided = false; touchHandled = true;
+          dragging = false; moved = false;
+          clearTimeout(holdTimer);
+          cancelActiveHold = cancelPendingOnly;
+          holdTimer = setTimeout(() => {
+            if (!moved) activateLongPressDrag(sx, sy);
+          }, 320);
         }, { passive: true });
 
         wrap.addEventListener('touchmove', e => {
           const t = e.touches[0];
           const dx = t.clientX - sx, dy = t.clientY - sy;
-          if (!decided) {
-            if (Math.abs(dy) > 10 && dy < -8) {
-              decided = true; dragging = true;
-              ghost = document.createElement('div');
-              ghost.className = 'touch-ghost';
-              ghost.style.background = col;
-              ghost.style.color = '#fff';
-              ghost.textContent = tpl.replace(/%[sbnvlm]/g, '[ ]');
-              ghost.style.left = t.clientX + 'px';
-              ghost.style.top = t.clientY + 'px';
-              document.body.appendChild(ghost);
-            } else if (Math.abs(dx) > 10 || Math.abs(dy) > 10) {
-              decided = true; dragging = false;
-              return;
+          if (!dragging) {
+            if (Math.abs(dx) > 8 || Math.abs(dy) > 8) {
+              moved = true;
+              clearTimeout(holdTimer);
+              holdTimer = null;
             }
+            return;
           }
-          if (dragging && ghost) {
-            e.preventDefault();
+          e.preventDefault();
+          if (ghost) {
             ghost.style.left = t.clientX + 'px';
             ghost.style.top = t.clientY + 'px';
-            if (ws) {
-              const r = ws.getBoundingClientRect();
-              ws.classList.toggle('drop-hot', t.clientX >= r.left && t.clientX <= r.right && t.clientY >= r.top && t.clientY <= r.bottom);
-            }
+          }
+          if (ws) {
+            const r = ws.getBoundingClientRect();
+            ws.classList.toggle('drop-hot', t.clientX >= r.left && t.clientX <= r.right && t.clientY >= r.top && t.clientY <= r.bottom);
           }
         }, { passive: false });
 
         wrap.addEventListener('touchend', e => {
+          const wasDragging = dragging;
+          const wasMoved = moved;
           const t = e.changedTouches[0];
-          if (dragging) {
-            let droppedInWs = false;
-            if (ws) {
-              const r = ws.getBoundingClientRect();
-              droppedInWs = t.clientX >= r.left && t.clientX <= r.right && t.clientY >= r.top && t.clientY <= r.bottom;
-            }
-            cleanupBlockDrag();
+          let droppedInWs = false;
+          if (wasDragging && ws && t) {
+            const r = ws.getBoundingClientRect();
+            droppedInWs = t.clientX >= r.left && t.clientX <= r.right && t.clientY >= r.top && t.clientY <= r.bottom;
+          }
+          cleanupBlockDrag();
+          window._activeDragCleanup = null;
+          if (wasDragging) {
             if (droppedInWs) addBlock(ci, tpl);
-          } else if (!decided) {
-            addBlock(ci, tpl);
+          } else if (!wasMoved) {
+            showToast('اضغط مطولاً على البلوك ثم اسحبه للأعلى ✋');
           }
         });
 
-        wrap.addEventListener('touchcancel', cleanupBlockDrag);
-        wrap.addEventListener('click', () => {
-          if (touchHandled) { touchHandled = false; return; }
-          addBlock(ci, tpl);
+        wrap.addEventListener('touchcancel', () => {
+          cleanupBlockDrag();
+          window._activeDragCleanup = null;
+        });
+
+        // دعم الضغط المطول بالماوس أيضاً
+        wrap.addEventListener('mousedown', e => {
+          if (e.button !== 0) return;
+          sx = e.clientX; sy = e.clientY;
+          dragging = false; moved = false;
+          clearTimeout(holdTimer);
+          holdTimer = setTimeout(() => {
+            if (!moved) activateLongPressDrag(sx, sy);
+          }, 320);
+          const onMove = (me) => {
+            const dx = me.clientX - sx, dy = me.clientY - sy;
+            if (!dragging) {
+              if (Math.abs(dx) > 8 || Math.abs(dy) > 8) { moved = true; clearTimeout(holdTimer); holdTimer = null; }
+              return;
+            }
+            me.preventDefault();
+            if (ghost) { ghost.style.left = me.clientX + 'px'; ghost.style.top = me.clientY + 'px'; }
+            if (ws) {
+              const r = ws.getBoundingClientRect();
+              ws.classList.toggle('drop-hot', me.clientX >= r.left && me.clientX <= r.right && me.clientY >= r.top && me.clientY <= r.bottom);
+            }
+          };
+          const onUp = (ue) => {
+            document.removeEventListener('mousemove', onMove);
+            document.removeEventListener('mouseup', onUp);
+            const wasDragging = dragging;
+            let droppedInWs = false;
+            if (wasDragging && ws) {
+              const r = ws.getBoundingClientRect();
+              droppedInWs = ue.clientX >= r.left && ue.clientX <= r.right && ue.clientY >= r.top && ue.clientY <= r.bottom;
+            }
+            cleanupBlockDrag();
+            window._activeDragCleanup = null;
+            if (wasDragging && droppedInWs) addBlock(ci, tpl);
+          };
+          document.addEventListener('mousemove', onMove);
+          document.addEventListener('mouseup', onUp);
         });
       });
     }
@@ -914,8 +1065,18 @@
     function undoBlock() {
       const cur = getCurEventBlocks();
       if (!cur.length) return showToast('لا توجد بلوكات للتراجع عنها');
-      cur.pop();
+      const popped = cur.pop();
+      if (popped) blkRedoStack.push(popped);
       if (blkInsertIdx !== null && blkInsertIdx > cur.length) blkInsertIdx = null;
+      syncBlocksToCodeFiles(currentProject);
+      autoSaveCurrent();
+      renderBlocksTab();
+    }
+
+    function redoBlock() {
+      if (!blkRedoStack.length) return;
+      const cur = getCurEventBlocks();
+      cur.push(blkRedoStack.pop());
       syncBlocksToCodeFiles(currentProject);
       autoSaveCurrent();
       renderBlocksTab();

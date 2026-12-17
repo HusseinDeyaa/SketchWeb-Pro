@@ -845,7 +845,7 @@
         const matchedUnit = resolveEffectiveAdUnits(currentProject).find(u => normalizeAdUnitType(u.type) === unitType);
         if (!slot && matchedUnit) slot = matchedUnit.slotId;
         if (inlineAssets) {
-          return `${indent}<div ${idAttr} style="${escapeAttr(st)};background:#fef3c7;border:2px dashed #d97706;color:#92400e;border-radius:8px;padding:10px;text-align:center;font-size:12px;">📢 ${escapeHtml(node.props.adLabel || 'Google AdSense')}<br><small>${pub ? escapeHtml(pub + (slot ? ' • Slot: ' + slot : '')) : 'أضف معرّف ناشر AdSense صالح (pub-... أو ca-pub-...)'}</small></div>`;
+          return `${indent}<div ${idAttr} style="${escapeAttr(st)};width:100%;max-width:100%;box-sizing:border-box;margin:6px 0;background:#fef3c7;border:2px dashed #d97706;color:#92400e;border-radius:8px;padding:12px 10px;text-align:center;font-size:12px;">📢 ${escapeHtml(node.props.adLabel || 'Google AdSense')}<br><small style="direction:ltr;display:inline-block;margin-top:3px;">${pub ? escapeHtml(pub + (slot ? ' • Slot: ' + slot : '')) : 'أضف معرّف ناشر AdSense صالح (pub-... أو ca-pub-...)'}</small><div style="font-size:10.5px;opacity:0.8;margin-top:4px;">معاينة الإعلان — يظهر الإعلان الحقيقي تلقائياً عند النشر على نطاق HTTPS معتمد في AdSense</div></div>`;
         }
         if (!pub) {
           return `${indent}<!-- وحدة AdSense (${escapeHtml(node.id)}): أضف معرّف ناشر pub-... من إعدادات الإعلانات -->\n${indent}<div ${idAttr}${stAttr}></div>`;
@@ -1029,8 +1029,8 @@
         const unitsToMerge = resolveEffectiveAdUnits(targetProj).filter(u => u && u.enabled !== false && u.slotId && !usedSlots.has(String(u.slotId).trim()));
         if (unitsToMerge.length) {
           if (inlineForPreview) {
-            autoMergedAdsHtml = '\n  <div class="sw-auto-ads-container" style="margin-top:12px;display:flex;flex-direction:column;gap:8px;padding:6px;">\n' +
-              unitsToMerge.map(u => `    <div style="background:#fef3c7;border:2px dashed #d97706;color:#92400e;border-radius:8px;padding:8px;text-align:center;font-size:12px;">📢 ${escapeHtml(u.displayName || u.type)} (دمج تلقائي)<br><small>${escapeHtml(effectivePubId)} • Slot: ${escapeHtml(u.slotId)}</small></div>`).join('\n') +
+            autoMergedAdsHtml = '\n  <div class="sw-auto-ads-container" style="width:100%;max-width:100%;box-sizing:border-box;margin-top:10px;display:flex;flex-direction:column;gap:8px;padding:8px;">\n' +
+              unitsToMerge.map(u => `    <div style="width:100%;max-width:100%;box-sizing:border-box;background:#fef3c7;border:2px dashed #d97706;color:#92400e;border-radius:8px;padding:10px 8px;text-align:center;font-size:12px;">📢 ${escapeHtml(u.displayName || u.type)} (دمج تلقائي)<br><small style="direction:ltr;display:inline-block;margin-top:2px;">${escapeHtml(effectivePubId)} • Slot: ${escapeHtml(u.slotId)}</small><div style="font-size:10.5px;opacity:0.8;margin-top:3px;">كود AdSense مدمج — يعمل الإعلان الحقيقي عند النشر على دومين HTTPS معتمد</div></div>`).join('\n') +
               '\n  </div>';
           } else {
             autoMergedAdsHtml = '\n  <!-- وحدات Google AdSense المدمجة تلقائياً -->\n  <div class="sw-auto-ads-container" style="width:100%;display:flex;flex-direction:column;gap:10px;margin:10px 0;">\n' +
@@ -1372,7 +1372,14 @@
       if (!currentProject) return;
       syncBlocksToCodeFiles(currentProject);
       const html = generateFullHTML(true);
-      openModal(`👁️ معاينة حية: ${currentProject.name}`, `<iframe id="livePreviewFrame" sandbox="allow-scripts allow-forms allow-modals allow-popups allow-same-origin" style="width:100%;height:100%;border:none;background:#fff;"></iframe>`, true);
+      const effectivePubId = resolveEffectiveAdsensePub(currentProject);
+      const hasAds = Boolean(effectivePubId) && (treeHasType(currentProject.tree || [], n => isAdType(n.type)) || (currentProject.adsEnabled && currentProject.adsManualOnly !== true));
+      const adNote = hasAds
+        ? `<div style="background:rgba(245,158,11,0.14);border-bottom:1px solid rgba(245,158,11,0.35);color:#fcd34d;font-size:0.72rem;padding:6px 10px;text-align:center;flex-shrink:0;">ℹ️ المعاينة الحية محلية؛ Google AdSense يعرض الإعلانات الفعلية فقط بعد نشر الموقع على دومين HTTPS معتمد (أكواد الإعلانات مدمجة جاهزة عند التصدير).</div>`
+        : '';
+      openModal(`👁️ معاينة حية: ${currentProject.name}`, `${adNote}<iframe id="livePreviewFrame" sandbox="allow-scripts allow-forms allow-modals allow-popups allow-same-origin" style="flex:1;width:100%;height:100%;min-height:0;border:none;background:#fff;display:block;"></iframe>`, true);
+      const ov = document.getElementById('modalOverlay');
+      if (ov) ov.classList.add('preview-full');
       const iframe = document.getElementById('livePreviewFrame');
       if (iframe) iframe.srcdoc = html;
     }
