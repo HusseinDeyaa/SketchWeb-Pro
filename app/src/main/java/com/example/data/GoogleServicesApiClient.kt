@@ -246,7 +246,7 @@ object GoogleServicesApiClient {
                     rawMsg.contains("adsense.googleapis.com", ignoreCase = true) ||
                         rawMsg.contains("AdSense Management API", ignoreCase = true) ||
                         (code == 403 && rawMsg.contains("disabled", ignoreCase = true)) ->
-                        "خدمة AdSense API غير مفعّلة في مشروع Google Cloud. يمكنك إدخال أو لصق معرّف الناشر والوحدات الإعلانية (صورية، ضمن الخلاصة، داخل المقالة، متعددة) بالأسفل وسيتم دمجها جميعاً تلقائياً."
+                        "واجهة AdSense Management API غير مفعّلة في مشروع Google Cloud (خطأ 403 SERVICE_DISABLED)، لذلك يمنع Google قراءة الوحدات برمجياً. يمكنك استخدام معرّف الناشر مباشرة أو لصق كود الوحدة بالأسفل والضغط على دمج فوري وسيتم دمج الإعلانات وإظهارها تلقائياً."
                     code == 401 ->
                         "انتهت صلاحية جلسة Google. أعد تسجيل الدخول ثم جرّب مرة أخرى."
                     code == 403 ->

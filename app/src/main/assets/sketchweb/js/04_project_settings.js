@@ -53,16 +53,27 @@
       if (!currentProject) return;
       const body = document.getElementById('editorDrawerContent'), acc = appPrefs.account, fb = (currentProject.firebase && currentProject.firebase.apiKey) ? currentProject.firebase : (appPrefs.defaultFirebase || {}), hasFbConfig = !!(fb.apiKey && fb.projectId), isFbEnabled = !!(currentProject.firebase && currentProject.firebase.enabled && hasFbConfig);
       const adsOk = isValidAdsensePubId(currentProject.adsensePubId || acc.pubId);
-      body.innerHTML = `<div class="drawer-sec-title">مدراء المشروع</div>
-        <div class="sw-menu-row" onclick="closeAllDrawers(); openExtractDialog(currentProject.id);"><div class="sw-menu-ico">📦</div><div class="sw-menu-txt"><strong>استخراج المشروع</strong><span>Android Studio • APK • AAB</span></div><span class="sw-menu-arrow">‹</span></div>
-        <div class="sw-menu-row" onclick="closeAllDrawers(); openImageManagerScreen();"><div class="sw-menu-ico">🖼️</div><div class="sw-menu-txt"><strong>Image Manager • مدير الصور والوسائط</strong><span>استيراد وعرض الصور والوسائط (${(currentProject.assets||[]).length})</span></div><span class="sw-menu-arrow">‹</span></div>
-        <div class="sw-menu-row" onclick="renderDrawerFilesView()"><div class="sw-menu-ico">📄</div><div class="sw-menu-txt"><strong>مدير ملفات الويب والأكواد</strong><span>HTML, CSS, JS (${(currentProject.files||[]).length + 1})</span></div><span class="sw-menu-arrow">‹</span></div>
-        <div class="sw-menu-row" onclick="closeAllDrawers(); openAdsenseAccountModal();"><div class="sw-menu-ico">📢</div><div class="sw-menu-txt"><strong>حساب Google والإعلانات</strong><span>${acc.loggedIn ? escapeHtml(acc.email) + (adsOk ? ' • AdSense ✅' : '') : 'تسجيل الدخول'}</span></div><span class="sw-menu-arrow">‹</span></div>
+      const imgCount = (currentProject.assets || []).filter(a => (a.mime || '').startsWith('image/')).length;
+      const sndCount = (currentProject.assets || []).filter(a => (a.mime || '').startsWith('audio/')).length;
+      const fontCount = (currentProject.fonts || []).length;
+      body.innerHTML = `<div class="drawer-sec-title">Configuration</div>
+        <div class="sw-menu-row" onclick="closeAllDrawers(); openSwManager('library');"><div class="sw-menu-ico">📚</div><div class="sw-menu-txt"><strong>Library</strong><span>AppCompat, Material3, Firebase, AdSense</span></div><span class="sw-menu-arrow">‹</span></div>
+        <div class="sw-menu-row" onclick="closeAllDrawers(); openSwManager('view');"><div class="sw-menu-ico">📱</div><div class="sw-menu-txt"><strong>View Manager</strong><span>View / Custom View • Edit Page (${(currentProject.pages||[]).length})</span></div><span class="sw-menu-arrow">‹</span></div>
+        <div class="sw-menu-row" onclick="closeAllDrawers(); openImageManagerScreen();"><div class="sw-menu-ico">🖼️</div><div class="sw-menu-txt"><strong>Image Manager</strong><span>This project / My collection (${imgCount})</span></div><span class="sw-menu-arrow">‹</span></div>
+        <div class="sw-menu-row" onclick="closeAllDrawers(); openSwManager('sound');"><div class="sw-menu-ico">🔊</div><div class="sw-menu-txt"><strong>Sound Manager</strong><span>ملفات الصوت والتأثيرات (${sndCount})</span></div><span class="sw-menu-arrow">‹</span></div>
+        <div class="sw-menu-row" onclick="closeAllDrawers(); openSwManager('font');"><div class="sw-menu-ico">🔤</div><div class="sw-menu-txt"><strong>Font Manager</strong><span>خطوط .ttf المخصصة (${fontCount})</span></div><span class="sw-menu-arrow">‹</span></div>
+        <div class="sw-menu-row" onclick="closeAllDrawers(); openSwManager('assets');"><div class="sw-menu-ico">🗂️</div><div class="sw-menu-txt"><strong>Assets Manager</strong><span>إدارة وإنشاء ملفات الأصول (${(currentProject.assets||[]).length})</span></div><span class="sw-menu-arrow">‹</span></div>
+        <div class="sw-menu-row" onclick="closeAllDrawers(); openSwManager('resources_editor');"><div class="sw-menu-ico">🎨</div><div class="sw-menu-txt"><strong>Resources Editor</strong><span>strings.xml • colors.xml • styles.xml • themes.xml</span></div><span class="sw-menu-arrow">‹</span></div>
+        <div class="sw-menu-row" onclick="closeAllDrawers(); openSwManager('resource_mgr');"><div class="sw-menu-ico">📁</div><div class="sw-menu-txt"><strong>Resource Manager</strong><span>anim, drawable, layout, menu, values</span></div><span class="sw-menu-arrow">‹</span></div>
+        <div class="sw-menu-row" onclick="closeAllDrawers(); openSwManager('manifest');"><div class="sw-menu-ico">📜</div><div class="sw-menu-txt"><strong>AndroidManifest Manager</strong><span>Application, Permissions, Activities</span></div><span class="sw-menu-arrow">‹</span></div>
+        <div class="drawer-sec-title">Services &amp; Project</div>
+        <div class="sw-menu-row" onclick="closeAllDrawers(); openAdsenseAccountModal();"><div class="sw-menu-ico">📢</div><div class="sw-menu-txt"><strong>حساب Google وإعلانات AdSense</strong><span>${acc.loggedIn ? escapeHtml(acc.email) + (adsOk ? ' • مدمج ✅' : '') : (adsOk ? 'AdSense مفعّل ✅' : 'ربط ودمج تلقائي')}</span></div><span class="sw-menu-arrow">‹</span></div>
         <div class="sw-menu-row" onclick="closeAllDrawers(); openFirebaseModal();"><div class="sw-menu-ico">🔥</div><div class="sw-menu-txt"><strong>مدير خدمة Firebase</strong><span>${hasFbConfig ? (isFbEnabled ? 'متصل (' + escapeHtml(fb.projectId) + ') ✅' : 'جاهز للتفعيل') : 'ربط google-services.json'}</span></div>${hasFbConfig ? `<label class="sw-switch-toggle" onclick="event.stopPropagation()"><input type="checkbox" ${isFbEnabled ? 'checked' : ''} onchange="toggleProjectFirebase(this.checked)"><span class="sw-switch-slider"></span></label>` : `<span class="sw-menu-arrow">‹</span>`}</div>
+        <div class="sw-menu-row" onclick="renderDrawerFilesView()"><div class="sw-menu-ico">📄</div><div class="sw-menu-txt"><strong>ملفات الويب والأكواد</strong><span>HTML, layout.xml, CSS, JS (${(currentProject.files||[]).length + 2})</span></div><span class="sw-menu-arrow">‹</span></div>
+        <div class="sw-menu-row" onclick="closeAllDrawers(); openSwManager('project_settings');"><div class="sw-menu-ico">🛠️</div><div class="sw-menu-txt"><strong>Project Settings</strong><span>الاسم، الحزمة، الألوان، النسخة</span></div><span class="sw-menu-arrow">‹</span></div>
+        <div class="sw-menu-row" onclick="closeAllDrawers(); openSwManager('build_config');"><div class="sw-menu-ico">⚙️</div><div class="sw-menu-txt"><strong>Build Config</strong><span>Min SDK, Target SDK, MaterialComponents</span></div><span class="sw-menu-arrow">‹</span></div>
+        <div class="sw-menu-row" onclick="closeAllDrawers(); openSwManager('export');"><div class="sw-menu-ico">📦</div><div class="sw-menu-txt"><strong>Export Project</strong><span>Sign APK • Android Studio • Export AAB</span></div><span class="sw-menu-arrow">‹</span></div>
         <div class="sw-menu-row"><div class="sw-menu-ico">📐</div><div class="sw-menu-txt"><strong>إظهار حدود الحاويات</strong><span>الخطوط الإرشادية أثناء التصميم</span></div><label class="sw-switch-toggle" onclick="event.stopPropagation()"><input type="checkbox" ${appPrefs.showGuides ? 'checked' : ''} onchange="toggleGuides()"><span class="sw-switch-slider"></span></label></div>
-        <div class="sw-menu-row" onclick="closeAllDrawers(); openPageSettingsModal();"><div class="sw-menu-ico">⚙️</div><div class="sw-menu-txt"><strong>إعدادات الصفحة الحالية</strong><span>العنوان، الخلفية، الحواف</span></div><span class="sw-menu-arrow">‹</span></div>
-        <div class="sw-menu-row" onclick="closeAllDrawers(); openBuildAndroidModal('APK');"><div class="sw-menu-ico">🔨</div><div class="sw-menu-txt"><strong>بناء تطبيق أندرويد (APK / AAB)</strong><span>إنشاء ملف APK أو AAB حقيقي وموقّع</span></div><span class="sw-menu-arrow">‹</span></div>
-        <div class="sw-menu-row" onclick="closeAllDrawers(); openExportZipModal();"><div class="sw-menu-ico">📁</div><div class="sw-menu-txt"><strong>حفظ وتصدير إلى مجلد SW</strong><span>/Download/SW/ أو ZIP</span></div><span class="sw-menu-arrow">‹</span></div>
         <div class="sw-menu-row" onclick="closeAllDrawers(); clearCanvas();"><div class="sw-menu-ico" style="color:var(--sw-danger);">🗑️</div><div class="sw-menu-txt"><strong style="color:#fca5a5;">مسح جميع عناصر الصفحة</strong><span>تفريغ التصميم الحالي</span></div><span class="sw-menu-arrow">‹</span></div>`;
     }
 
@@ -390,12 +401,128 @@
       if (box) box.value = '';
       updateAdsenseModalPreview();
       const def = ADSENSE_UNIT_TYPES.find(x => x.type === detectedType);
-      showToast(`تمت إضافة ${def?.ar || detectedType} (${slot}) ✅`);
+      // دمج تلقائي فوري في المشروع المفتوح إذا لم يكن الوضع يدوياً
+      const normNow = normalizeAdsensePubId(document.getElementById('accPubInput')?.value || appPrefs.account.pubId || '');
+      if (currentProject && normNow && !document.getElementById('adsModeManual')?.checked) {
+        const unitsNow = readAdUnitsFromModalInputs();
+        const showOnCanvas = document.getElementById('adsInsertOnCanvasChk')?.checked !== false;
+        mergeAdsenseIntoProject(currentProject, normNow, unitsNow, showOnCanvas);
+        showToast(`تم استخراج ودمج ${def?.ar || detectedType} (${slot}) في المشروع فوراً ✅`);
+      } else {
+        showToast(`تمت إضافة ${def?.ar || detectedType} (${slot}) ✅`);
+      }
+    }
+
+    function mapAdUnitTypeToNodeType(unitType) {
+      const t = normalizeAdUnitType(unitType);
+      if (t === 'FEED') return 'ad_infeed';
+      if (t === 'ARTICLE') return 'ad_inarticle';
+      if (t === 'MATCHED_CONTENT') return 'ad_multiplex';
+      return 'ad_banner';
+    }
+
+    function findAdNodesInTree(list, out = []) {
+      (list || []).forEach(n => {
+        if (n && typeof n.type === 'string' && n.type.startsWith('ad_')) out.push(n);
+        if (n && Array.isArray(n.children)) findAdNodesInTree(n.children, out);
+      });
+      return out;
+    }
+
+    function mergeAdsenseIntoProject(proj, normPub, units, insertVisibleOnCanvas = true) {
+      if (!proj || !normPub) return 0;
+      const clonedUnits = JSON.parse(JSON.stringify(Array.isArray(units) ? units : []));
+      proj.adsensePubId = normPub;
+      proj.adsEnabled = true;
+      proj.adsManualOnly = false;
+      proj.adUnits = clonedUnits;
+
+      let insertedCount = 0;
+      if (insertVisibleOnCanvas && typeof createNode === 'function') {
+        proj.tree = Array.isArray(proj.tree) ? proj.tree : [];
+        const existingAds = findAdNodesInTree(proj.tree);
+        const enabledWithSlot = clonedUnits.filter(u => u && u.enabled !== false && String(u.slotId || '').trim());
+
+        if (enabledWithSlot.length) {
+          enabledWithSlot.forEach(u => {
+            const nodeType = mapAdUnitTypeToNodeType(u.type);
+            const cleanSlot = String(u.slotId).trim();
+            const matchBySlot = existingAds.find(n => String(n.props?.slotId || '').trim() === cleanSlot);
+            if (matchBySlot) {
+              matchBySlot.props.slotId = cleanSlot;
+              if (u.layoutKey) matchBySlot.props.layoutKey = u.layoutKey;
+              return;
+            }
+            const matchEmptySameType = existingAds.find(n => n.type === nodeType && !String(n.props?.slotId || '').trim());
+            if (matchEmptySameType) {
+              matchEmptySameType.props.slotId = cleanSlot;
+              if (u.layoutKey) matchEmptySameType.props.layoutKey = u.layoutKey;
+              insertedCount++;
+              return;
+            }
+            const newAd = createNode(nodeType);
+            newAd.props.slotId = cleanSlot;
+            if (u.layoutKey) newAd.props.layoutKey = u.layoutKey;
+            if (u.displayName) newAd.name = u.displayName;
+            proj.tree.push(newAd);
+            existingAds.push(newAd);
+            insertedCount++;
+          });
+        } else if (!existingAds.length) {
+          // دمج وحدة AdSense تلقائية مرئية حتى عند إدخال معرّف الناشر فقط (Auto Ads)
+          const autoNode = createNode('ad_banner');
+          autoNode.name = 'AdSense Auto Ads';
+          autoNode.props.slotId = '';
+          proj.tree.push(autoNode);
+          insertedCount++;
+        }
+      }
+
+      if (currentProject && proj.id === currentProject.id) {
+        currentProject.adsensePubId = proj.adsensePubId;
+        currentProject.adsEnabled = true;
+        currentProject.adsManualOnly = false;
+        currentProject.adUnits = JSON.parse(JSON.stringify(clonedUnits));
+        currentProject.tree = proj.tree;
+        if (typeof syncActivePageToStore === 'function') syncActivePageToStore();
+        autoSaveCurrent();
+        if (typeof renderCanvas === 'function') renderCanvas();
+        if (typeof syncBlocksToCodeFiles === 'function') syncBlocksToCodeFiles(currentProject);
+        if (typeof refreshCodeFileSelector === 'function') refreshCodeFileSelector(true);
+      } else {
+        dbSaveProject(proj, true);
+      }
+      return insertedCount;
+    }
+
+    function instantMergeAdsenseToCurrentProject() {
+      const raw = (document.getElementById('accPubInput')?.value || '').trim();
+      const norm = normalizeAdsensePubId(raw);
+      if (!norm) {
+        showToast('⚠️ أدخل معرّف ناشر صالح أولاً (مثال: pub-7215240692306003)');
+        return;
+      }
+      const units = readAdUnitsFromModalInputs();
+      const showOnCanvas = document.getElementById('adsInsertOnCanvasChk')?.checked !== false;
+      appPrefs.account.pubId = norm;
+      appPrefs.account.autoAds = true;
+      appPrefs.account.manualMode = false;
+      appPrefs.account.adUnits = units;
+      saveAppPrefs();
+      const target = currentProject || (projectsList && projectsList[0]);
+      if (!target) {
+        showToast(`تم حفظ ${norm} وسيُدمج تلقائياً في أول مشروع تنشئه ✅`);
+        return;
+      }
+      mergeAdsenseIntoProject(target, norm, units, showOnCanvas);
+      renderHomeProjects();
+      closeModal();
+      showToast(`✅ تم دمج إعلانات ${norm} مباشرة في "${target.name}" وظهرت في التصميم والكود!`);
     }
 
     function openAdsenseAccountModal() {
       const acc = appPrefs.account || {};
-      const normPub = normalizeAdsensePubId(acc.pubId);
+      const normPub = normalizeAdsensePubId(acc.pubId || currentProject?.adsensePubId || '');
       const validPub = Boolean(normPub);
       const isManual = Boolean(acc.manualMode);
       const units = getNormalizedAccountAdUnits();
@@ -444,19 +571,20 @@
         </div>
 
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
-          <button type="button" class="sw-btn primary" style="flex:1; font-size:0.76rem; padding:8px;" onclick="fetchAdsenseFromGoogleAccount()">🔄 جلب من حساب AdSense</button>
+          <button type="button" class="sw-btn primary" style="flex:1; font-size:0.76rem; padding:8px;" onclick="fetchAdsenseFromGoogleAccount()">🔄 جلب ودمج من حساب AdSense</button>
           <a href="https://adsense.google.com/adsense/u/0/pub/ads/overview" target="_blank" class="sw-btn" style="text-decoration:none; font-size:0.75rem; padding:8px;">🌐 فتح وحدات AdSense</a>
         </div>
+        <button type="button" class="sw-btn" style="width:100%; background:rgba(16,185,129,0.16); border-color:rgba(16,185,129,0.45); color:#6ee7b7; font-weight:700; padding:9px;" onclick="instantMergeAdsenseToCurrentProject()">⚡ دمج الإعلانات في المشروع وإظهارها الآن</button>
         <div id="adsApiStatusBox" style="font-size:0.73rem; color:var(--sw-accent); display:none; line-height:1.5; background:rgba(245,158,11,0.1); border:1px solid rgba(245,158,11,0.3); border-radius:8px; padding:8px;"></div>
 
         <div style="display:flex; flex-direction:column; gap:7px;">
           <div style="font-size:0.78rem; color:var(--sw-accent); font-weight:bold;">🎯 جميع الوحدات الإعلانية للدمج التلقائي (4 أنواع):</div>
           ${unitsFormHtml}
           <div class="sw-ad-unit-card" style="border-style:dashed;">
-            <div style="font-size:0.72rem; color:var(--sw-muted);">📋 لصق سريع لكود &lt;ins&gt; من لوحة AdSense (يكتشف النوع والرقم تلقائياً):</div>
+            <div style="font-size:0.72rem; color:var(--sw-muted);">📋 لصق سريع لكود &lt;ins&gt; من لوحة AdSense (يستخرج ويدمج تلقائياً):</div>
             <div style="display:flex; gap:6px;">
               <input id="adsPasteSnippetArea" class="sw-input" style="margin:0;direction:ltr;font-size:0.74rem;" placeholder='<ins class="adsbygoogle" data-ad-slot="...">'>
-              <button type="button" class="sw-btn primary" style="white-space:nowrap;" onclick="parsePastedAdsenseUnitSnippet()">استخراج</button>
+              <button type="button" class="sw-btn primary" style="white-space:nowrap;" onclick="parsePastedAdsenseUnitSnippet()">استخراج ودمج</button>
             </div>
           </div>
         </div>
@@ -468,7 +596,7 @@
           </div>
           <pre id="adsGeneratedCodePre" style="margin:0; font-family:monospace; font-size:0.66rem; color:#93c5fd; white-space:pre-wrap; word-break:break-all; direction:ltr; background:#11161f; padding:7px; border-radius:6px; max-height:160px; overflow-y:auto;">${escapeHtml(buildAllAdsenseCombinedCode(normPub, units))}</pre>
           <div id="adsUnitsSummary" style="font-size:0.71rem; color:var(--sw-muted);">
-            سيتم دمج سكربت AdSense + جميع الوحدات المفعّلة أعلاه (صورية، ضمن الخلاصة، داخل المقالة، متعددة) تلقائياً في مشاريعك.
+            سيتم دمج سكربت AdSense + جميع الوحدات المفعّلة أعلاه تلقائياً في شاشة التصميم وكود index.html.
           </div>
         </div>
 
@@ -481,6 +609,10 @@
           <label style="display:flex; align-items:center; gap:8px; font-size:0.8rem; cursor:pointer;">
             <input type="radio" name="adsMergeMode" id="adsModeManual" value="manual" ${isManual ? 'checked' : ''} onchange="onAdsMergeModeChanged()">
             <span>✋ إضافة يدوية فقط (عدم الدمج تلقائياً)</span>
+          </label>
+          <label style="display:flex; align-items:center; gap:8px; font-size:0.78rem; cursor:pointer; color:#6ee7b7; border-top:1px solid var(--sw-border); padding-top:6px;">
+            <input type="checkbox" id="adsInsertOnCanvasChk" checked>
+            <span>👁️ إظهار وحدات الإعلانات مباشرة في شاشة التصميم والكود فور الدمج</span>
           </label>
         </div>
 
@@ -529,8 +661,8 @@
       }
       if (sumEl) {
         sumEl.textContent = activeCount > 0
-          ? `✅ جاهز للدمج التلقائي: سكربت AdSense + ${activeCount} وحدة إعلانية (${units.filter(u => u.enabled && u.slotId).map(u => u.displayName).join(' • ')})`
-          : 'أضف أرقام الوحدات الإعلانية أعلاه (صورية، ضمن الخلاصة، داخل المقالة، متعددة) لدمجها جميعاً تلقائياً.';
+          ? `✅ جاهز للدمج الفوري: سكربت AdSense + ${activeCount} وحدة إعلانية (${units.filter(u => u.enabled && u.slotId).map(u => u.displayName).join(' • ')})`
+          : 'سيتم دمج سكربت Auto Ads + عنصر إعلاني مرئي فور الضغط على زر الدمج، أو أضف أرقام الوحدات المحددة أعلاه.';
       }
     }
 
@@ -545,7 +677,7 @@
 
     function fetchAdsenseFromGoogleAccount() {
       const box = document.getElementById('adsApiStatusBox');
-      if (box) { box.style.display = 'block'; box.style.color = 'var(--sw-accent)'; box.textContent = '⏳ جاري الاتصال بحساب Google AdSense لجلب المعرّف وجميع الوحدات الإعلانية...'; }
+      if (box) { box.style.display = 'block'; box.style.color = 'var(--sw-accent)'; box.textContent = '⏳ جاري الاتصال بحساب Google AdSense لجلب المعرّف وجميع الوحدات ودمجها...'; }
       if (window.SketchWebBridge && typeof window.SketchWebBridge.fetchGoogleAdsenseUnits === 'function') {
         window.SketchWebBridge.fetchGoogleAdsenseUnits();
       } else {
@@ -556,9 +688,10 @@
     window.onNativeAdsenseDataFetched = function(ok, dataJson, errMsg) {
       const box = document.getElementById('adsApiStatusBox');
       if (!ok) {
-        const cleanErr = /adsense\.googleapis\.com|has not been used in project|SERVICE_DISABLED/i.test(String(errMsg || ''))
-          ? 'خدمة AdSense API غير مفعّلة في خادم Google Cloud. أدخل أرقام وحداتك الإعلانية (صورية، ضمن الخلاصة، داخل المقالة، متعددة) في الخانات بالأسفل أو الصق كودها، وسيتم دمجها جميعاً تلقائياً في مشاريعك ✅'
-          : (errMsg || 'تعذر الجلب التلقائي من AdSense API — يمكنك إدخال الوحدات الإعلانية مباشرة بالأسفل وسيتم دمجها تلقائياً.');
+        const isApiDisabled = /adsense\.googleapis\.com|has not been used in project|SERVICE_DISABLED/i.test(String(errMsg || ''));
+        const cleanErr = isApiDisabled
+          ? 'سبب الرسالة: واجهة AdSense Management API غير مفعّلة في مشروع Google Cloud المرتبط بالتطبيق، لذلك يمنع Google قراءة الوحدات تلقائياً. الحل الفوري: معرّفك بالأسفل يعمل مباشرة لإعلانات Auto Ads — اضغط "⚡ دمج الإعلانات في المشروع وإظهارها الآن" أو الصق أي كود <ins> وسيُدمج فوراً ✅'
+          : (errMsg || 'تعذر الجلب التلقائي من AdSense API — اضغط زر الدمج الفوري بالأسفل لدمج الإعلانات مباشرة في مشروعك.');
         if (box) {
           box.style.display = 'block';
           box.style.color = '#fcd34d';
@@ -574,6 +707,8 @@
           const inp = document.getElementById('accPubInput');
           if (inp) inp.value = norm;
           appPrefs.account.pubId = norm;
+          appPrefs.account.autoAds = true;
+          appPrefs.account.manualMode = false;
           appPrefs.account.adUnits = units.map(u => ({
             type: normalizeAdUnitType(u.type),
             displayName: u.displayName || 'وحدة إعلانية',
@@ -581,7 +716,6 @@
             layoutKey: u.layoutKey || '',
             enabled: true
           }));
-          // تعبئة حقول الوحدات الأربعة مباشرة في الديالوك
           appPrefs.account.adUnits.forEach(u => {
             const slotEl = document.getElementById('adUnitSlot_' + u.type);
             const chkEl = document.getElementById('adUnitChk_' + u.type);
@@ -590,8 +724,18 @@
           });
           saveAppPrefs();
           updateAdsenseModalPreview();
-          if (box) { box.style.display = 'block'; box.style.color = '#6ee7b7'; box.textContent = `✅ تم جلب معرّف الناشر (${norm}) و ${units.length} وحدة إعلانية من حسابك وتعبئتها تلقائياً!`; }
-          showToast(`تم جلب ${units.length} وحدة إعلانية من AdSense ✅`);
+          // دمج تلقائي فوري في المشروع المفتوح (أو جميع المشاريع المفعّلة) بمجرد جلب الأكواد!
+          const showOnCanvas = document.getElementById('adsInsertOnCanvasChk')?.checked !== false;
+          if (currentProject) {
+            mergeAdsenseIntoProject(currentProject, norm, appPrefs.account.adUnits, showOnCanvas);
+          } else {
+            (projectsList || []).forEach(p => {
+              if (!p.adsManualOnly) mergeAdsenseIntoProject(p, norm, appPrefs.account.adUnits, showOnCanvas);
+            });
+          }
+          renderHomeProjects();
+          if (box) { box.style.display = 'block'; box.style.color = '#6ee7b7'; box.textContent = `✅ تم جلب (${norm}) و ${units.length} وحدة إعلانية ودمجها تلقائياً في المشروع وظهرت مباشرة!`; }
+          showToast(`تم جلب ودمج ${units.length} وحدة إعلانية مباشرة في المشروع ✅`);
         } else {
           if (box) { box.style.display = 'block'; box.style.color = '#fcd34d'; box.textContent = 'لم يتم العثور على معرّف ناشر نشط في هذا الحساب.'; }
         }
@@ -604,6 +748,7 @@
       const normPub = normalizeAdsensePubId(rawInput);
       const extractedSlot = extractAdsenseSlotId(rawInput);
       const isManual = !!document.getElementById('adsModeManual')?.checked;
+      const showOnCanvas = document.getElementById('adsInsertOnCanvasChk')?.checked !== false;
       const autoAds = !isManual && Boolean(normPub);
 
       if (rawInput && !normPub) {
@@ -634,38 +779,41 @@
 
       let mergedCount = 0;
       (projectsList || []).forEach(p => {
-        p.adsensePubId = normPub;
-        p.adUnits = JSON.parse(JSON.stringify(collectedUnits));
         if (isManual) {
+          p.adsensePubId = normPub;
+          p.adUnits = JSON.parse(JSON.stringify(collectedUnits));
           p.adsEnabled = false;
           p.adsManualOnly = true;
-        } else if (hasCheckboxes) {
-          const picked = selectedProjIds.has(p.id);
-          p.adsEnabled = picked && Boolean(normPub);
-          p.adsManualOnly = !picked;
-          if (p.adsEnabled) mergedCount++;
+          dbSaveProject(p, true);
         } else {
-          p.adsEnabled = Boolean(normPub);
-          p.adsManualOnly = false;
-          if (p.adsEnabled) mergedCount++;
+          const picked = hasCheckboxes ? selectedProjIds.has(p.id) : true;
+          if (picked && normPub) {
+            mergeAdsenseIntoProject(p, normPub, collectedUnits, showOnCanvas);
+            mergedCount++;
+          } else {
+            p.adsensePubId = normPub;
+            p.adUnits = JSON.parse(JSON.stringify(collectedUnits));
+            p.adsEnabled = false;
+            p.adsManualOnly = true;
+            dbSaveProject(p, true);
+          }
         }
-        dbSaveProject(p, true);
       });
 
       if (currentProject) {
         const synced = (projectsList || []).find(p => p.id === currentProject.id);
-        currentProject.adsensePubId = normPub;
-        currentProject.adUnits = JSON.parse(JSON.stringify(collectedUnits));
-        if (synced) {
-          currentProject.adsEnabled = synced.adsEnabled;
-          currentProject.adsManualOnly = synced.adsManualOnly;
+        const shouldEnable = !isManual && Boolean(normPub) && (!hasCheckboxes || selectedProjIds.has(currentProject.id));
+        if (shouldEnable) {
+          mergeAdsenseIntoProject(currentProject, normPub, collectedUnits, showOnCanvas);
         } else {
-          currentProject.adsEnabled = !isManual && Boolean(normPub);
-          currentProject.adsManualOnly = isManual;
+          currentProject.adsensePubId = normPub;
+          currentProject.adUnits = JSON.parse(JSON.stringify(collectedUnits));
+          currentProject.adsEnabled = synced ? synced.adsEnabled : false;
+          currentProject.adsManualOnly = true;
+          autoSaveCurrent();
+          renderCanvas();
+          if (typeof refreshCodeFileSelector === 'function') refreshCodeFileSelector(true);
         }
-        autoSaveCurrent();
-        renderCanvas();
-        if (typeof refreshCodeFileSelector === 'function') refreshCodeFileSelector();
       }
 
       saveAppPrefs();
@@ -680,7 +828,7 @@
       if (isManual) {
         showToast(`تم حفظ ${normPub} (${unitNote} وحدة) بوضع الإضافة اليدوية ✅`);
       } else {
-        showToast(`تم دمج ${normPub} مع ${unitNote} وحدة إعلانية في ${mergedCount} مشروع ✅`);
+        showToast(`تم دمج ${normPub} (${unitNote > 0 ? unitNote + ' وحدة' : 'Auto Ads'}) في ${mergedCount || 1} مشروع وظهرت مباشرة ✅`);
       }
     }
     function logoutAccount() { appPrefs.account = { loggedIn: false, name: '', email: '', pubId: '', autoAds: false, manualMode: false, adUnits: [] }; saveAppPrefs(); syncBackupToSWFolder(); updateAccountLabels(); closeModal(); showToast('تم فصل الحساب محلياً'); }
@@ -1058,9 +1206,649 @@
     function manualRestoreFromSW() { openImportModal('newProject'); }
     function promptExitProject() { if (!currentProject) return; openModal('الخروج من المشروع', `<div style="font-size:0.9rem; line-height:1.6; margin-bottom:14px;">هل تريد الخروج من المشروع <b>"${escapeHtml(currentProject.name)}"</b>؟</div><div style="display:flex; flex-direction:column; gap:8px;"><button class="sw-btn primary" style="padding:11px;" onclick="exitAndSave()">💾 خروج + حفظ التعديل</button><button class="sw-btn danger" style="padding:11px;" onclick="exitWithoutSave()">🚪 خروج بدون حفظ</button><button class="sw-btn" style="padding:10px;" onclick="closeModal()">إلغاء</button></div>`); }
 
+    // ===== Sketchware Pro Full-Screen Manager Views (#swManagerScreen) =====
+    let _swMgrType = null;
+    let _swMgrSubTab = 'default';
+    let _swEditPageId = null;
+
+    function ensureSwProjectMeta(proj = currentProject) {
+      if (!proj) return;
+      if (!Array.isArray(proj.fonts)) proj.fonts = [];
+      if (!proj.libraries) {
+        proj.libraries = { appcompat: true, material3: true, firebase: !!(proj.firebase && proj.firebase.enabled), admob: !!proj.adsEnabled, googlemap: false, localLib: false, nativeLib: false };
+      }
+      if (!proj.buildConfig) {
+        proj.buildConfig = { minSdk: '24', targetSdk: '35', appClass: '.SketchApplication', viewBinding: false, materialComponents: true };
+      }
+      if (!proj.resourcesXml) {
+        proj.resourcesXml = {
+          'strings.xml': `<resources>\n    <string name="app_name">${escapeXmlSimple(proj.name || 'MyApp')}</string>\n</resources>`,
+          'colors.xml': `<resources>\n    <color name="colorPrimary">${proj.themeColor || '#008DCD'}</color>\n    <color name="colorPrimaryDark">#006F9E</color>\n    <color name="colorAccent">#00B0FF</color>\n</resources>`,
+          'styles.xml': `<resources>\n    <style name="AppTheme" parent="Theme.Material3.DayNight.NoActionBar">\n        <item name="colorPrimary">@color/colorPrimary</item>\n    </style>\n</resources>`,
+          'themes.xml': `<resources>\n    <style name="AppTheme.FullScreen" parent="AppTheme">\n        <item name="android:windowFullscreen">true</item>\n    </style>\n</resources>`
+        };
+      }
+      if (!proj.manifestConfig) {
+        proj.manifestConfig = {
+          permissions: ['android.permission.INTERNET', 'android.permission.ACCESS_NETWORK_STATE'],
+          appAttrs: 'android:allowBackup="true"\nandroid:supportsRtl="true"\nandroid:usesCleartextTraffic="true"',
+          launcherActivity: '.MainActivity',
+          componentsXml: '<!-- Extra services / receivers -->'
+        };
+      }
+      if (!proj.pageMeta) proj.pageMeta = {};
+    }
+
+    function escapeXmlSimple(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function openSwManager(type, subTab = null) {
+      if (!currentProject) return showToast('افتح مشروعاً أولاً');
+      ensureSwProjectMeta(currentProject);
+      if (typeof syncActivePageToStore === 'function') syncActivePageToStore();
+      _swMgrType = type;
+      if (subTab) _swMgrSubTab = subTab;
+      else if (type === 'view') _swMgrSubTab = 'view';
+      else if (type === 'sound' || type === 'font') _swMgrSubTab = 'project';
+      else if (type === 'resources_editor') _swMgrSubTab = 'strings.xml';
+      else if (type === 'resource_mgr') _swMgrSubTab = 'drawable';
+      else _swMgrSubTab = 'default';
+
+      document.getElementById('editorScreen')?.classList.remove('active');
+      document.getElementById('imageManagerScreen')?.classList.remove('active');
+      document.getElementById('swManagerScreen')?.classList.add('active');
+      renderSwManagerBody();
+    }
+
+    function closeSwManager() {
+      if (_swMgrType === 'edit_page') {
+        _swMgrType = 'view';
+        renderSwManagerBody();
+        return;
+      }
+      document.getElementById('swManagerScreen')?.classList.remove('active');
+      if (currentProject) {
+        document.getElementById('editorScreen')?.classList.add('active');
+        if (typeof updateActiveViewPill === 'function') updateActiveViewPill();
+        if (typeof updateEditorHeaderUI === 'function') updateEditorHeaderUI();
+        if (typeof renderCanvas === 'function') renderCanvas();
+      } else {
+        document.getElementById('homeScreen')?.classList.add('active');
+      }
+    }
+
+    function switchSwMgrTab(tab) {
+      _swMgrSubTab = tab;
+      renderSwManagerBody();
+    }
+
+    function setSwMgrFab(mode, label = '＋') {
+      const fab = document.getElementById('swMgrFab');
+      if (!fab) return;
+      if (!mode) { fab.style.display = 'none'; return; }
+      fab.style.display = 'inline-flex';
+      fab.className = mode === 'pill' ? 'sw-mgr-fab-pill' : 'sw-mgr-fab-square';
+      fab.innerHTML = label;
+    }
+
+    function renderSwManagerBody() {
+      if (!currentProject) return;
+      ensureSwProjectMeta(currentProject);
+      const titleEl = document.getElementById('swMgrTitle');
+      const actionsEl = document.getElementById('swMgrHeaderActions');
+      const tabsEl = document.getElementById('swMgrTabs');
+      const bodyEl = document.getElementById('swMgrBody');
+      if (!titleEl || !bodyEl) return;
+
+      actionsEl.innerHTML = '';
+      tabsEl.style.display = 'none';
+      tabsEl.innerHTML = '';
+      setSwMgrFab(null);
+
+      if (_swMgrType === 'view') {
+        titleEl.textContent = 'View Manager';
+        tabsEl.style.display = 'flex';
+        tabsEl.innerHTML = `
+          <button type="button" class="sw-mgr-tab${_swMgrSubTab === 'view' ? ' active' : ''}" onclick="switchSwMgrTab('view')">View</button>
+          <button type="button" class="sw-mgr-tab${_swMgrSubTab === 'custom' ? ' active' : ''}" onclick="switchSwMgrTab('custom')">Custom View</button>
+        `;
+        const isCustom = _swMgrSubTab === 'custom';
+        const list = isCustom ? (currentProject.customViews || []) : (currentProject.pages || []);
+        setSwMgrFab('square', '＋');
+        if (!list.length) {
+          bodyEl.innerHTML = `<div class="sw-mgr-empty"><strong>No ${isCustom ? 'custom views' : 'views'} yet</strong><span>Tap ＋ below to add a new ${isCustom ? 'custom view' : 'page'}.</span></div>`;
+        } else {
+          bodyEl.innerHTML = list.map(pg => {
+            const isActive = currentProject.activePageId === pg.id && Boolean(currentProject.activeIsCustomView) === isCustom;
+            const meta = currentProject.pageMeta[pg.id] || { statusBar: true, toolbar: true, drawer: false, fab: false, orientation: 'portrait', keyboard: 'unspecified' };
+            return `<div class="sw-mgr-card" style="${isActive ? 'border-color:var(--sw-accent);' : ''}">
+              <div style="display:flex;align-items:center;gap:12px;">
+                <div style="width:42px;height:60px;border:2px solid var(--sw-accent);border-radius:7px;background:#fff;display:flex;flex-direction:column;overflow:hidden;flex-shrink:0;">
+                  ${meta.toolbar !== false ? '<div style="height:10px;background:var(--sw-accent);"></div>' : ''}
+                  <div style="flex:1;padding:4px;display:flex;flex-direction:column;gap:3px;">
+                    <div style="height:4px;background:#cbd5e1;border-radius:2px;"></div>
+                    <div style="height:4px;width:70%;background:#e2e8f0;border-radius:2px;"></div>
+                  </div>
+                </div>
+                <div style="flex:1;min-width:0;">
+                  <div style="font-weight:700;font-size:0.95rem;">${escapeHtml(pg.name)} ${isActive ? '<span style="font-size:0.7rem;color:#059669;">(Active)</span>' : ''}</div>
+                  <div style="font-size:0.75rem;color:var(--sw-muted);margin-top:2px;">${(pg.tree || []).length} widgets • ${escapeHtml(meta.orientation || 'portrait')}</div>
+                </div>
+                <div style="display:flex;gap:6px;">
+                  <button type="button" class="sw-btn" onclick="openSwEditPage('${escapeJs(pg.id)}')">⚙️</button>
+                  <button type="button" class="sw-btn primary" onclick="switchActivePage('${escapeJs(pg.id)}', ${isCustom}); closeSwManager();">فتح</button>
+                </div>
+              </div>
+            </div>`;
+          }).join('');
+        }
+        return;
+      }
+
+      if (_swMgrType === 'edit_page') {
+        titleEl.textContent = 'Edit Page';
+        const pg = (currentProject.pages || []).find(p => p.id === _swEditPageId) || (currentProject.customViews || []).find(p => p.id === _swEditPageId) || (currentProject.pages || [])[0];
+        const pgId = pg ? pg.id : 'main';
+        const meta = currentProject.pageMeta[pgId] || { statusBar: true, toolbar: true, drawer: false, fab: false, orientation: 'portrait', keyboard: 'unspecified' };
+        currentProject.pageMeta[pgId] = meta;
+        actionsEl.innerHTML = `<button type="button" class="sw-btn primary" onclick="saveSwEditPage('${escapeJs(pgId)}')">Save</button>`;
+        bodyEl.innerHTML = `
+          <div class="sw-mgr-card">
+            <label style="font-size:0.78rem;color:var(--sw-muted);">Page Name (XML / HTML)</label>
+            <input id="swEpName" class="sw-input" value="${escapeAttr(pg ? pg.name : 'main.xml')}" style="direction:ltr;">
+            <label style="font-size:0.78rem;color:var(--sw-muted);display:block;margin-top:10px;">Page Title</label>
+            <input id="swEpTitle" class="sw-input" value="${escapeAttr(pg ? (pg.title || pg.name) : 'Main')}">
+          </div>
+          <div class="sw-mgr-card">
+            <div style="font-weight:700;font-size:0.86rem;margin-bottom:8px;">Page Components</div>
+            ${[
+              ['statusBar', 'StatusBar', 'إظهار شريط الحالة العلوي'],
+              ['toolbar', 'Toolbar', 'إظهار شريط العنوان (AppBar)'],
+              ['drawer', 'Drawer', 'تفعيل القائمة الجانبية (Navigation Drawer)'],
+              ['fab', 'FAB', 'إظهار زر الإجراء العائم (Floating Action Button)']
+            ].map(([k, lbl, desc]) => `
+              <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--sw-border);">
+                <div><div style="font-weight:600;font-size:0.86rem;">${lbl}</div><div style="font-size:0.72rem;color:var(--sw-muted);">${desc}</div></div>
+                <label class="sw-switch-toggle"><input type="checkbox" id="swEp_${k}" ${meta[k] ? 'checked' : ''}><span class="sw-switch-slider"></span></label>
+              </div>
+            `).join('')}
+          </div>
+          <div class="sw-mgr-card">
+            <div style="font-weight:700;font-size:0.86rem;margin-bottom:8px;">Screen orientation</div>
+            <div class="sw-mgr-seg">
+              ${[['portrait', 'Portrait'], ['landscape', 'Landscape'], ['both', 'Both']].map(([v, l]) =>
+                `<button type="button" class="${(meta.orientation || 'portrait') === v ? 'active' : ''}" onclick="setSwEditPageMeta('${escapeJs(pgId)}','orientation','${v}')">${l}</button>`
+              ).join('')}
+            </div>
+            <div style="font-weight:700;font-size:0.86rem;margin:14px 0 8px;">Keyboard settings</div>
+            <select id="swEpKeyboard" class="sw-select">
+              ${[['unspecified', 'Unspecified'], ['visible', 'Visible'], ['hidden', 'Hidden'], ['adjustResize', 'Adjust Resize'], ['adjustPan', 'Adjust Pan']].map(([v, l]) =>
+                `<option value="${v}" ${(meta.keyboard || 'unspecified') === v ? 'selected' : ''}>${l}</option>`
+              ).join('')}
+            </select>
+          </div>
+        `;
+        return;
+      }
+
+      if (_swMgrType === 'assets') {
+        titleEl.textContent = 'Assets Manager';
+        setSwMgrFab('pill', '＋ Create or import');
+        const list = currentProject.assets || [];
+        if (!list.length) {
+          bodyEl.innerHTML = `<div class="sw-mgr-empty"><strong>No files here</strong><span>You don't have any files here yet, try creating one.</span></div>`;
+        } else {
+          bodyEl.innerHTML = list.map(a => {
+            const isImg = (a.mime || '').startsWith('image/');
+            const ico = isImg ? `<img src="${a.dataUrl}" style="width:42px;height:42px;object-fit:cover;border-radius:8px;border:1px solid var(--sw-border);">` : `<div style="width:42px;height:42px;border-radius:8px;background:var(--sw-surface-2);display:flex;align-items:center;justify-content:center;font-size:1.25rem;">${(a.mime||'').startsWith('audio/') ? '🎵' : (a.mime||'').startsWith('video/') ? '🎬' : '📄'}</div>`;
+            return `<div class="sw-mgr-card" style="display:flex;align-items:center;gap:10px;">
+              ${ico}
+              <div style="flex:1;min-width:0;">
+                <div style="font-weight:700;font-size:0.86rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(a.name)}</div>
+                <div style="font-size:0.7rem;color:var(--sw-muted);direction:ltr;text-align:left;">${escapeHtml(a.path || '')}</div>
+              </div>
+              <button type="button" class="sw-btn" onclick="insertAssetToCanvas('${escapeJs(a.id)}'); closeSwManager();">إدراج</button>
+              <button type="button" class="sw-btn danger" onclick="deleteAssetFromSwMgr('${escapeJs(a.id)}')">🗑️</button>
+            </div>`;
+          }).join('');
+        }
+        return;
+      }
+
+      if (_swMgrType === 'sound') {
+        titleEl.textContent = 'Sound Manager';
+        tabsEl.style.display = 'flex';
+        tabsEl.innerHTML = `
+          <button type="button" class="sw-mgr-tab${_swMgrSubTab === 'project' ? ' active' : ''}" onclick="switchSwMgrTab('project')">This project</button>
+          <button type="button" class="sw-mgr-tab${_swMgrSubTab === 'collection' ? ' active' : ''}" onclick="switchSwMgrTab('collection')">My collection</button>
+        `;
+        setSwMgrFab('square', '＋');
+        const list = (currentProject.assets || []).filter(a => (a.mime || '').startsWith('audio/') || /\.(mp3|wav|ogg|m4a)$/i.test(a.name || ''));
+        if (!list.length) {
+          bodyEl.innerHTML = `<div class="sw-mgr-empty"><strong>No sound files</strong><span>Add audio files (.mp3, .wav, .ogg) using ＋</span></div>`;
+        } else {
+          bodyEl.innerHTML = list.map(a => `<div class="sw-mgr-card" style="display:flex;flex-direction:column;gap:8px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <strong style="font-size:0.88rem;">🎵 ${escapeHtml(a.name)}</strong>
+              <div style="display:flex;gap:6px;">
+                <button type="button" class="sw-btn" onclick="insertAssetToCanvas('${escapeJs(a.id)}'); closeSwManager();">إدراج</button>
+                <button type="button" class="sw-btn danger" onclick="deleteAssetFromSwMgr('${escapeJs(a.id)}')">🗑️</button>
+              </div>
+            </div>
+            <audio controls src="${a.dataUrl}" style="width:100%;height:34px;"></audio>
+          </div>`).join('');
+        }
+        return;
+      }
+
+      if (_swMgrType === 'font') {
+        titleEl.textContent = 'Font Manager';
+        tabsEl.style.display = 'flex';
+        tabsEl.innerHTML = `
+          <button type="button" class="sw-mgr-tab${_swMgrSubTab === 'project' ? ' active' : ''}" onclick="switchSwMgrTab('project')">This project</button>
+          <button type="button" class="sw-mgr-tab${_swMgrSubTab === 'collection' ? ' active' : ''}" onclick="switchSwMgrTab('collection')">My collection</button>
+        `;
+        setSwMgrFab('square', '＋');
+        const list = currentProject.fonts || [];
+        if (!list.length) {
+          bodyEl.innerHTML = `<div class="sw-mgr-empty"><span>Add font files with .ttf extension</span></div>`;
+        } else {
+          bodyEl.innerHTML = list.map(fn => `<div class="sw-mgr-card" style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+            <div style="min-width:0;">
+              <div style="font-weight:700;font-size:0.95rem;">${escapeHtml(fn.name)}</div>
+              <div style="font-size:0.72rem;color:var(--sw-muted);direction:ltr;">${escapeHtml(fn.fileName || fn.path)}</div>
+            </div>
+            <button type="button" class="sw-btn danger" onclick="deleteFontFromSwMgr('${escapeJs(fn.id)}')">🗑️</button>
+          </div>`).join('');
+        }
+        return;
+      }
+
+      if (_swMgrType === 'resources_editor') {
+        titleEl.textContent = 'Resources Editor';
+        const files = ['strings.xml', 'colors.xml', 'styles.xml', 'themes.xml'];
+        if (!files.includes(_swMgrSubTab)) _swMgrSubTab = 'strings.xml';
+        tabsEl.style.display = 'flex';
+        tabsEl.innerHTML = files.map(f => `<button type="button" class="sw-mgr-tab${_swMgrSubTab === f ? ' active' : ''}" onclick="switchSwMgrTab('${f}')">${f}</button>`).join('');
+        actionsEl.innerHTML = `<button type="button" class="sw-btn primary" onclick="saveSwResourceXml()">Save</button>`;
+        const content = currentProject.resourcesXml[_swMgrSubTab] || '';
+        bodyEl.innerHTML = `
+          <div class="sw-mgr-card" style="height:calc(100% - 8px);display:flex;flex-direction:column;gap:8px;">
+            <div style="font-size:0.75rem;color:var(--sw-muted);direction:ltr;">res/values/${escapeHtml(_swMgrSubTab)}</div>
+            <textarea id="swResXmlArea" class="sw-textarea" style="flex:1;min-height:360px;direction:ltr;font-family:monospace;font-size:0.8rem;line-height:1.5;">${escapeHtml(content)}</textarea>
+          </div>
+        `;
+        return;
+      }
+
+      if (_swMgrType === 'resource_mgr') {
+        titleEl.textContent = 'Resource Manager';
+        const folders = [
+          ['anim', '🎞️', 'ملفات الحركة والانتقالات (XML)'],
+          ['drawable', '🖼️', `الصور والرسوميات (${(currentProject.assets||[]).filter(a=>(a.mime||'').startsWith('image/')).length})`],
+          ['layout', '📱', `واجهات المشروع (${(currentProject.pages||[]).length} + layout.xml)`],
+          ['menu', '☰', 'قوائم الأدوات والتنقل'],
+          ['values', '🎨', 'strings.xml, colors.xml, styles.xml, themes.xml']
+        ];
+        bodyEl.innerHTML = folders.map(([key, ico, desc]) => `
+          <div class="sw-mgr-card" style="display:flex;align-items:center;gap:12px;cursor:pointer;" onclick="openSwResFolder('${key}')">
+            <div style="font-size:1.5rem;">${ico}</div>
+            <div style="flex:1;">
+              <div style="font-weight:700;font-size:0.92rem;direction:ltr;text-align:left;">res/${key}</div>
+              <div style="font-size:0.74rem;color:var(--sw-muted);">${desc}</div>
+            </div>
+            <span style="color:var(--sw-muted);font-size:1.1rem;">›</span>
+          </div>
+        `).join('');
+        return;
+      }
+
+      if (_swMgrType === 'library') {
+        titleEl.textContent = 'Library Manager';
+        const libs = currentProject.libraries;
+        const rows = [
+          ['appcompat', 'AppCompat and Design', 'تفعيل مكونات AndroidX و Material Design'],
+          ['material3', 'Material3 Dynamic Theme', 'استخدام واجهات Material You 3 الحديثة'],
+          ['firebase', 'Firebase', 'Realtime Database, Auth, Firestore & Storage'],
+          ['admob', 'AdMob / Google AdSense', 'دمج الإعلانات التلقائية والوحدات الإعلانية'],
+          ['googlemap', 'Google Map', 'خرائط Google التفاعلية وتحديد الموقع'],
+          ['localLib', 'Local library', 'المكتبات المحلية المضافة للمشروع'],
+          ['nativeLib', 'Native library (.so)', 'المكتبات الأصلية المتقدمة']
+        ];
+        bodyEl.innerHTML = rows.map(([k, name, desc]) => `
+          <div class="sw-mgr-card" style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+            <div>
+              <div style="font-weight:700;font-size:0.9rem;">${name}</div>
+              <div style="font-size:0.73rem;color:var(--sw-muted);margin-top:2px;">${desc}</div>
+            </div>
+            <label class="sw-switch-toggle">
+              <input type="checkbox" ${libs[k] ? 'checked' : ''} onchange="toggleSwLibrary('${k}', this.checked)">
+              <span class="sw-switch-slider"></span>
+            </label>
+          </div>
+        `).join('');
+        return;
+      }
+
+      if (_swMgrType === 'manifest') {
+        titleEl.textContent = 'AndroidManifest Manager';
+        actionsEl.innerHTML = `<button type="button" class="sw-btn primary" onclick="saveSwManifestConfig()">Save</button>`;
+        const mf = currentProject.manifestConfig;
+        const allPerms = ['android.permission.INTERNET', 'android.permission.ACCESS_NETWORK_STATE', 'android.permission.CAMERA', 'android.permission.ACCESS_FINE_LOCATION', 'android.permission.RECORD_AUDIO', 'android.permission.VIBRATE', 'android.permission.POST_NOTIFICATIONS'];
+        bodyEl.innerHTML = `
+          <div class="sw-mgr-card">
+            <div style="font-weight:700;font-size:0.88rem;margin-bottom:6px;">Launcher Activity</div>
+            <input id="swMfLauncher" class="sw-input" style="direction:ltr;" value="${escapeAttr(mf.launcherActivity || '.MainActivity')}">
+          </div>
+          <div class="sw-mgr-card">
+            <div style="font-weight:700;font-size:0.88rem;margin-bottom:8px;">Permissions</div>
+            ${allPerms.map(perm => `<label style="display:flex;align-items:center;gap:8px;padding:5px 0;font-size:0.78rem;direction:ltr;cursor:pointer;">
+              <input type="checkbox" class="sw-mf-perm" value="${perm}" ${(mf.permissions || []).includes(perm) ? 'checked' : ''}>
+              <span>${perm}</span>
+            </label>`).join('')}
+          </div>
+          <div class="sw-mgr-card">
+            <div style="font-weight:700;font-size:0.88rem;margin-bottom:6px;">Application Attributes</div>
+            <textarea id="swMfAttrs" class="sw-textarea" rows="3" style="direction:ltr;font-family:monospace;font-size:0.76rem;">${escapeHtml(mf.appAttrs || '')}</textarea>
+          </div>
+          <div class="sw-mgr-card">
+            <div style="font-weight:700;font-size:0.88rem;margin-bottom:6px;">App Components (Services / Receivers)</div>
+            <textarea id="swMfComps" class="sw-textarea" rows="3" style="direction:ltr;font-family:monospace;font-size:0.76rem;">${escapeHtml(mf.componentsXml || '')}</textarea>
+          </div>
+        `;
+        return;
+      }
+
+      if (_swMgrType === 'project_settings') {
+        titleEl.textContent = 'Project Settings';
+        actionsEl.innerHTML = `<button type="button" class="sw-btn primary" onclick="saveSwProjectSettings()">Save</button>`;
+        const pkg = currentProject.packageName || ('com.sketchweb.' + (typeof slugifyPackageSegment === 'function' ? slugifyPackageSegment(currentProject.name) : 'app'));
+        const presets = [
+          ['Material Blue', '#008DCD'],
+          ['Material Purple', '#6750A4'],
+          ['Material Green', '#1B873F'],
+          ['Material Red', '#D32F2F'],
+          ['Material Teal', '#00897B'],
+          ['Material Amber', '#F57C00']
+        ];
+        bodyEl.innerHTML = `
+          <div class="sw-mgr-card">
+            <label style="font-size:0.78rem;color:var(--sw-muted);">App Name</label>
+            <input id="swPsName" class="sw-input" value="${escapeAttr(currentProject.name || '')}">
+            <label style="font-size:0.78rem;color:var(--sw-muted);display:block;margin-top:8px;">Package Name</label>
+            <input id="swPsPkg" class="sw-input" style="direction:ltr;" value="${escapeAttr(pkg)}">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">
+              <div><label style="font-size:0.76rem;color:var(--sw-muted);">Version Code</label><input id="swPsVerCode" class="sw-input" value="${escapeAttr(currentProject.versionCode || '1')}" style="direction:ltr;"></div>
+              <div><label style="font-size:0.76rem;color:var(--sw-muted);">Version Name</label><input id="swPsVerName" class="sw-input" value="${escapeAttr(currentProject.version || '1.0')}" style="direction:ltr;"></div>
+            </div>
+          </div>
+          <div class="sw-mgr-card">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+              <strong style="font-size:0.88rem;">Theme Presets</strong>
+              <button type="button" class="sw-btn" style="font-size:0.74rem;padding:5px 10px;" onclick="randomizeSwThemeColor()">🎲 Generate Random</button>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+              <input id="swPsThemeColor" type="color" value="${escapeAttr(currentProject.themeColor || '#008DCD')}" style="width:48px;height:38px;border:none;background:none;">
+              <input id="swPsThemeHex" class="sw-input" value="${escapeAttr(currentProject.themeColor || '#008DCD')}" style="margin:0;direction:ltr;" oninput="document.getElementById('swPsThemeColor').value=this.value">
+            </div>
+            <div class="sw-theme-preset-grid">
+              ${presets.map(([name, hex]) => `<button type="button" class="sw-theme-preset" onclick="pickSwThemePreset('${hex}')"><span class="sw-theme-dot" style="background:${hex};"></span><span>${name}</span></button>`).join('')}
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (_swMgrType === 'build_config') {
+        titleEl.textContent = 'Build Config';
+        actionsEl.innerHTML = `<button type="button" class="sw-btn primary" onclick="saveSwBuildConfig()">Save</button>`;
+        const bc = currentProject.buildConfig;
+        bodyEl.innerHTML = `
+          <div class="sw-mgr-card">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+              <div><label style="font-size:0.78rem;color:var(--sw-muted);">Min SDK</label><input id="swBcMinSdk" class="sw-input" type="number" value="${escapeAttr(bc.minSdk || '24')}" style="direction:ltr;"></div>
+              <div><label style="font-size:0.78rem;color:var(--sw-muted);">Target SDK</label><input id="swBcTargetSdk" class="sw-input" type="number" value="${escapeAttr(bc.targetSdk || '35')}" style="direction:ltr;"></div>
+            </div>
+            <label style="font-size:0.78rem;color:var(--sw-muted);display:block;margin-top:10px;">Application class</label>
+            <input id="swBcAppClass" class="sw-input" value="${escapeAttr(bc.appClass || '.SketchApplication')}" style="direction:ltr;">
+          </div>
+          <div class="sw-mgr-card">
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--sw-border);">
+              <div><strong>ViewBinding</strong><div style="font-size:0.72rem;color:var(--sw-muted);">تفعيل ربط العناصر تلقائياً</div></div>
+              <label class="sw-switch-toggle"><input type="checkbox" id="swBcViewBinding" ${bc.viewBinding ? 'checked' : ''}><span class="sw-switch-slider"></span></label>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0;">
+              <div><strong>MaterialComponents</strong><div style="font-size:0.72rem;color:var(--sw-muted);">استخدام ثيم Material Components في البناء</div></div>
+              <label class="sw-switch-toggle"><input type="checkbox" id="swBcMaterial" ${bc.materialComponents !== false ? 'checked' : ''}><span class="sw-switch-slider"></span></label>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (_swMgrType === 'export') {
+        titleEl.textContent = 'Export Project';
+        bodyEl.innerHTML = `
+          <div class="sw-mgr-card" style="cursor:pointer;display:flex;align-items:center;gap:12px;" onclick="closeSwManager(); openBuildAndroidModal('APK', currentProject.id);">
+            <div style="font-size:1.7rem;">🤖</div>
+            <div style="flex:1;"><div style="font-weight:700;font-size:0.95rem;">Sign APK</div><div style="font-size:0.75rem;color:var(--sw-muted);">بناء وتوقيع ملف APK حقيقي جاهز للتثبيت على أندرويد</div></div>
+            <span>›</span>
+          </div>
+          <div class="sw-mgr-card" style="cursor:pointer;display:flex;align-items:center;gap:12px;" onclick="closeSwManager(); openBuildAndroidModal('AAB', currentProject.id);">
+            <div style="font-size:1.7rem;">🛍️</div>
+            <div style="flex:1;"><div style="font-weight:700;font-size:0.95rem;">Export AAB</div><div style="font-size:0.75rem;color:var(--sw-muted);">بناء حزمة Android App Bundle لنشرها على Google Play</div></div>
+            <span>›</span>
+          </div>
+          <div class="sw-mgr-card" style="cursor:pointer;display:flex;align-items:center;gap:12px;" onclick="closeSwManager(); exportAndroidStudioProject(currentProject.id);">
+            <div style="font-size:1.7rem;">💻</div>
+            <div style="flex:1;"><div style="font-weight:700;font-size:0.95rem;">Source Code for Android Studio</div><div style="font-size:0.75rem;color:var(--sw-muted);">تصدير مشروع Gradle / Kotlin كامل قابل للفتح في Android Studio</div></div>
+            <span>›</span>
+          </div>
+          <div class="sw-mgr-card" style="cursor:pointer;display:flex;align-items:center;gap:12px;" onclick="closeSwManager(); openExportZipModal();">
+            <div style="font-size:1.7rem;">📁</div>
+            <div style="flex:1;"><div style="font-weight:700;font-size:0.95rem;">Export Web ZIP / SW Folder</div><div style="font-size:0.75rem;color:var(--sw-muted);">حفظ ملفات الموقع والأصول في مجلد /Download/SW/</div></div>
+            <span>›</span>
+          </div>
+        `;
+        return;
+      }
+    }
+
+    function onSwManagerFabClick() {
+      if (_swMgrType === 'view') {
+        const isCustom = _swMgrSubTab === 'custom';
+        swPrompt(isCustom ? 'اسم العرض المخصص (Custom View):' : 'اسم الصفحة الجديدة:', isCustom ? 'custom_item.xml' : 'page2.html', (name) => {
+          if (!name || !name.trim()) return;
+          const clean = name.trim();
+          const item = { id: (isCustom ? 'cv_' : 'pg_') + Date.now().toString(36), name: clean, title: clean.replace(/\.[^.]+$/, ''), tree: [] };
+          if (isCustom) { currentProject.customViews = currentProject.customViews || []; currentProject.customViews.push(item); }
+          else { currentProject.pages = currentProject.pages || []; currentProject.pages.push(item); }
+          autoSaveCurrent();
+          renderSwManagerBody();
+          showToast(`تم إنشاء ${clean} ✅`);
+        });
+      } else if (_swMgrType === 'assets') {
+        openModal('Assets Manager', `<div style="display:flex;flex-direction:column;gap:8px;">
+          <button type="button" class="sw-btn primary" style="padding:11px;" onclick="closeModal(); document.getElementById('swAssetAnyFileInput')?.click();">📥 استيراد ملفات من الجهاز</button>
+          <button type="button" class="sw-btn" style="padding:11px;" onclick="closeModal(); createTextAssetInSwMgr();">📝 إنشاء ملف نصي / JSON جديد</button>
+        </div>`);
+      } else if (_swMgrType === 'sound') {
+        if (window.SketchWebBridge?.pickFile) window.SketchWebBridge.pickFile('audio');
+        else document.getElementById('swSoundFileInput')?.click();
+      } else if (_swMgrType === 'font') {
+        document.getElementById('swFontFileInput')?.click();
+      }
+    }
+
+    function openSwEditPage(pgId) { _swEditPageId = pgId; _swMgrType = 'edit_page'; renderSwManagerBody(); }
+    function setSwEditPageMeta(pgId, key, val) { ensureSwProjectMeta(); currentProject.pageMeta[pgId] = currentProject.pageMeta[pgId] || {}; currentProject.pageMeta[pgId][key] = val; renderSwManagerBody(); }
+    function saveSwEditPage(pgId) {
+      ensureSwProjectMeta();
+      const pg = (currentProject.pages || []).find(p => p.id === pgId) || (currentProject.customViews || []).find(p => p.id === pgId);
+      if (pg) {
+        const n = document.getElementById('swEpName')?.value.trim();
+        const t = document.getElementById('swEpTitle')?.value.trim();
+        if (n) pg.name = n;
+        if (t) pg.title = t;
+      }
+      const m = currentProject.pageMeta[pgId] || {};
+      m.statusBar = !!document.getElementById('swEp_statusBar')?.checked;
+      m.toolbar = !!document.getElementById('swEp_toolbar')?.checked;
+      m.drawer = !!document.getElementById('swEp_drawer')?.checked;
+      m.fab = !!document.getElementById('swEp_fab')?.checked;
+      m.keyboard = document.getElementById('swEpKeyboard')?.value || 'unspecified';
+      currentProject.pageMeta[pgId] = m;
+      autoSaveCurrent();
+      showToast('تم حفظ إعدادات الصفحة ✅');
+      _swMgrType = 'view';
+      renderSwManagerBody();
+    }
+
+    function createTextAssetInSwMgr() {
+      swPrompt('اسم الملف الجديد (مثال data.json):', 'data.json', (name) => {
+        if (!name || !name.trim()) return;
+        const clean = name.trim();
+        const dataUrl = 'data:text/plain;base64,' + btoa(unescape(encodeURIComponent('{}')));
+        currentProject.assets = currentProject.assets || [];
+        currentProject.assets.push({ id: 'as_' + Date.now(), name: clean, path: 'assets/' + clean, mime: 'text/plain', dataUrl });
+        autoSaveCurrent();
+        renderSwManagerBody();
+        showToast(`تم إنشاء ${clean} ✅`);
+      });
+    }
+    function deleteAssetFromSwMgr(assetId) {
+      currentProject.assets = (currentProject.assets || []).filter(a => a.id !== assetId);
+      autoSaveCurrent();
+      renderSwManagerBody();
+      showToast('تم حذف الملف 🗑️');
+    }
+    function deleteFontFromSwMgr(fontId) {
+      currentProject.fonts = (currentProject.fonts || []).filter(f => f.id !== fontId);
+      autoSaveCurrent();
+      renderSwManagerBody();
+      showToast('تم حذف الخط 🗑️');
+    }
+
+    async function handleDirectFontInput(inputEl) {
+      const files = Array.from(inputEl.files || []);
+      if (!files.length || !currentProject) return;
+      currentProject.fonts = currentProject.fonts || [];
+      for (const file of files) {
+        await new Promise(res => {
+          const r = new FileReader();
+          r.onload = () => {
+            const fname = file.name.replace(/\.[^.]+$/, '').replace(/[^a-zA-Z0-9_\-]/g, '_') || ('font_' + Date.now());
+            const item = { id: 'fn_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5), name: fname, fileName: file.name, path: 'fonts/' + file.name, dataUrl: r.result || '' };
+            const ex = currentProject.fonts.findIndex(f => f.fileName === file.name);
+            if (ex >= 0) currentProject.fonts[ex] = item; else currentProject.fonts.push(item);
+            res();
+          };
+          r.onerror = () => res();
+          r.readAsDataURL(file);
+        });
+      }
+      await dbSaveProject(currentProject);
+      renderSwManagerBody();
+      showToast(`تم استيراد ${files.length} خط بنجاح ✅`);
+      inputEl.value = '';
+    }
+    async function handleDirectSoundInput(inputEl) { await handleDirectAnyAssetInput(inputEl); }
+    async function handleDirectAnyAssetInput(inputEl) {
+      const files = Array.from(inputEl.files || []);
+      if (!files.length || !currentProject) return;
+      currentProject.assets = currentProject.assets || [];
+      for (const file of files) {
+        await new Promise(res => {
+          const r = new FileReader();
+          r.onload = () => {
+            const item = { id: 'as_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5), name: file.name, path: 'assets/' + file.name, mime: file.type || guessMime(file.name), dataUrl: r.result || '' };
+            const ex = currentProject.assets.findIndex(a => a.name === file.name);
+            if (ex >= 0) currentProject.assets[ex] = item; else currentProject.assets.push(item);
+            res();
+          };
+          r.onerror = () => res();
+          r.readAsDataURL(file);
+        });
+      }
+      await dbSaveProject(currentProject);
+      renderSwManagerBody();
+      showToast(`تم استيراد ${files.length} ملف بنجاح ✅`);
+      inputEl.value = '';
+    }
+
+    function saveSwResourceXml() {
+      const val = document.getElementById('swResXmlArea')?.value || '';
+      currentProject.resourcesXml[_swMgrSubTab] = val;
+      autoSaveCurrent();
+      showToast(`تم حفظ ${_swMgrSubTab} ✅`);
+    }
+    function openSwResFolder(folder) {
+      if (folder === 'drawable') { closeSwManager(); openImageManagerScreen(); }
+      else if (folder === 'values') { openSwManager('resources_editor', 'strings.xml'); }
+      else if (folder === 'layout') { closeSwManager(); currentCodeFile = 'layout.xml'; switchMainTab('code', document.querySelector('.sw-tab-btn[data-mtab="code"]')); }
+      else { showToast(`مجلد res/${folder} جاهز للاستخدام ✅`); }
+    }
+    function toggleSwLibrary(key, checked) {
+      ensureSwProjectMeta();
+      currentProject.libraries[key] = checked;
+      if (key === 'firebase' && currentProject.firebase) currentProject.firebase.enabled = checked;
+      if (key === 'admob') currentProject.adsEnabled = checked;
+      autoSaveCurrent();
+      showToast(`${key}: ${checked ? 'مفعّل ✅' : 'متوقف'}`);
+    }
+    function saveSwManifestConfig() {
+      ensureSwProjectMeta();
+      currentProject.manifestConfig.launcherActivity = (document.getElementById('swMfLauncher')?.value || '.MainActivity').trim();
+      currentProject.manifestConfig.appAttrs = document.getElementById('swMfAttrs')?.value || '';
+      currentProject.manifestConfig.componentsXml = document.getElementById('swMfComps')?.value || '';
+      currentProject.manifestConfig.permissions = Array.from(document.querySelectorAll('.sw-mf-perm:checked')).map(el => el.value);
+      autoSaveCurrent();
+      showToast('تم حفظ AndroidManifest ✅');
+    }
+    function pickSwThemePreset(hex) {
+      const c = document.getElementById('swPsThemeColor');
+      const t = document.getElementById('swPsThemeHex');
+      if (c) c.value = hex;
+      if (t) t.value = hex;
+    }
+    function randomizeSwThemeColor() {
+      const hex = '#' + Math.floor(Math.random() * 0xFFFFFF).toString(16).padStart(6, '0').toUpperCase();
+      pickSwThemePreset(hex);
+    }
+    function saveSwProjectSettings() {
+      const name = (document.getElementById('swPsName')?.value || '').trim();
+      const pkg = (document.getElementById('swPsPkg')?.value || '').trim();
+      const vc = (document.getElementById('swPsVerCode')?.value || '1').trim();
+      const vn = (document.getElementById('swPsVerName')?.value || '1.0').trim();
+      const col = (document.getElementById('swPsThemeHex')?.value || document.getElementById('swPsThemeColor')?.value || '#008DCD').trim();
+      if (name) { currentProject.name = name; currentProject.title = name; }
+      if (pkg) currentProject.packageName = pkg;
+      currentProject.versionCode = vc;
+      currentProject.version = vn;
+      currentProject.themeColor = col;
+      autoSaveCurrent();
+      renderHomeProjects();
+      showToast('تم حفظ إعدادات المشروع ✅');
+    }
+    function saveSwBuildConfig() {
+      ensureSwProjectMeta();
+      currentProject.buildConfig = {
+        minSdk: (document.getElementById('swBcMinSdk')?.value || '24').trim(),
+        targetSdk: (document.getElementById('swBcTargetSdk')?.value || '35').trim(),
+        appClass: (document.getElementById('swBcAppClass')?.value || '.SketchApplication').trim(),
+        viewBinding: !!document.getElementById('swBcViewBinding')?.checked,
+        materialComponents: !!document.getElementById('swBcMaterial')?.checked
+      };
+      autoSaveCurrent();
+      showToast('تم حفظ Build Config ✅');
+    }
+
     window.onAndroidBack = function() {
       if (_forceUpdateLocked && document.getElementById('modalOverlay').classList.contains('open')) return;
+      if (document.getElementById('nodePickerPopover')?.classList.contains('open')) { if (typeof closeNodePickerPopover === 'function') closeNodePickerPopover(); return; }
       if (document.getElementById('modalOverlay').classList.contains('open')) { closeModal(); return; }
+      if (document.getElementById('swManagerScreen')?.classList.contains('active')) { closeSwManager(); return; }
       if (document.getElementById('imageManagerScreen')?.classList.contains('active')) { closeImageManagerScreen(); return; }
       if (document.getElementById('homeDrawer').classList.contains('open') || document.getElementById('editorRightDrawer').classList.contains('open')) { closeAllDrawers(); return; }
       if (document.getElementById('storeScreen').classList.contains('active')) { closeStoreScreen(); return; }
@@ -1083,7 +1871,7 @@
       finishExitToHome();
       showToast('تم الخروج بدون حفظ');
     }
-    function finishExitToHome() { if (typeof clearAllTouchGhosts === 'function') clearAllTouchGhosts(); try { window.SketchWebBridge?.setEditorActive?.(false); } catch (_) {} try { localStorage.removeItem('sw_draft'); } catch {} currentProject = null; projectOpenSnapshot = null; appPrefs.lastOpenProjectId = null; saveAppPrefs(); document.getElementById('imageManagerScreen')?.classList.remove('active'); document.getElementById('editorScreen').classList.remove('active'); document.getElementById('homeScreen').classList.add('active'); renderHomeProjects(); }
+    function finishExitToHome() { if (typeof clearAllTouchGhosts === 'function') clearAllTouchGhosts(); if (typeof closeNodePickerPopover === 'function') closeNodePickerPopover(); try { window.SketchWebBridge?.setEditorActive?.(false); } catch (_) {} try { localStorage.removeItem('sw_draft'); } catch {} currentProject = null; projectOpenSnapshot = null; appPrefs.lastOpenProjectId = null; saveAppPrefs(); document.getElementById('swManagerScreen')?.classList.remove('active'); document.getElementById('imageManagerScreen')?.classList.remove('active'); document.getElementById('editorScreen').classList.remove('active'); document.getElementById('homeScreen').classList.add('active'); renderHomeProjects(); }
     let _autoSaveTimer = null;
     function autoSaveCurrent() {
       if (!currentProject) return;

@@ -447,7 +447,57 @@
       else { st.display = 'flex'; st.flexDirection = dir; if (f.node.type.startsWith('scroll')) { if (dir === 'row') { st.overflowX = 'auto'; st.overflowY = 'visible'; delete st.maxHeight; } else { st.overflowY = 'auto'; st.overflowX = 'visible'; st.maxHeight = '220px'; } } }
       closeModal(); renderCanvas();
     }
-    function openNodePicker() { const rows = []; (function walk(list, d) { list.forEach(n => { rows.push([n, d]); if (n.children) walk(n.children, d + 1); }); })(currentProject.tree, 0); if (!rows.length) return showToast('لا توجد عناصر'); openModal('Views', rows.map(([n, d]) => `<div class="sw-menu-row" style="padding:10px ${10 + d * 16}px;${n.id === selectedId ? 'background:var(--sw-surface-2);' : ''}" onclick="selectedId='${n.id}'; closeModal(); renderCanvas();"><div class="sw-menu-txt"><strong>${escapeHtml(n.name || n.id)}</strong><span>${escapeHtml(n.type)}${n.id === selectedId ? ' ✓' : ''}</span></div></div>`).join('')); }
-    canvasShadow.addEventListener('click', () => { if (selectedId) deselectNode(); });
+    function getSwWidgetMiniIcon(type) {
+      if (type === 'linear_h') return '▭';
+      if (type === 'linear_v') return '▯';
+      if (type === 'scroll_h') return '⇆';
+      if (type === 'scroll_v') return '⇅';
+      if (type === 'card') return '🃏';
+      if (type === 'textview' || type === 'heading') return 'T';
+      if (type === 'button' || type === 'outline_btn') return '⬒';
+      if (type === 'imageview' || type === 'avatar') return '🖼️';
+      if (type === 'edittext' || type === 'textarea' || type === 'autocomplete') return '✎';
+      if (type === 'checkbox') return '☑';
+      if (type === 'switch') return '🔘';
+      if (type === 'webview') return '🌐';
+      if (type === 'progressbar') return '⏳';
+      if (type === 'seekbar') return '🎚️';
+      if (type === 'listview' || type === 'recyclerview' || type === 'spinner') return '☰';
+      if (type && type.startsWith('ad_')) return '📢';
+      return '◫';
+    }
+    function closeNodePickerPopover() {
+      const pop = document.getElementById('nodePickerPopover');
+      const bd = document.getElementById('nodePickerBackdrop');
+      if (pop) pop.classList.remove('open');
+      if (bd) bd.classList.remove('open');
+    }
+    function openNodePicker() {
+      if (!currentProject) return;
+      const pop = document.getElementById('nodePickerPopover');
+      const bd = document.getElementById('nodePickerBackdrop');
+      if (!pop) return;
+      if (pop.classList.contains('open')) { closeNodePickerPopover(); return; }
+      const rows = [];
+      (function walk(list, d) {
+        (list || []).forEach(n => {
+          rows.push([n, d]);
+          if (n.children && n.children.length) walk(n.children, d + 1);
+        });
+      })(currentProject.tree, 0);
+      if (!rows.length) return showToast('لا توجد عناصر في الشاشة بعد');
+      pop.innerHTML = rows.map(([n, d]) => {
+        const isSel = n.id === selectedId;
+        const padLeft = 12 + Math.min(d, 6) * 16;
+        return `<div class="sw-np-row${isSel ? ' active' : ''}" style="padding-left:${padLeft}px;" onclick="selectedId='${escapeJs(n.id)}'; closeNodePickerPopover(); renderCanvas();">
+          <span class="sw-np-ico">${getSwWidgetMiniIcon(n.type)}</span>
+          <span class="sw-np-id">${escapeHtml(n.id)}</span>
+          ${isSel ? '<span class="sw-np-check">✓</span>' : ''}
+        </div>`;
+      }).join('');
+      if (bd) bd.classList.add('open');
+      pop.classList.add('open');
+    }
+    canvasShadow.addEventListener('click', () => { closeNodePickerPopover(); if (selectedId) deselectNode(); });
     canvasHost.addEventListener('contextmenu', e => e.preventDefault());
-    (function () { const w = document.querySelector('.sw-canvas-wrap'); if (w) w.addEventListener('click', e => { if (e.target === w && selectedId) deselectNode(); }); })();
+    (function () { const w = document.querySelector('.sw-canvas-wrap'); if (w) w.addEventListener('click', e => { if (e.target === w) { closeNodePickerPopover(); if (selectedId) deselectNode(); } }); })();

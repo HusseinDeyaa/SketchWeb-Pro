@@ -441,11 +441,87 @@
       showToast('تم تنسيق الكود ✨');
     }
 
+    function mapNodeTypeToAndroidTag(type) {
+      switch (type) {
+        case 'linear_v':
+        case 'linear_h':
+        case 'centerbox': return 'LinearLayout';
+        case 'scroll_v': return 'ScrollView';
+        case 'scroll_h': return 'HorizontalScrollView';
+        case 'card': return 'androidx.cardview.widget.CardView';
+        case 'relativelayout': return 'RelativeLayout';
+        case 'swiperefresh': return 'androidx.swiperefreshlayout.widget.SwipeRefreshLayout';
+        case 'textview':
+        case 'heading':
+        case 'badge': return 'TextView';
+        case 'button':
+        case 'outline_btn': return 'Button';
+        case 'edittext':
+        case 'textarea': return 'EditText';
+        case 'autocomplete': return 'AutoCompleteTextView';
+        case 'imageview':
+        case 'avatar': return 'ImageView';
+        case 'checkbox': return 'CheckBox';
+        case 'radiobutton': return 'RadioButton';
+        case 'switch': return 'Switch';
+        case 'progressbar': return 'ProgressBar';
+        case 'seekbar': return 'SeekBar';
+        case 'spinner': return 'Spinner';
+        case 'listview': return 'ListView';
+        case 'recyclerview': return 'androidx.recyclerview.widget.RecyclerView';
+        case 'webview': return 'WebView';
+        case 'ad_banner':
+        case 'ad_infeed':
+        case 'ad_inarticle':
+        case 'ad_multiplex': return 'com.google.android.gms.ads.AdView';
+        default: return 'View';
+      }
+    }
+
+    function cssSizeToAndroidDimen(val, fallback) {
+      if (!val) return fallback;
+      const v = String(val).trim();
+      if (v === '100%') return 'match_parent';
+      if (v === 'auto') return 'wrap_content';
+      if (/^(\d+(\.\d+)?)px$/i.test(v)) return v.replace(/px$/i, 'dp');
+      return v;
+    }
+
+    function generateAndroidNodeXml(node, indent = '\t') {
+      const tag = mapNodeTypeToAndroidTag(node.type);
+      const attrs = [];
+      attrs.push(`android:id="@+id/${escapeAttr(node.id)}"`);
+      attrs.push(`android:layout_width="${cssSizeToAndroidDimen(node.style?.width, isContainerType(node.type) ? 'match_parent' : 'wrap_content')}"`);
+      attrs.push(`android:layout_height="${cssSizeToAndroidDimen(node.style?.height, 'wrap_content')}"`);
+      if (node.style?.padding && node.style.padding !== '0px') attrs.push(`android:padding="${cssSizeToAndroidDimen(node.style.padding, '8dp')}"`);
+      if (node.style?.margin && node.style.margin !== '0px') attrs.push(`android:layout_margin="${cssSizeToAndroidDimen(node.style.margin, '0dp')}"`);
+      if (node.type === 'linear_h') attrs.push(`android:orientation="horizontal"`);
+      else if (node.type === 'linear_v' || node.type === 'centerbox') attrs.push(`android:orientation="vertical"`);
+      if (node.style?.backgroundColor && node.style.backgroundColor !== 'transparent') attrs.push(`android:background="${escapeAttr(node.style.backgroundColor)}"`);
+      if (node.props?.text && !isContainerType(node.type)) attrs.push(`android:text="${escapeAttr(node.props.text)}"`);
+      if (node.props?.placeholder) attrs.push(`android:hint="${escapeAttr(node.props.placeholder)}"`);
+      if (node.style?.fontSize) attrs.push(`android:textSize="${String(node.style.fontSize).replace(/px$/i, 'sp')}"`);
+      if (node.style?.color) attrs.push(`android:textColor="${escapeAttr(node.style.color)}"`);
+      const children = Array.isArray(node.children) ? node.children : [];
+      if (children.length) {
+        const inner = children.map(ch => generateAndroidNodeXml(ch, indent + '\t')).join('\n');
+        return `${indent}<${tag}\n${attrs.map(a => indent + '\t' + a).join('\n')}>\n${inner}\n${indent}</${tag}>`;
+      }
+      return `${indent}<${tag}\n${attrs.map(a => indent + '\t' + a).join('\n')} />`;
+    }
+
+    function generateAndroidLayoutXml(proj = currentProject) {
+      if (!proj) return '';
+      const tree = proj.tree || [];
+      const body = tree.map(n => generateAndroidNodeXml(n, '\t')).join('\n');
+      return `<LinearLayout\n\txmlns:android="http://schemas.android.com/apk/res/android"\n\txmlns:app="http://schemas.android.com/apk/res-auto"\n\txmlns:tools="http://schemas.android.com/tools"\n\tandroid:layout_width="match_parent"\n\tandroid:layout_height="match_parent"\n\tandroid:orientation="vertical">\n${body || '\t<!-- Empty layout -->'}\n</LinearLayout>`;
+    }
+
     function refreshCodeFileSelector(forceReload = false) {
       if (!currentProject) return;
       const sel = document.getElementById('codeFileSelector');
       const area = document.getElementById('liveCodeArea');
-      const all = ['index.html', ...(currentProject.files || []).map(f => f.name)];
+      const all = ['index.html', 'layout.xml', ...(currentProject.files || []).map(f => f.name)];
       if (!all.includes(currentCodeFile)) currentCodeFile = 'index.html';
       sel.innerHTML = all.map(name => `<option value="${escapeAttr(name)}" ${name === currentCodeFile ? 'selected' : ''}>${escapeHtml(name)}</option>`).join('');
       applyCodeEditorPrefs();
@@ -466,6 +542,9 @@
       if (currentCodeFile === 'index.html') {
         area.value = generateFullHTML(false);
         if (applyBtn) applyBtn.style.display = 'inline-flex';
+      } else if (currentCodeFile === 'layout.xml') {
+        area.value = generateAndroidLayoutXml(currentProject);
+        if (applyBtn) applyBtn.style.display = 'none';
       } else {
         const f = (currentProject.files || []).find(x => x.name === currentCodeFile);
         area.value = f ? f.content : '';
@@ -484,6 +563,8 @@
         parseHtmlIntoCurrentProject(code);
         renderCanvas();
         showToast('تم حفظ index.html وتحديث التصميم ✅');
+      } else if (currentCodeFile === 'layout.xml') {
+        showToast('ملف layout.xml يتحدث تلقائياً مع شاشة التصميم 📋');
       } else {
         const f = currentProject.files.find(x => x.name === currentCodeFile);
         if (f) f.content = code;
@@ -993,7 +1074,14 @@
 
       const runtimeWidgetsScript = `\n  <script>(function(){window.__swRuntimeToast=window.__swRuntimeToast||function(m){var t=document.createElement('div');t.textContent=String(m||'');t.style.cssText='position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 18px;border-radius:999px;font-size:13px;z-index:99999;';document.body.appendChild(t);setTimeout(function(){t.remove();},2500);};function tc(){var d=new Date(),n=d.toLocaleTimeString();document.querySelectorAll('[data-sw-clock]').forEach(function(e){e.textContent=n;});document.querySelectorAll('[data-sw-analog]').forEach(function(a){var h=a.querySelector('[data-hand=h]'),m=a.querySelector('[data-hand=m]');if(h)h.style.transform='rotate('+((d.getHours()%12)*30+d.getMinutes()*0.5)+'deg)';if(m)m.style.transform='rotate('+(d.getMinutes()*6)+'deg)';});}tc();setInterval(tc,1000);document.querySelectorAll('[data-sw-countdown]').forEach(function(el){var p=(el.textContent||'02:14:55').replace(/[^0-9:]/g,'').split(':').map(Number);var s=(p[0]||0)*3600+(p[1]||0)*60+(p[2]||10);setInterval(function(){if(s<=0)return;s--;el.textContent='⏳ '+String(Math.floor(s/3600)).padStart(2,'0')+':'+String(Math.floor((s%3600)/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');},1000);});document.querySelectorAll('[data-sw-tabs]').forEach(function(box){box.querySelectorAll('button').forEach(function(b){b.addEventListener('click',function(){box.querySelectorAll('button').forEach(function(x){x.style.borderBottom='none';x.style.color='#64748b';x.style.fontWeight='normal';});b.style.borderBottom='2px solid #2563eb';b.style.color='#2563eb';b.style.fontWeight='bold';});});});document.querySelectorAll('[data-sw-otp] input').forEach(function(inp,i,arr){inp.addEventListener('input',function(){if(inp.value&&arr[i+1])arr[i+1].focus();});});})();<\/script>`;
 
-      return `<!DOCTYPE html>\n<html lang="${targetProj.dir === 'rtl' ? 'ar' : 'en'}" dir="${targetProj.dir}">\n<head>\n  <meta charset="UTF-8" />\n  <meta name="viewport" content="width=device-width, initial-scale=1.0" />\n  <title>${escapeHtml(overrideTitle || targetProj.title)}</title>${adsHeadScript}${lottieHeadScript}${fbHeadScript}\n  <style>*{box-sizing:border-box;font-family:system-ui,-apple-system,sans-serif;}html,body{margin:0;padding:${targetProj.padding||'0px'};width:100%;min-height:100vh;background-color:${targetProj.bgColor||'#ffffff'};display:flex;flex-direction:column;}@keyframes swSpin{0%{transform:rotate(0deg);}100%{transform:rotate(360deg);}}</style>\n  ${extraCss}\n</head>\n<body>\n${bodyHtml}${autoMergedAdsHtml}${runtimeWidgetsScript}${blocksScript}${extraJs}\n</body>\n</html>`;
+      const customFontsCss = (Array.isArray(targetProj.fonts) ? targetProj.fonts : []).map(fn =>
+        `@font-face{font-family:'${String(fn.name || 'CustomFont').replace(/'/g, '')}';src:url('${inlineForPreview ? (fn.dataUrl || fn.path) : (fn.path || fn.dataUrl)}');}`
+      ).join('');
+      const defaultFontFamily = (Array.isArray(targetProj.fonts) && targetProj.fonts.length)
+        ? `'${String(targetProj.fonts[0].name).replace(/'/g, '')}',system-ui,-apple-system,sans-serif`
+        : 'system-ui,-apple-system,sans-serif';
+
+      return `<!DOCTYPE html>\n<html lang="${targetProj.dir === 'rtl' ? 'ar' : 'en'}" dir="${targetProj.dir}">\n<head>\n  <meta charset="UTF-8" />\n  <meta name="viewport" content="width=device-width, initial-scale=1.0" />\n  <title>${escapeHtml(overrideTitle || targetProj.title)}</title>${adsHeadScript}${lottieHeadScript}${fbHeadScript}\n  <style>${customFontsCss}*{box-sizing:border-box;font-family:${defaultFontFamily};}html,body{margin:0;padding:${targetProj.padding||'0px'};width:100%;min-height:100vh;background-color:${targetProj.bgColor||'#ffffff'};display:flex;flex-direction:column;}@keyframes swSpin{0%{transform:rotate(0deg);}100%{transform:rotate(360deg);}}</style>\n  ${extraCss}\n</head>\n<body>\n${bodyHtml}${autoMergedAdsHtml}${runtimeWidgetsScript}${blocksScript}${extraJs}\n</body>\n</html>`;
     }
 
     // ===== نافذة الاستخراج (Android Studio / APK / AAB) + بناء التطبيق =====

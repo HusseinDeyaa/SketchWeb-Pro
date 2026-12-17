@@ -8,8 +8,13 @@
       } catch (_) {}
       document.querySelectorAll('.touch-ghost').forEach(g => g.remove());
       document.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+      if (typeof removeDropPlaceholder === 'function') removeDropPlaceholder();
       if (typeof canvasShadow !== 'undefined' && canvasShadow) {
-        canvasShadow.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+        canvasShadow.querySelectorAll('.drag-over, .drag-target-active').forEach(el => {
+          el.classList.remove('drag-over');
+          el.classList.remove('drag-target-active');
+          el.removeAttribute('data-drop-label');
+        });
         canvasShadow.querySelectorAll('.dragging-src').forEach(el => el.classList.remove('dragging-src'));
       }
       if (typeof swTrashHot === 'function') swTrashHot(-1, -1);
@@ -26,7 +31,7 @@
       const units = projUnits.length ? projUnits : accUnits;
       if (!units.length) return '';
       const byType = units.find(u => {
-        const name = String(u.name || '').toLowerCase();
+        const name = String(u.name || u.displayName || '').toLowerCase();
         const type = String(u.type || '').toLowerCase();
         if (adType === 'ad_infeed') return type.includes('feed') || name.includes('feed');
         if (adType === 'ad_inarticle') return type.includes('article') || name.includes('article');
@@ -68,14 +73,14 @@
       const base = { id, name: '', type, tag: null, className: '', attrs: {}, customAttrs: {}, props: {}, style: { margin: '0px', padding: '8px', borderRadius: '0px', width: '100%', height: 'auto' }, event: { type: 'none', value: '' }, children: [] };
       const autoSlot = isAdType(type) ? pickDefaultAdSlotForType(type) : '';
       switch (type) {
-        case 'linear_h': base.style = { ...base.style, display: 'flex', flexDirection: 'row', gap: '6px', alignItems: 'flex-start', overflow: 'hidden', backgroundColor: 'transparent', padding: '8px' }; break;
-        case 'linear_v': base.style = { ...base.style, display: 'flex', flexDirection: 'column', gap: '6px', overflow: 'hidden', backgroundColor: 'transparent', padding: '8px' }; break;
-        case 'relativelayout': base.style = { ...base.style, position: 'relative', minHeight: '180px', overflow: 'hidden', backgroundColor: 'transparent', padding: '0px' }; break;
-        case 'scroll_h': base.style = { ...base.style, display: 'flex', flexDirection: 'row', gap: '8px', overflowX: 'auto', overflowY: 'hidden', backgroundColor: 'transparent', padding: '8px' }; break;
-        case 'scroll_v': base.style = { ...base.style, display: 'flex', flexDirection: 'column', gap: '6px', maxHeight: '220px', overflowY: 'auto', overflowX: 'hidden', backgroundColor: 'transparent', padding: '8px' }; break;
-        case 'grid2': base.style = { ...base.style, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', backgroundColor: 'transparent', padding: '8px' }; break;
-        case 'centerbox': base.style = { ...base.style, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '90px', overflow: 'hidden', backgroundColor: 'transparent', padding: '12px' }; break;
-        case 'swiperefresh': base.style = { ...base.style, display: 'flex', flexDirection: 'column', gap: '6px', minHeight: '96px', overflow: 'hidden', backgroundColor: '#f8fafc', border: '1px dashed #93c5fd', borderRadius: '8px', padding: '8px' }; break;
+        case 'linear_h': base.style = { ...base.style, display: 'flex', flexDirection: 'row', gap: '6px', alignItems: 'flex-start', overflow: 'hidden', backgroundColor: 'transparent', padding: '8px', width: '100%', height: 'auto' }; break;
+        case 'linear_v': base.style = { ...base.style, display: 'flex', flexDirection: 'column', gap: '6px', overflow: 'hidden', backgroundColor: 'transparent', padding: '8px', width: '100%', height: 'auto' }; break;
+        case 'relativelayout': base.style = { ...base.style, position: 'relative', minHeight: '180px', overflow: 'hidden', backgroundColor: 'transparent', padding: '8px', width: '100%', height: 'auto' }; break;
+        case 'scroll_h': base.style = { ...base.style, display: 'flex', flexDirection: 'row', gap: '8px', overflowX: 'auto', overflowY: 'hidden', backgroundColor: 'transparent', padding: '8px', width: '100%', height: 'auto' }; break;
+        case 'scroll_v': base.style = { ...base.style, display: 'flex', flexDirection: 'column', gap: '6px', maxHeight: '260px', overflowY: 'auto', overflowX: 'hidden', backgroundColor: 'transparent', padding: '8px', width: '100%', height: 'auto' }; break;
+        case 'grid2': base.style = { ...base.style, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', backgroundColor: 'transparent', padding: '8px', width: '100%', height: 'auto' }; break;
+        case 'centerbox': base.style = { ...base.style, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '90px', overflow: 'hidden', backgroundColor: 'transparent', padding: '12px', width: '100%', height: 'auto' }; break;
+        case 'swiperefresh': base.style = { ...base.style, display: 'flex', flexDirection: 'column', gap: '6px', minHeight: '96px', overflow: 'hidden', backgroundColor: '#f8fafc', border: '1px dashed #93c5fd', borderRadius: '8px', padding: '8px', width: '100%', height: 'auto' }; break;
         case 'spacer': base.style = { width: '100%', height: '24px', margin: '0px', padding: '0px', backgroundColor: 'transparent' }; break;
         case 'ad_banner': base.props = { slotId: autoSlot, adLabel: 'إعلان صوري (Display)' }; base.style = { ...base.style, width: '100%', minHeight: '52px', margin: '4px 0px', padding: '6px' }; break;
         case 'ad_large_banner': base.props = { slotId: autoSlot, adLabel: 'بانر كبير 320×100' }; base.style = { ...base.style, width: '100%', minHeight: '100px', margin: '4px 0px', padding: '6px' }; break;
@@ -90,7 +95,7 @@
         case 'radiobutton': base.props = { text: 'زر اختيار' }; base.style = { ...base.style, display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px', color: '#1f2937', padding: '6px 8px', width: 'auto' }; break;
         case 'navbarpro': base.props = { text: 'شعار الموقع', items: 'الرئيسية, الخدمات, تواصل' }; base.style = { ...base.style, display: 'flex', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#1e293b', color: '#ffffff', padding: '12px 14px', width: '100%' }; break;
         case 'herosection': base.props = { text: 'اصنع موقعك الاحترافي الآن|تصميم سريع وسهل ومتجاوب|ابدأ الآن' }; base.style = { ...base.style, backgroundColor: '#1e3a8a', color: '#ffffff', padding: '28px 16px', textAlign: 'center', display: 'flex', flexDirection: 'column', gap: '10px', alignItems: 'center' }; break;
-        case 'card': base.style = { ...base.style, backgroundColor: '#ffffff', padding: '14px', margin: '6px', borderRadius: '10px', boxShadow: '0 2px 8px rgba(0,0,0,0.12)', border: '1px solid #e5e7eb', display: 'flex', flexDirection: 'column', gap: '6px', width: 'auto' }; break;
+        case 'card': base.style = { ...base.style, backgroundColor: '#ffffff', padding: '14px', margin: '6px', borderRadius: '10px', boxShadow: '0 2px 8px rgba(0,0,0,0.12)', border: '1px solid #e5e7eb', display: 'flex', flexDirection: 'column', gap: '6px', width: '100%' }; break;
         case 'pricingcard': base.props = { text: 'الباقة الاحترافية|$19 / شهر|تصميم غير محدود, دعم فني 24/7|اشترك الآن' }; base.style = { ...base.style, backgroundColor: '#ffffff', border: '2px solid #2563eb', borderRadius: '14px', padding: '18px', margin: '8px', textAlign: 'center', width: 'auto' }; break;
         case 'statscard': base.props = { text: '+15,400|مستخدم نشط يومياً' }; base.style = { ...base.style, backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '14px', margin: '6px', textAlign: 'center', width: 'auto' }; break;
         case 'testimonial': base.props = { text: 'أفضل أداة استخدمتها لبناء موقعي!|أحمد علي' }; base.style = { ...base.style, backgroundColor: '#ffffff', borderRight: '4px solid #10b981', borderRadius: '10px', padding: '14px', margin: '6px', boxShadow: '0 2px 6px rgba(0,0,0,0.08)', width: 'auto' }; break;
@@ -103,15 +108,15 @@
         case 'badge': base.props.text = 'جديد ✨'; base.style = { ...base.style, backgroundColor: '#dbeafe', color: '#1e40af', padding: '4px 12px', borderRadius: '999px', fontSize: '12px', fontWeight: 'bold', width: 'auto', display: 'inline-block', alignSelf: 'flex-start', margin: '4px' }; break;
         case 'socialicons': base.props.items = '📘 فيسبوك, 📸 إنستغرام, ✈️ تيليغرام, ▶️ يوتيوب'; base.style = { ...base.style, display: 'flex', justifyContent: 'center', gap: '10px', flexWrap: 'wrap', padding: '10px', fontSize: '13px' }; break;
         case 'divider': base.style = { width: '100%', border: 'none', borderTop: '1px solid #cbd5e1', margin: '6px 0px', padding: '0px' }; break;
-        case 'textview': base.props.text = 'نص جديد'; base.style = { ...base.style, color: '#1f2937', fontSize: '15px', padding: '4px 8px' }; break;
-        case 'heading': base.props.text = 'عنوان رئيسي'; base.style = { ...base.style, color: '#111827', fontSize: '22px', fontWeight: 'bold', padding: '4px 8px' }; break;
+        case 'textview': base.props.text = 'نص جديد'; base.style = { ...base.style, color: '#1f2937', fontSize: '15px', padding: '4px 8px', width: 'auto' }; break;
+        case 'heading': base.props.text = 'عنوان رئيسي'; base.style = { ...base.style, color: '#111827', fontSize: '22px', fontWeight: 'bold', padding: '4px 8px', width: 'auto' }; break;
         case 'button': base.props.text = 'زر جديد'; base.style = { ...base.style, backgroundColor: '#2563eb', color: '#ffffff', padding: '10px 16px', borderRadius: '8px', margin: '4px', border: 'none', fontSize: '14px', fontWeight: 'bold', textAlign: 'center', width: 'auto' }; break;
         case 'outline_btn': base.props.text = 'زر بإطار'; base.style = { ...base.style, backgroundColor: 'transparent', color: '#2563eb', border: '2px solid #2563eb', padding: '8px 16px', borderRadius: '8px', margin: '4px', fontSize: '14px', fontWeight: 'bold', textAlign: 'center', width: 'auto' }; break;
         case 'edittext': base.props.placeholder = 'أدخل النص...'; base.props.inputType = 'text'; base.style = { ...base.style, backgroundColor: '#ffffff', color: '#111827', border: '1px solid #cbd5e1', padding: '10px', borderRadius: '8px', margin: '4px', width: 'auto', fontSize: '14px' }; break;
         case 'textarea': base.props.placeholder = 'اكتب هنا...'; base.style = { ...base.style, backgroundColor: '#ffffff', color: '#111827', border: '1px solid #cbd5e1', padding: '10px', borderRadius: '8px', margin: '4px', width: 'auto', fontSize: '14px', minHeight: '75px' }; break;
         case 'imageview': base.props.src = DEFAULT_IMAGE_SVG_DATA; base.style = { ...base.style, width: 'auto', height: 'auto', padding: '0px', objectFit: 'contain' }; break;
         case 'avatar': base.props.src = DEFAULT_IMAGE_SVG_DATA; base.style = { ...base.style, width: '72px', height: '72px', borderRadius: '50%', padding: '0px', objectFit: 'cover', alignSelf: 'center', margin: '6px' }; break;
-        case 'checkbox': base.props.text = 'مربع اختيار'; base.style = { ...base.style, display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px', color: '#1f2937', padding: '6px 8px' }; break;
+        case 'checkbox': base.props.text = 'مربع اختيار'; base.style = { ...base.style, display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px', color: '#1f2937', padding: '6px 8px', width: 'auto' }; break;
         case 'radiogroup': base.props.items = 'خيار 1, خيار 2'; base.style = { ...base.style, display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '14px', color: '#1f2937', padding: '6px 8px' }; break;
         case 'switch': base.props.text = 'مفتاح تبديل'; base.style = { ...base.style, display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '14px', color: '#1f2937', padding: '6px 8px' }; break;
         case 'seekbar': base.style = { ...base.style, width: '100%', padding: '4px 8px' }; break;
@@ -151,18 +156,55 @@
     function isDescendant(parentId, targetId) { const f = findNodeAndParent(parentId); if (!f) return false; const check = (n) => n.id === targetId || (n.children || []).some(check); return check(f.node); }
     function resolveAssetUrl(src) { if (!src || !currentProject) return src; const found = (currentProject.assets || []).find(a => a.path === src || a.name === src); return found ? found.dataUrl : src; }
 
+    let _justDroppedNodeId = null;
+
     function renderCanvas() {
       if (!currentProject) return;
       if (typeof syncActivePageToStore === 'function') syncActivePageToStore();
+      removeDropPlaceholder();
       canvasShadow.innerHTML = '';
       const cssFile = (currentProject.files || []).find(f => f.name === 'styles.css'), projectCss = (cssFile ? cssFile.content : '').replace(/\b(html|body)\b/gi, '.sw-canvas-root'), styleTag = document.createElement('style');
-      styleTag.textContent = `* { box-sizing: border-box; -webkit-user-select: none !important; user-select: none !important; -webkit-touch-callout: none !important; } .sw-canvas-root { width: 100%; height: 100%; min-height: 100%; position: relative; padding: ${currentProject.padding || '0px'}; background-color: ${currentProject.bgColor || '#ffffff'}; direction: ${currentProject.dir || 'rtl'}; display: flex; flex-direction: column; align-items: flex-start; font-family: system-ui, -apple-system, sans-serif; } ${projectCss} .builder-node { position: relative; cursor: pointer; touch-action: pan-y; min-width: 0; } .builder-node.selected { outline: 2px solid #2563eb !important; outline-offset: -2px; } .builder-node.dragging-src { opacity: 0.4; } .node-badge { display: none; position: absolute; top: 0; left: 0; background: #2563eb; color: #fff; font-size: 9px; padding: 1px 5px; border-radius: 0 0 4px 0; z-index: 9999; pointer-events: none; font-weight: bold; } .builder-node.selected > .node-badge { display: block; } ${appPrefs.showGuides ? `.drop-container { min-height: 44px; outline: 1px dashed #cbd5e1; outline-offset: -1px; }` : ''} .drag-over { background-color: rgba(96, 165, 250, 0.25) !important; outline: 2px dashed #2563eb !important; outline-offset: -2px; } .ad-marker-box { background: repeating-linear-gradient(45deg, #fef3c7, #fef3c7 10px, #fde68a 10px, #fde68a 20px); border: 2px dashed #d97706; color: #92400e; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; font-weight: bold; font-size: 12px; border-radius: 6px; } .sw-empty-hint { margin: auto; text-align: center; color: #9ca3af; font-size: 0.78rem; padding: 16px 10px; border: 1.5px dashed #d1d5db; border-radius: 8px; width: 90%; pointer-events: none; } @keyframes swSpin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }`;
+      const fontFacesCss = (currentProject.fonts || []).map(fn =>
+        `@font-face { font-family: "${String(fn.family || fn.name || 'CustomFont').replace(/"/g, '')}"; src: url("${fn.dataUrl}"); }`
+      ).join('\n');
+      styleTag.textContent = `${fontFacesCss}
+        * { box-sizing: border-box; -webkit-user-select: none !important; user-select: none !important; -webkit-touch-callout: none !important; }
+        .sw-canvas-root { width: 100%; height: 100%; min-height: 100%; position: relative; padding: ${currentProject.padding || '4px'}; background-color: ${currentProject.bgColor || '#ffffff'}; direction: ${currentProject.dir || 'rtl'}; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; font-family: system-ui, -apple-system, sans-serif; }
+        ${projectCss}
+        .builder-node { position: relative; cursor: pointer; touch-action: pan-y; transition: transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1), outline-color 0.14s ease, background-color 0.14s ease; }
+        .builder-node.sw-just-dropped { animation: swNodeDropIn 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.05); }
+        .builder-node.selected { outline: 1.8px solid #dc4c4c !important; outline-offset: -1.5px; }
+        .builder-node.dragging-src { opacity: 0.35; transform: scale(0.97); }
+        .node-badge { display: none; position: absolute; top: 0; left: 0; background: #dc4c4c; color: #fff; font-size: 9px; padding: 1px 6px; border-radius: 0 0 4px 0; z-index: 9999; pointer-events: none; font-weight: 700; letter-spacing: 0.2px; }
+        .builder-node.selected > .node-badge { display: block; }
+        .drop-container { min-height: 44px; min-width: 52px; }
+        .drop-container.is-empty-container { min-height: 50px !important; min-width: 60px !important; }
+        ${appPrefs.showGuides ? `.drop-container { outline: 1px solid rgba(100, 148, 160, 0.52); outline-offset: -1px; background-color: rgba(173, 216, 224, 0.16); } .drop-container .drop-container { background-color: rgba(173, 216, 224, 0.26); }` : `.drop-container.is-empty-container { outline: 1px dashed rgba(148, 163, 184, 0.55); outline-offset: -1px; }`}
+        .drag-target-active { background-color: rgba(173, 216, 224, 0.42) !important; outline: 1.8px solid #3b82f6 !important; outline-offset: -1.5px; }
+        .drag-target-active::after { content: attr(data-drop-label); position: absolute; top: -1px; right: 2px; background: #2563eb; color: #fff; font-size: 9px; font-weight: 700; padding: 1px 6px; border-radius: 0 0 5px 5px; pointer-events: none; z-index: 9999; white-space: nowrap; }
+        .sw-drop-placeholder { pointer-events: none !important; flex-shrink: 0 !important; background: rgba(196, 202, 200, 0.88); border-radius: 3px; border: 1px solid rgba(148, 163, 184, 0.55); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.45); position: relative; overflow: hidden; }
+        .sw-drop-placeholder::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.45), transparent); animation: swPhShimmer 1.1s infinite linear; }
+        .sw-drop-placeholder.sw-ph-horizontal { width: 100%; align-self: stretch; height: 28px; min-height: 28px; margin: 2px 0; animation: swPhExpandH 0.17s cubic-bezier(0.2, 0.9, 0.3, 1) forwards; }
+        .sw-drop-placeholder.sw-ph-vertical { width: 38px; min-width: 38px; height: 100%; min-height: 110px; align-self: stretch; margin: 0 2px; animation: swPhExpandV 0.17s cubic-bezier(0.2, 0.9, 0.3, 1) forwards; }
+        .sw-drop-placeholder.sw-ph-vertical.sw-ph-compact { min-height: 36px; width: 30px; min-width: 30px; }
+        .sw-drop-placeholder.sw-ph-vertical.sw-ph-tall { flex: 1 1 auto; min-height: 260px; width: 42px; min-width: 42px; align-self: flex-start; }
+        .drop-container.has-ph-inside > .sw-container-empty-lbl, .sw-canvas-root.has-ph-inside > .sw-empty-hint { display: none !important; }
+        .ad-marker-box { background: repeating-linear-gradient(45deg, #fef3c7, #fef3c7 10px, #fde68a 10px, #fde68a 20px); border: 2px dashed #d97706; color: #92400e; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; font-weight: bold; font-size: 12px; border-radius: 6px; }
+        .sw-empty-hint { margin: auto; text-align: center; color: #9ca3af; font-size: 0.78rem; padding: 16px 10px; border: 1.5px dashed #d1d5db; border-radius: 8px; width: 90%; pointer-events: none; }
+        .sw-container-empty-lbl { font-size: 10px; color: #64748b; text-align: center; padding: 4px 8px; pointer-events: none; margin: auto; white-space: nowrap; }
+        @keyframes swPhExpandH { 0% { opacity: 0.35; transform: scaleY(0.18); height: 6px; } 100% { opacity: 1; transform: scaleY(1); height: 28px; } }
+        @keyframes swPhExpandV { 0% { opacity: 0.35; transform: scaleX(0.18); width: 8px; } 100% { opacity: 1; transform: scaleX(1); } }
+        @keyframes swPhShimmer { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+        @keyframes swNodeDropIn { 0% { opacity: 0.55; transform: scale(0.92); } 100% { opacity: 1; transform: scale(1); } }
+        @keyframes swSpin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }`;
       canvasShadow.appendChild(styleTag);
       const root = document.createElement('div'); root.className = 'sw-canvas-root'; root.id = 'canvasRoot';
       if (currentProject.tree.length === 0) root.innerHTML = `<div class="sw-empty-hint">المشروع فارغ ✨<br>اسحب وأفلت أي مكون من القائمة اليسرى هنا لإضافته</div>`;
       else currentProject.tree.forEach(node => root.appendChild(createBuilderDom(node, null)));
       root.addEventListener('click', () => { selectedId = null; renderCanvas(); });
-      canvasShadow.appendChild(root); renderPropBar();
+      canvasShadow.appendChild(root);
+      _justDroppedNodeId = null;
+      renderPropBar();
       if (typeof updateActiveViewPill === 'function') updateActiveViewPill();
       if (typeof syncBlocksToCodeFiles === 'function') syncBlocksToCodeFiles(currentProject);
       if (typeof updateBlocksTabBadge === 'function') updateBlocksTabBadge();
@@ -172,7 +214,7 @@
     }
 
     const PSEUDO_STYLE_KEYS = new Set(['translationX','translationY','scaleX','scaleY','rotation','weightSum']);
-    function applyStyles(el, st, nodeType = '', parentNode = null) {
+    function applyStyles(el, st, nodeType = '', parentNode = null, hasChildren = false) {
       const styleObj = st || {};
       el.style.width = '';
       el.style.height = '';
@@ -231,6 +273,7 @@
         ? (parentNode.style?.flexDirection || (['linear_h','scroll_h'].includes(parentNode.type) ? 'row' : 'column'))
         : (el.parentElement && el.parentElement.style && el.parentElement.style.flexDirection === 'row' ? 'row' : 'column');
       const isParentRow = parentDir === 'row';
+      const isContainer = isContainerType(nodeType);
 
       const normW = normalizeCssUnit('width', styleObj.width || '');
       const normH = normalizeCssUnit('height', styleObj.height || '');
@@ -242,7 +285,7 @@
         el.style.width = '100%';
         if (isParentRow && !hasWeight) {
           el.style.flex = '1 1 0%';
-          el.style.minWidth = '0px';
+          el.style.minWidth = (!hasChildren && isContainer) ? '60px' : '0px';
         } else if (!isParentRow && !styleObj.alignSelf) {
           el.style.alignSelf = 'stretch';
         }
@@ -271,8 +314,8 @@
       if (hasWeight) {
         el.style.flexGrow = String(weightNum);
         el.style.flexBasis = '0px';
-        el.style.minWidth = '0px';
-        el.style.minHeight = '0px';
+        el.style.minWidth = (!hasChildren && isContainer) ? '52px' : '0px';
+        el.style.minHeight = (!hasChildren && isContainer) ? '44px' : '0px';
       } else if (normH === '100%') {
         if (isParentRow) {
           el.style.height = '100%';
@@ -280,7 +323,7 @@
         } else {
           el.style.flex = '1 1 0%';
           el.style.height = '100%';
-          el.style.minHeight = '0px';
+          el.style.minHeight = (!hasChildren && isContainer) ? '64px' : '0px';
         }
       } else if (normH === 'auto') {
         el.style.height = 'auto';
@@ -299,7 +342,8 @@
         }
       }
 
-      // قفل خواص كل تخطيط مع احترام Orientation المختار دون تحويل Linear إلى Scroll أبداً
+      // قفل خواص كل تخطيط مع احترام Orientation المختار والحفاظ على قابلية الإفلات داخل الحاويات الفارغة
+      const safeMinW = (!hasChildren && isContainer) ? '56px' : '0px';
       if (nodeType === 'linear_v' || nodeType === 'linear_h') {
         const dir = styleObj.flexDirection || (nodeType === 'linear_h' ? 'row' : 'column');
         if (dir === 'none') {
@@ -309,25 +353,25 @@
           el.style.flexDirection = dir;
         }
         el.style.overflow = 'hidden';
-        el.style.minWidth = '0px';
+        if (!styleObj.minWidth) el.style.minWidth = safeMinW;
         el.style.maxWidth = '100%';
       } else if (nodeType === 'scroll_v') {
         el.style.display = 'flex';
         el.style.flexDirection = 'column';
         el.style.overflowY = 'auto';
         el.style.overflowX = 'hidden';
-        el.style.minWidth = '0px';
+        if (!styleObj.minWidth) el.style.minWidth = safeMinW;
       } else if (nodeType === 'scroll_h') {
         el.style.display = 'flex';
         el.style.flexDirection = 'row';
         el.style.overflowX = 'auto';
         el.style.overflowY = 'hidden';
-        el.style.minWidth = '0px';
+        if (!styleObj.minWidth) el.style.minWidth = safeMinW;
       } else if (nodeType === 'swiperefresh') {
         el.style.display = 'flex';
         el.style.flexDirection = 'column';
         el.style.overflow = 'hidden';
-        el.style.minWidth = '0px';
+        if (!styleObj.minWidth) el.style.minWidth = safeMinW;
       } else if (nodeType === 'relativelayout') {
         el.style.position = 'relative';
         el.style.overflow = 'hidden';
@@ -338,11 +382,180 @@
       }
     }
 
+    // ===== نظام السحب والإفلات والتداخل الذكي (Sketchware Pro Style) =====
+    let _activeDropPlan = null;
+    let _dropPlaceholderEl = null;
+    let _highlightedContainerEl = null;
+
+    function removeDropPlaceholder() {
+      if (_dropPlaceholderEl && _dropPlaceholderEl.parentNode) {
+        _dropPlaceholderEl.parentNode.classList.remove('has-ph-inside');
+        _dropPlaceholderEl.remove();
+      }
+      _dropPlaceholderEl = null;
+      if (_highlightedContainerEl) {
+        _highlightedContainerEl.classList.remove('drag-target-active');
+        _highlightedContainerEl.classList.remove('has-ph-inside');
+        _highlightedContainerEl.removeAttribute('data-drop-label');
+        _highlightedContainerEl = null;
+      }
+      _activeDropPlan = null;
+    }
+
+    function getDomDepth(el) {
+      let d = 0, cur = el;
+      while (cur && cur.id !== 'canvasRoot' && cur.parentElement) {
+        d++;
+        cur = cur.parentElement;
+      }
+      return d;
+    }
+
+    function isContainerHorizontalFlow(containerEl, containerNode) {
+      if (!containerEl || containerEl.id === 'canvasRoot') return false;
+      if (containerNode) {
+        if (containerNode.style?.flexDirection === 'row' || containerNode.style?.flexDirection === 'row-reverse') return true;
+        if (containerNode.style?.flexDirection === 'column' || containerNode.style?.flexDirection === 'column-reverse') return false;
+        if (containerNode.type === 'linear_h' || containerNode.type === 'scroll_h') return true;
+      }
+      try {
+        const fd = getComputedStyle(containerEl).flexDirection;
+        return fd === 'row' || fd === 'row-reverse';
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function findDropPlanAt(x, y, draggedType, excludeNodeId = null) {
+      if (!isPointOverCanvasHost(x, y) || !canvasShadow) return null;
+      const rootEl = canvasShadow.getElementById('canvasRoot');
+      if (!rootEl) return null;
+
+      // فحص هندسي دقيق لجميع الحاويات داخل Shadow DOM للعثور على أعمق حاوية (يدعم التداخل اللانهائي: Linear داخل Scroll والعكس)
+      const candidates = [];
+      const allContainers = canvasShadow.querySelectorAll('.drop-container');
+      allContainers.forEach(cEl => {
+        const cid = cEl.dataset?.swId;
+        if (!cid) return;
+        if (excludeNodeId && (cid === excludeNodeId || isDescendant(excludeNodeId, cid))) return;
+        const r = cEl.getBoundingClientRect();
+        if (r.width <= 0 || r.height <= 0) return;
+        const padTol = cEl.classList.contains('is-empty-container') ? 6 : 2;
+        if (x >= r.left - padTol && x <= r.right + padTol && y >= r.top - padTol && y <= r.bottom + padTol) {
+          candidates.push({ el: cEl, id: cid, depth: getDomDepth(cEl), area: r.width * r.height });
+        }
+      });
+
+      candidates.sort((a, b) => (b.depth - a.depth) || (a.area - b.area));
+
+      let targetEl = rootEl;
+      let targetNode = null;
+      if (candidates.length > 0) {
+        const best = candidates[0];
+        const info = findNodeAndParent(best.id);
+        if (info && isContainerType(info.node.type)) {
+          targetEl = best.el;
+          targetNode = info.node;
+        }
+      }
+
+      const isRow = isContainerHorizontalFlow(targetEl, targetNode);
+      let isRtl = (currentProject?.dir || 'rtl') === 'rtl';
+      try { isRtl = getComputedStyle(targetEl).direction === 'rtl'; } catch (_) {}
+
+      const directChildren = Array.from(targetEl.children).filter(ch =>
+        ch.classList && ch.classList.contains('builder-node') && ch.dataset.swId !== excludeNodeId
+      );
+
+      let insertIndex = directChildren.length;
+      for (let i = 0; i < directChildren.length; i++) {
+        const cr = directChildren[i].getBoundingClientRect();
+        if (isRow) {
+          const midX = cr.left + cr.width / 2;
+          if (isRtl ? (x > midX) : (x < midX)) { insertIndex = i; break; }
+        } else {
+          const midY = cr.top + cr.height / 2;
+          if (y < midY) { insertIndex = i; break; }
+        }
+      }
+
+      // تحديد شكل الأنميشن الرمادي حسب اتجاه الحاوية واتجاه المكون (أفقي / عمودي مطابق لـ Sketchware Pro)
+      const isVerticalLayoutWidget = draggedType === 'linear_v' || draggedType === 'scroll_v';
+      let phMode = 'horizontal';
+      let phVariant = '';
+      if (isRow) {
+        phMode = 'vertical';
+        phVariant = 'compact';
+      } else if (isVerticalLayoutWidget && directChildren.length === 0) {
+        phMode = 'vertical';
+        phVariant = 'tall';
+      }
+
+      return {
+        containerEl: targetEl,
+        parentNode: targetNode,
+        directChildren,
+        insertIndex,
+        isRow,
+        phMode,
+        phVariant,
+        label: targetNode ? ('↓ داخل ' + (targetNode.name || targetNode.id)) : '↓ الشاشة الرئيسية'
+      };
+    }
+
+    function showDropPlaceholderForPlan(plan) {
+      if (!plan || !plan.containerEl) {
+        removeDropPlaceholder();
+        return;
+      }
+      const sameSlot = _activeDropPlan &&
+        _activeDropPlan.containerEl === plan.containerEl &&
+        _activeDropPlan.insertIndex === plan.insertIndex &&
+        _activeDropPlan.phMode === plan.phMode &&
+        _activeDropPlan.phVariant === plan.phVariant;
+
+      if (_highlightedContainerEl && _highlightedContainerEl !== plan.containerEl) {
+        _highlightedContainerEl.classList.remove('drag-target-active');
+        _highlightedContainerEl.classList.remove('has-ph-inside');
+        _highlightedContainerEl.removeAttribute('data-drop-label');
+      }
+      _highlightedContainerEl = plan.containerEl;
+      if (plan.parentNode) {
+        plan.containerEl.classList.add('drag-target-active');
+        plan.containerEl.setAttribute('data-drop-label', plan.label);
+      }
+      plan.containerEl.classList.add('has-ph-inside');
+
+      if (sameSlot && _dropPlaceholderEl && _dropPlaceholderEl.parentNode === plan.containerEl) {
+        _activeDropPlan = plan;
+        return;
+      }
+
+      if (_dropPlaceholderEl && _dropPlaceholderEl.parentNode) {
+        _dropPlaceholderEl.remove();
+      }
+      const ph = document.createElement('div');
+      ph.className = 'sw-drop-placeholder ' +
+        (plan.phMode === 'vertical' ? 'sw-ph-vertical' : 'sw-ph-horizontal') +
+        (plan.phVariant === 'compact' ? ' sw-ph-compact' : (plan.phVariant === 'tall' ? ' sw-ph-tall' : ''));
+
+      const refChild = plan.directChildren[plan.insertIndex] || null;
+      if (refChild && refChild.parentNode === plan.containerEl) {
+        plan.containerEl.insertBefore(ph, refChild);
+      } else {
+        plan.containerEl.appendChild(ph);
+      }
+      _dropPlaceholderEl = ph;
+      _activeDropPlan = plan;
+    }
+
     function createBuilderDom(node, parentNode = null) {
       let el;
-      if (node.tag) { el = document.createElement(node.tag); if (node.className) el.className = node.className; for (const [k, v] of Object.entries(node.attrs || {})) if (!['style','class','id'].includes(k)) el.setAttribute(k, k === 'src' ? resolveAssetUrl(v) : v); if (isContainerType(node.type)) { el.classList.add('drop-container'); node.children.forEach(c => el.appendChild(createBuilderDom(c, node))); } else if (node.props.rawHtml !== undefined) el.innerHTML = node.props.rawHtml; else if (node.props.text !== undefined) el.textContent = node.props.text; }
-      else if (isContainerType(node.type)) { el = document.createElement('div'); el.className = 'drop-container'; }
-      else if (isAdType(node.type)) { el = document.createElement('div'); el.className = 'ad-marker-box'; const pub = normalizeAdsensePubId(currentProject.adsensePubId || '') || normalizeAdsensePubId(appPrefs.account.pubId || ''); el.innerHTML = `<span>📢 ${escapeHtml(node.props.adLabel || node.type)}</span><small style="font-size:10px;opacity:0.9;">${pub ? escapeHtml('AdSense • ' + pub + (node.props.slotId ? ' • ' + node.props.slotId : '')) : '⚠️ أضف معرّف ناشر AdSense'}</small>`; }
+      const isContainer = isContainerType(node.type);
+      const hasKids = Array.isArray(node.children) && node.children.length > 0;
+      if (node.tag) { el = document.createElement(node.tag); if (node.className) el.className = node.className; for (const [k, v] of Object.entries(node.attrs || {})) if (!['style','class','id'].includes(k)) el.setAttribute(k, k === 'src' ? resolveAssetUrl(v) : v); if (isContainer) { el.classList.add('drop-container'); if (!hasKids) el.classList.add('is-empty-container'); node.children.forEach(c => el.appendChild(createBuilderDom(c, node))); } else if (node.props.rawHtml !== undefined) el.innerHTML = node.props.rawHtml; else if (node.props.text !== undefined) el.textContent = node.props.text; }
+      else if (isContainer) { el = document.createElement('div'); el.className = 'drop-container' + (hasKids ? '' : ' is-empty-container'); }
+      else if (isAdType(node.type)) { el = document.createElement('div'); el.className = 'ad-marker-box'; const pub = normalizeAdsensePubId(currentProject.adsensePubId || '') || normalizeAdsensePubId(appPrefs.account.pubId || ''); el.innerHTML = `<span>📢 ${escapeHtml(node.props.adLabel || node.type)}</span><small style="font-size:10px;opacity:0.9;">${pub ? escapeHtml('AdSense • ' + pub + (node.props.slotId ? ' • ' + node.props.slotId : ' • Auto Ads')) : '⚠️ أضف معرّف ناشر AdSense'}</small>`; }
       else if (node.type === 'spacer') { el = document.createElement('div'); if (appPrefs.showGuides) el.style.border = '1px dotted #cbd5e1'; }
       else if (node.type === 'collapsingtoolbar') { el = document.createElement('header'); const [title, sub] = (node.props.text || 'عنوان|فرعي').split('|'); el.innerHTML = `<small style="font-size:11px;opacity:0.8;">${escapeHtml(sub || '')}</small><strong style="font-size:18px;">${escapeHtml(title || 'Toolbar')}</strong>`; }
       else if (node.type === 'textinputlayout') { el = document.createElement('div'); el.innerHTML = `<div style="font-size:11px;color:#2563eb;font-weight:bold;margin-bottom:2px;">${escapeHtml(node.props.text || 'Label')}</div><input readonly placeholder="${escapeAttr(node.props.placeholder || '')}" style="width:100%;border:none;outline:none;background:transparent;font-size:14px;color:inherit;">`; }
@@ -403,17 +616,21 @@
           }
         });
       }
-      applyStyles(el, node.style, node.type, parentNode); el.classList.add('builder-node'); if (node.id === selectedId) el.classList.add('selected'); el.dataset.swId = node.id;
+      applyStyles(el, node.style, node.type, parentNode, hasKids);
+      el.classList.add('builder-node');
+      if (node.id === selectedId) el.classList.add('selected');
+      if (node.id === _justDroppedNodeId) el.classList.add('sw-just-dropped');
+      el.dataset.swId = node.id;
       const badge = document.createElement('span'); badge.className = 'node-badge'; badge.textContent = node.name ? `${node.name} (${node.id})` : node.id; el.appendChild(badge);
       el.addEventListener('click', (e) => { e.stopPropagation(); selectedId = node.id; renderCanvas(); });
 
-      let lpTimer = null, sx = 0, sy = 0, movingActive = false, moveGhost = null, lastHover = null, startLeft = 0, startTop = 0;
+      let lpTimer = null, sx = 0, sy = 0, movingActive = false, moveGhost = null, startLeft = 0, startTop = 0;
       function cancelNodeMove() {
         clearTimeout(lpTimer);
         lpTimer = null;
         movingActive = false;
         el.classList.remove('dragging-src');
-        if (lastHover) { lastHover.classList.remove('drag-over'); lastHover = null; }
+        removeDropPlaceholder();
         if (moveGhost) { moveGhost.remove(); moveGhost = null; }
         swTrashHot(-1, -1);
       }
@@ -427,9 +644,9 @@
             startLeft = parseFloat(node.style.left) || el.offsetLeft || 0; startTop = parseFloat(node.style.top) || el.offsetTop || 0; showToast('حرّك العنصر بحرية ✥');
           } else {
             document.querySelectorAll('.touch-ghost').forEach(g => g.remove());
-            moveGhost = document.createElement('div'); moveGhost.className = 'touch-ghost'; moveGhost.textContent = '✋ نقل: ' + (node.name || node.id); moveGhost.style.left = sx + 'px'; moveGhost.style.top = sy + 'px'; document.body.appendChild(moveGhost); showToast('اسحب للمكان الجديد وأفلت ✋');
+            moveGhost = document.createElement('div'); moveGhost.className = 'touch-ghost'; moveGhost.textContent = (node.name || node.id); moveGhost.style.left = sx + 'px'; moveGhost.style.top = sy + 'px'; document.body.appendChild(moveGhost);
           }
-        }, 300);
+        }, 280);
       }, { passive: true });
       el.addEventListener('touchmove', (e) => {
         const t = e.touches[0], dx = t.clientX - sx, dy = t.clientY - sy;
@@ -437,26 +654,56 @@
         e.stopPropagation(); e.preventDefault(); swTrashHot(t.clientX, t.clientY);
         if (node.style.position === 'absolute') { node.style.left = Math.round(startLeft + dx) + 'px'; node.style.top = Math.round(startTop + dy) + 'px'; el.style.left = node.style.left; el.style.top = node.style.top; return; }
         if (moveGhost) { moveGhost.style.left = t.clientX + 'px'; moveGhost.style.top = t.clientY + 'px'; }
-        if (lastHover) { lastHover.classList.remove('drag-over'); lastHover = null; }
-        const shadowHits = canvasShadow.elementsFromPoint ? canvasShadow.elementsFromPoint(t.clientX, t.clientY) : [];
-        const target = shadowHits.find(x => x.classList && x.classList.contains('builder-node') && x.dataset.swId !== node.id && !isDescendant(node.id, x.dataset.swId)) || shadowHits.find(x => x.id === 'canvasRoot');
-        if (target) { target.classList.add('drag-over'); lastHover = target; }
+        const plan = findDropPlanAt(t.clientX, t.clientY, node.type, node.id);
+        showDropPlaceholderForPlan(plan);
       }, { passive: false });
       el.addEventListener('touchcancel', () => { cancelNodeMove(); });
       el.addEventListener('touchend', (e) => {
         clearTimeout(lpTimer); if (!movingActive) return; e.stopPropagation();
         const tt = e.changedTouches[0], hot = swOverTrash(tt.clientX, tt.clientY);
         const wasAbs = node.style.position === 'absolute';
+        const finalPlan = _activeDropPlan || findDropPlanAt(tt.clientX, tt.clientY, node.type, node.id);
         cancelNodeMove();
         window._activeDragCleanup = null;
         if (hot) { deleteNode(node.id); showToast('تم الحذف 🗑️'); return; }
         if (wasAbs) { saveHistory(); renderCanvas(); return; }
-        const shadowHits = canvasShadow.elementsFromPoint ? canvasShadow.elementsFromPoint(tt.clientX, tt.clientY) : [];
-        const targetEl = shadowHits.find(x => x.classList && x.classList.contains('builder-node') && x.dataset.swId !== node.id && !isDescendant(node.id, x.dataset.swId)), rootEl = shadowHits.find(x => x.id === 'canvasRoot');
-        if (targetEl) { const targetInfo = findNodeAndParent(targetEl.dataset.swId), srcInfo = findNodeAndParent(node.id); if (targetInfo && srcInfo) { saveHistory(); srcInfo.list.splice(srcInfo.index, 1); if (isContainerType(targetInfo.node.type)) targetInfo.node.children.push(srcInfo.node); else { const ut = findNodeAndParent(targetInfo.node.id); ut.list.splice(ut.index, 0, srcInfo.node); } renderCanvas(); } }
-        else if (rootEl) { const srcInfo = findNodeAndParent(node.id); if (srcInfo) { saveHistory(); srcInfo.list.splice(srcInfo.index, 1); currentProject.tree.push(srcInfo.node); renderCanvas(); } }
+        if (finalPlan) {
+          const srcInfo = findNodeAndParent(node.id);
+          if (srcInfo) {
+            const targetList = finalPlan.parentNode ? finalPlan.parentNode.children : currentProject.tree;
+            if (!finalPlan.parentNode || (finalPlan.parentNode.id !== node.id && !isDescendant(node.id, finalPlan.parentNode.id))) {
+              saveHistory();
+              const movedNode = srcInfo.node;
+              const oldList = srcInfo.list;
+              const oldIdx = srcInfo.index;
+              oldList.splice(oldIdx, 1);
+              let destIdx = finalPlan.insertIndex;
+              if (oldList === targetList && oldIdx < destIdx) destIdx = Math.max(0, destIdx - 1);
+              destIdx = Math.max(0, Math.min(targetList.length, destIdx));
+              if (finalPlan.parentNode && finalPlan.parentNode.type === 'relativelayout') {
+                movedNode.style.position = 'absolute';
+                movedNode.style.left = '16px';
+                movedNode.style.top = '16px';
+              }
+              targetList.splice(destIdx, 0, movedNode);
+              selectedId = movedNode.id;
+              _justDroppedNodeId = movedNode.id;
+              renderCanvas();
+            }
+          }
+        }
       });
-      if (!node.tag && isContainerType(node.type)) { if (node.children.length === 0 && appPrefs.showGuides) { const hint = document.createElement('div'); hint.style.cssText = 'font-size:10px; color:#94a3b8; text-align:center; padding:6px; pointer-events:none; margin:auto;'; hint.textContent = node.type === 'relativelayout' ? 'تخطيط حر' : 'حاوية فارغة'; el.appendChild(hint); } else node.children.forEach(c => el.appendChild(createBuilderDom(c, node))); }
+      if (!node.tag && isContainer) {
+        if (!hasKids) {
+          const hint = document.createElement('div');
+          hint.className = 'sw-container-empty-lbl';
+          const shortType = node.type === 'linear_h' ? 'Linear(H)' : node.type === 'linear_v' ? 'Linear(V)' : node.type === 'scroll_h' ? 'Scroll(H)' : node.type === 'scroll_v' ? 'Scroll(V)' : node.type === 'relativelayout' ? 'RelativeLayout' : node.id;
+          hint.textContent = shortType;
+          el.appendChild(hint);
+        } else {
+          node.children.forEach(c => el.appendChild(createBuilderDom(c, node)));
+        }
+      }
       return el;
     }
 
@@ -473,7 +720,7 @@
       return clone;
     }
 
-    function addWidgetToCanvas(widgetType, targetNode = null) {
+    function addWidgetToCanvas(widgetType, targetNode = null, insertIndex = null) {
       if (!currentProject) return null;
       saveHistory();
       const n = String(widgetType || '').startsWith('custom_widget:')
@@ -487,34 +734,44 @@
           const tInfo = findNodeAndParent(targetNode.id);
           if (tInfo && tInfo.parent) parentContainer = tInfo.parent;
         }
-      } else {
+      } else if (insertIndex === null) {
         const selInfo = selectedId ? findNodeAndParent(selectedId) : null;
         if (selInfo && isContainerType(selInfo.node.type)) parentContainer = selInfo.node;
       }
 
-      // منع خروج العناصر عن الحافة عند الإفلات داخل Linear(H) أو حاوية أفقية
+      // ضبط أبعاد المكون بذكاء حسب الحاوية الأم (أفقي داخل أفقي، أو عمودي داخل عمودي)
       if (parentContainer && (parentContainer.type === 'linear_h' || parentContainer.type === 'scroll_h' || parentContainer.style?.flexDirection === 'row')) {
         if (!n.style.width || n.style.width === '100%') {
           n.style.width = isContainerType(n.type) ? 'auto' : 'auto';
           if (isContainerType(n.type)) {
-            n.style.flexGrow = n.style.flexGrow || '1';
-            n.style.minWidth = '48px';
+            if (parentContainer.type === 'linear_h') n.style.flexGrow = n.style.flexGrow || '1';
+            n.style.minWidth = '64px';
           }
         }
+      } else if (!parentContainer && (n.type === 'linear_v' || n.type === 'scroll_v') && currentProject.tree.length === 0) {
+        n.style.width = '100%';
+        n.style.height = '100%';
       }
 
-      if (targetNode) {
+      if (targetNode && isContainerType(targetNode.type)) {
         if (targetNode.type === 'relativelayout') { n.style.position = 'absolute'; n.style.left = '16px'; n.style.top = '16px'; n.style.width = 'auto'; }
-        if (isContainerType(targetNode.type)) targetNode.children.push(n);
-        else { const tInfo = findNodeAndParent(targetNode.id); if (tInfo) tInfo.list.splice(tInfo.index, 0, n); else currentProject.tree.push(n); }
-      } else {
-        const selInfo = selectedId ? findNodeAndParent(selectedId) : null;
-        if (selInfo && isContainerType(selInfo.node.type)) selInfo.node.children.push(n);
+        const idx = typeof insertIndex === 'number' ? Math.max(0, Math.min(targetNode.children.length, insertIndex)) : targetNode.children.length;
+        targetNode.children.splice(idx, 0, n);
+      } else if (targetNode) {
+        const tInfo = findNodeAndParent(targetNode.id);
+        if (tInfo) tInfo.list.splice(tInfo.index, 0, n);
         else currentProject.tree.push(n);
+      } else {
+        const targetList = (insertIndex === null && parentContainer) ? parentContainer.children : currentProject.tree;
+        const idx = typeof insertIndex === 'number' ? Math.max(0, Math.min(targetList.length, insertIndex)) : targetList.length;
+        targetList.splice(idx, 0, n);
       }
+
       selectedId = n.id;
+      _justDroppedNodeId = n.id;
       renderCanvas();
-      showToast(`تمت إضافة ${n.id} — تم توليد الكود وربطه بالبلوكات تلقائياً ✨`);
+      const whereTxt = parentContainer ? ` داخل ${parentContainer.name || parentContainer.id}` : '';
+      showToast(`تمت إضافة ${n.id}${whereTxt} ✨`);
       return n;
     }
     function handleDropOnNode(targetNode, widgetType) { addWidgetToCanvas(widgetType, targetNode); }
@@ -522,27 +779,26 @@
       const host = document.getElementById('canvasHost');
       if (!host) return false;
       const r = host.getBoundingClientRect();
-      return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+      return x >= r.left - 8 && x <= r.right + 8 && y >= r.top - 8 && y <= r.bottom + 8;
     }
 
-    function dropWidgetAtPoint(type, x, y) {
+    function dropWidgetAtPoint(type, x, y, cachedPlan = null) {
       if (!isPointOverCanvasHost(x, y)) return false;
-      const shadowHits = canvasShadow.elementsFromPoint ? canvasShadow.elementsFromPoint(x, y) : [];
-      const nodeEl = shadowHits.find(el => el.classList && el.classList.contains('builder-node'));
-      if (nodeEl) {
-        const f = findNodeAndParent(nodeEl.dataset.swId);
-        if (f) { handleDropOnNode(f.node, type); return true; }
+      const plan = cachedPlan || findDropPlanAt(x, y, type, null);
+      if (plan) {
+        addWidgetToCanvas(type, plan.parentNode, plan.insertIndex);
+        return true;
       }
-      addWidgetToCanvas(type, null);
+      addWidgetToCanvas(type, null, currentProject?.tree?.length || 0);
       return true;
     }
 
-    // السحب والإفلات فقط لإضافة المكونات — تم تعطيل الإضافة بالنقر المنفرد ومنع تعليق الشبح عند الضغط المطول
+    // السحب والإفلات فقط لإضافة المكونات — مع أنميشن شريط الإدراج الأفقي/العمودي المطابق لـ Sketchware Pro
     function bindWidgetPillDrag(pill) {
       if (!pill || pill.dataset.dragBound === '1') return;
       pill.dataset.dragBound = '1';
       const type = pill.dataset.type;
-      let startX = 0, startY = 0, isDragging = false, decided = false, ghost = null, lastTarget = null, holdTimer = null, mouseActive = false;
+      let startX = 0, startY = 0, isDragging = false, decided = false, ghost = null, holdTimer = null, mouseActive = false;
 
       function cleanupPillDrag() {
         clearTimeout(holdTimer);
@@ -550,7 +806,7 @@
         isDragging = false;
         decided = false;
         mouseActive = false;
-        if (lastTarget) { lastTarget.classList.remove('drag-over'); lastTarget = null; }
+        removeDropPlaceholder();
         if (ghost) { ghost.remove(); ghost = null; }
         document.querySelectorAll('.touch-ghost').forEach(g => g.remove());
       }
@@ -563,10 +819,14 @@
         window._activeDragCleanup = cleanupPillDrag;
         ghost = document.createElement('div');
         ghost.className = 'touch-ghost';
-        ghost.textContent = pill.innerText.trim();
+        const icoEl = pill.querySelector('.w-ico');
+        const icoTxt = icoEl ? icoEl.textContent : '';
+        const lblTxt = pill.innerText.replace(icoTxt, '').trim();
+        ghost.innerHTML = `${icoTxt ? `<span class="g-ico">${escapeHtml(icoTxt)}</span>` : ''}<span>${escapeHtml(lblTxt || type)}</span>`;
         ghost.style.left = x + 'px';
         ghost.style.top = y + 'px';
         document.body.appendChild(ghost);
+        updateHoverAt(x, y);
       }
 
       function updateHoverAt(x, y) {
@@ -574,11 +834,12 @@
           ghost.style.left = x + 'px';
           ghost.style.top = y + 'px';
         }
-        if (lastTarget) { lastTarget.classList.remove('drag-over'); lastTarget = null; }
-        if (!isPointOverCanvasHost(x, y)) return;
-        const shadowHits = canvasShadow.elementsFromPoint ? canvasShadow.elementsFromPoint(x, y) : [];
-        const hit = shadowHits.find(el => el.classList && (el.classList.contains('builder-node') || el.id === 'canvasRoot'));
-        if (hit) { hit.classList.add('drag-over'); lastTarget = hit; }
+        if (!isPointOverCanvasHost(x, y)) {
+          removeDropPlaceholder();
+          return;
+        }
+        const plan = findDropPlanAt(x, y, type, null);
+        showDropPlaceholderForPlan(plan);
       }
 
       pill.addEventListener('contextmenu', e => {
@@ -598,13 +859,13 @@
         clearTimeout(holdTimer);
         holdTimer = setTimeout(() => {
           if (!decided) startDragGhost(startX, startY);
-        }, 260);
+        }, 220);
       }, { passive: true });
 
       pill.addEventListener('touchmove', e => {
         const t = e.touches[0], dx = t.clientX - startX, dy = t.clientY - startY;
         if (!decided) {
-          if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) {
+          if (Math.abs(dx) > 9 && Math.abs(dx) > Math.abs(dy)) {
             clearTimeout(holdTimer);
             startDragGhost(t.clientX, t.clientY);
           } else if (Math.abs(dy) > 10) {
@@ -624,10 +885,11 @@
         clearTimeout(holdTimer);
         const wasDragging = isDragging;
         const t = e.changedTouches[0];
+        const finalPlan = _activeDropPlan;
         cleanupPillDrag();
         window._activeDragCleanup = null;
         if (wasDragging && t) {
-          dropWidgetAtPoint(type, t.clientX, t.clientY);
+          dropWidgetAtPoint(type, t.clientX, t.clientY, finalPlan);
         } else if (!wasDragging && !decided && !(e.target && e.target.closest && e.target.closest('.cw-del-btn'))) {
           showToast('اسحب المكون وأفلته داخل شاشة التصميم لإضافته ✋');
         }
@@ -649,7 +911,7 @@
         const onMouseMove = (me) => {
           if (!mouseActive) return;
           const dx = me.clientX - startX, dy = me.clientY - startY;
-          if (!isDragging && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) {
+          if (!isDragging && (Math.abs(dx) > 7 || Math.abs(dy) > 7)) {
             startDragGhost(me.clientX, me.clientY);
           }
           if (isDragging) {
@@ -661,10 +923,11 @@
           window.removeEventListener('mousemove', onMouseMove);
           window.removeEventListener('mouseup', onMouseUp);
           const wasDragging = isDragging;
+          const finalPlan = _activeDropPlan;
           cleanupPillDrag();
           window._activeDragCleanup = null;
           if (wasDragging) {
-            dropWidgetAtPoint(type, ue.clientX, ue.clientY);
+            dropWidgetAtPoint(type, ue.clientX, ue.clientY, finalPlan);
           } else {
             showToast('اسحب المكون وأفلته داخل شاشة التصميم لإضافته ✋');
           }
@@ -1261,13 +1524,28 @@
       showToast(`تم التحويل إلى ${newType} ✅`);
     }
 
-    // ===== + Create a widget (المكونات المخصصة القابلة للسحب) =====
+    // ===== + Create a widget & Sketchware Pro 2-Tab Palette (All / Saved) =====
+    function switchPaletteTab(tab) {
+      const isSaved = tab === 'saved';
+      const stdPane = document.getElementById('paletteStdPane');
+      const savedPane = document.getElementById('paletteSavedPane');
+      if (stdPane) stdPane.style.display = isSaved ? 'none' : 'block';
+      if (savedPane) savedPane.style.display = isSaved ? 'block' : 'none';
+      document.querySelectorAll('#paletteTabBar .sw-ptab-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.ptab === (isSaved ? 'saved' : 'all'));
+      });
+      if (isSaved) renderCustomWidgetsPalette();
+    }
+
     function renderCustomWidgetsPalette() {
       const wrap = document.getElementById('customWidgetsPaletteWrap');
       if (!wrap) return;
       const list = Array.isArray(appPrefs.customWidgets) ? appPrefs.customWidgets : [];
-      if (!list.length) { wrap.innerHTML = ''; return; }
-      wrap.innerHTML = `<div class="sw-cat-title">مكوناتي المخصصة (${list.length})</div>` + list.map(cw => `
+      if (!list.length) {
+        wrap.innerHTML = `<div style="padding:20px 8px;text-align:center;color:var(--sw-muted);font-size:0.7rem;line-height:1.55;">لا توجد مكونات محفوظة بعد.<br>حدد أي عنصر واضغط <b>Save</b> لحفظه هنا وسحبه لاحقاً.</div>`;
+        return;
+      }
+      wrap.innerHTML = `<div class="sw-cat-title">Saved Widgets (${list.length})</div>` + list.map(cw => `
         <div class="sw-widget-pill" data-type="custom_widget:${escapeAttr(cw.id)}" style="justify-content:space-between;">
           <span style="display:flex;align-items:center;gap:4px;overflow:hidden;"><span class="w-ico">${escapeHtml(cw.icon || '🧩')}</span><span style="overflow:hidden;text-overflow:ellipsis;">${escapeHtml(cw.name)}</span></span>
           <button type="button" class="cw-del-btn" onclick="event.stopPropagation(); deleteCustomWidget('${escapeJs(cw.id)}')" style="background:none;border:none;color:#fca5a5;font-size:0.7rem;cursor:pointer;padding:0 2px;">✕</button>
@@ -1294,7 +1572,7 @@
         </select>
         <div style="margin-top:14px;display:flex;justify-content:flex-end;gap:8px;">
           <button type="button" class="sw-btn" onclick="closeModal()">إلغاء</button>
-          <button type="button" class="sw-btn primary" onclick="confirmCreateCustomWidget()">إنشاء المكون</button>
+          <button type="button" class="sw-btn primary" onclick="confirmCreateCustomWidget()">Save</button>
         </div>
       `);
     }
@@ -1318,7 +1596,7 @@
       saveAppPrefs();
       renderCustomWidgetsPalette();
       closeModal();
-      showToast(`تم إنشاء المكون "${name}" — اسحبه من القائمة لإضافته ✨`);
+      showToast('Save complete ✅');
     }
 
     function saveSelectedAsCustomWidget() {
@@ -1973,6 +2251,21 @@
           return;
         }
 
+        if ((purpose === 'font' || /\.(ttf|otf|woff2?)$/i.test(safeName)) && currentProject) {
+          const dataUrl = `data:${cleanMime || 'font/ttf'};base64,${cleanB64}`;
+          const fontName = safeName.replace(/\.[^.]+$/, '').replace(/[^a-zA-Z0-9_\-]/g, '_') || ('font_' + Date.now());
+          currentProject.fonts = Array.isArray(currentProject.fonts) ? currentProject.fonts : [];
+          const fItem = { id: 'fn_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5), name: fontName, fileName: safeName, path: 'fonts/' + safeName, dataUrl };
+          const exF = currentProject.fonts.findIndex(f => f.fileName === safeName);
+          if (exF >= 0) currentProject.fonts[exF] = fItem; else currentProject.fonts.push(fItem);
+          if (isLast) {
+            await dbSaveProject(currentProject);
+            if (typeof renderSwManagerBody === 'function' && document.getElementById('swManagerScreen')?.classList.contains('active')) renderSwManagerBody();
+            showToast(`تمت إضافة الخط "${fontName}" ✅`);
+          }
+          return;
+        }
+
         if (currentProject) {
           if (idx === 1) _importBatchCount = 0;
           const dataUrl = `data:${cleanMime};base64,${cleanB64}`, path = 'assets/' + safeName;
@@ -2008,6 +2301,9 @@
               await dbSaveProject(currentProject);
               if (document.getElementById('imageManagerScreen')?.classList.contains('active') && typeof renderImageManagerGrid === 'function') {
                 renderImageManagerGrid();
+              }
+              if (document.getElementById('swManagerScreen')?.classList.contains('active') && typeof renderSwManagerBody === 'function') {
+                renderSwManagerBody();
               }
               const imgRadioList = document.getElementById('swImageRadioList');
               if (imgRadioList && _imgPickerState) {

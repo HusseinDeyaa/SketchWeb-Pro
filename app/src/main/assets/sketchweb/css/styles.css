@@ -298,6 +298,50 @@
     .sw-btn.primary { background: var(--sw-accent); color: var(--sw-accent-text); border: none; font-weight: bold; }
     .sw-btn.danger { background: rgba(239, 83, 80, 0.18); border-color: var(--sw-danger); color: #fca5a5; }
     .google-btn { background: #ffffff; color: #1f2937; border: 1px solid #d1d5db; padding: 10px 14px; border-radius: 10px; font-weight: bold; font-size: 0.86rem; display: flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer; width: 100%; }
-    .touch-ghost { position: fixed; pointer-events: none; z-index: 999; background: var(--sw-accent); color: var(--sw-accent-text); padding: 6px 12px; border-radius: 8px; font-size: 0.78rem; font-weight: bold; box-shadow: 0 6px 18px rgba(0,0,0,0.5); transform: translate(-50%, -50%); }
+    .touch-ghost { position: fixed; pointer-events: none; z-index: 999; background: rgba(242, 246, 243, 0.93); color: #374151; border: 1px solid rgba(148, 163, 184, 0.55); padding: 6px 13px; border-radius: 7px; font-size: 0.78rem; font-weight: 600; box-shadow: 0 8px 22px rgba(0,0,0,0.34); transform: translate(-50%, -50%) scale(1.03); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+    .touch-ghost .g-ico { opacity: 0.85; font-size: 0.9rem; }
     .toast { position: fixed; top: 52px; left: 50%; transform: translateX(-50%); background: var(--sw-accent); color: var(--sw-accent-text); padding: 6px 14px; border-radius: 20px; font-size: 0.78rem; font-weight: bold; z-index: 300; opacity: 0; pointer-events: none; transition: opacity 0.2s; white-space: nowrap; }
     .toast.show { opacity: 1; }
+
+    /* Sketchware Pro Palette 2-Tab Bar */
+    .sw-palette-tabs { display: flex; gap: 2px; margin: -5px -5px 6px; padding: 0; background: var(--sw-surface); border-bottom: 1px solid var(--sw-border); flex-shrink: 0; }
+    .sw-palette-tab { flex: 1; height: 34px; border: none; background: transparent; color: var(--sw-muted); display: flex; align-items: center; justify-content: center; cursor: pointer; border-radius: 0 0 8px 8px; transition: background 0.15s, color 0.15s; }
+    .sw-palette-tab.active { background: var(--sw-accent); color: var(--sw-accent-text); }
+
+    /* Sketchware Pro Floating Hierarchy Popover */
+    .sw-node-popover-backdrop { display: none; position: absolute; inset: 0; z-index: 44; background: rgba(0,0,0,0.18); }
+    .sw-node-popover-backdrop.open { display: block; }
+    .sw-node-popover { display: none; position: absolute; left: 10px; bottom: 132px; width: 240px; max-height: 52%; overflow-y: auto; background: var(--sw-surface); border: 1px solid var(--sw-border); border-radius: 14px; box-shadow: 0 12px 30px rgba(0,0,0,0.55); z-index: 45; padding: 6px; direction: ltr; }
+    .sw-node-popover.open { display: flex; flex-direction: column; gap: 2px; }
+    .sw-node-pop-row { display: flex; align-items: center; gap: 8px; padding: 9px 10px; border-radius: 10px; cursor: pointer; color: var(--sw-text); font-size: 0.84rem; }
+    .sw-node-pop-row:active, .sw-node-pop-row.selected { background: var(--sw-surface-2); }
+    .sw-node-pop-ico { width: 18px; text-align: center; opacity: 0.85; font-size: 0.88rem; flex-shrink: 0; }
+    .sw-node-pop-lbl { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .sw-node-pop-chk { color: var(--sw-accent); font-weight: 800; font-size: 0.92rem; }
+
+    /* Sketchware Pro Full-Screen Manager Screen */
+    .sw-mgr-header { height: 56px; background: var(--sw-bg); display: flex; align-items: center; padding: 0 10px; gap: 10px; flex-shrink: 0; direction: ltr; border-bottom: 1px solid var(--sw-border); }
+    .sw-mgr-title { flex: 1; font-size: 1.18rem; font-weight: 500; color: var(--sw-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .sw-mgr-body { flex: 1; overflow-y: auto; padding: 14px 14px 96px; direction: ltr; background: var(--sw-bg); }
+    .sw-mgr-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; min-height: 54vh; color: var(--sw-muted); padding: 24px; gap: 6px; }
+    .sw-mgr-empty strong { font-size: 1.2rem; color: var(--sw-text); font-weight: 500; }
+    .sw-mgr-pill-fab { position: fixed; left: 50%; transform: translateX(-50%); bottom: 24px; background: var(--sw-accent); color: var(--sw-accent-text); border: none; border-radius: 16px; padding: 14px 22px; font-size: 0.92rem; font-weight: 700; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 6px 20px rgba(0,0,0,0.45); cursor: pointer; z-index: 60; white-space: nowrap; }
+    .sw-mgr-pill-fab:active { transform: translateX(-50%) scale(0.96); }
+    .sw-mgr-card { background: var(--sw-surface); border: 1px solid var(--sw-border); border-radius: 16px; padding: 14px; margin-bottom: 10px; display: flex; align-items: center; gap: 12px; cursor: pointer; }
+    .sw-mgr-card:active { background: var(--sw-surface-2); }
+    .sw-mgr-card-ico { width: 42px; height: 42px; border-radius: 12px; background: var(--sw-surface-2); color: var(--sw-accent); display: flex; align-items: center; justify-content: center; font-size: 1.25rem; flex-shrink: 0; }
+    .sw-mgr-card-info { flex: 1; min-width: 0; }
+    .sw-mgr-card-info strong { display: block; font-size: 0.96rem; color: var(--sw-text); font-weight: 600; }
+    .sw-mgr-card-info span { display: block; font-size: 0.78rem; color: var(--sw-muted); margin-top: 2px; line-height: 1.35; }
+    .sw-mgr-sec-lbl { font-size: 0.84rem; color: var(--sw-accent); font-weight: 700; margin: 14px 4px 8px; }
+    .sw-mgr-seg { display: flex; border: 1px solid var(--sw-border); border-radius: 999px; overflow: hidden; margin-top: 6px; }
+    .sw-mgr-seg button { flex: 1; border: none; border-right: 1px solid var(--sw-border); background: transparent; color: var(--sw-text); padding: 10px 8px; font-size: 0.84rem; font-weight: 600; cursor: pointer; }
+    .sw-mgr-seg button:last-child { border-right: none; }
+    .sw-mgr-seg button.active { background: var(--sw-accent); color: var(--sw-accent-text); }
+    .sw-preset-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+    .sw-preset-tile { background: var(--sw-surface); border: 1.5px solid var(--sw-border); border-radius: 14px; padding: 10px 8px; display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; }
+    .sw-preset-tile.active { border-color: var(--sw-accent); background: var(--sw-surface-2); }
+    .sw-preset-dots { display: flex; gap: 4px; }
+    .sw-preset-dots span { width: 16px; height: 16px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.2); }
+    .sw-preset-name { font-size: 0.72rem; color: var(--sw-text); font-weight: 600; text-align: center; }
+

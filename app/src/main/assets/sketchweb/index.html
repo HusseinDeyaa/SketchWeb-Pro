@@ -143,12 +143,23 @@
 
     <div class="sw-tab-panel active" id="panelView">
       <aside class="sw-left-drawer" id="leftDrawer">
+        <div class="sw-palette-tabs" id="paletteTabBar">
+          <button type="button" class="sw-palette-tab active" data-paltab="all" title="Widgets" onclick="switchPaletteTab('all')">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M5 4h14v3H5V4zm2 5h10v3H7V9zm-2 5h14v3H5v-3zm4 5h6v2H9v-2z" fill="currentColor"/></svg>
+          </button>
+          <button type="button" class="sw-palette-tab" data-paltab="saved" title="Saved widgets" onclick="switchPaletteTab('saved')">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M6 4a2 2 0 012-2h8a2 2 0 012 2v17l-6-3.8L6 21V4z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+        <div id="paletteSavedPane" style="display:none;flex-direction:column;gap:4px;">
+          <div id="customWidgetsPaletteWrap"></div>
+        </div>
+        <div id="paletteStdPane">
         <button type="button" class="sw-create-widget-btn" onclick="openCreateCustomWidgetModal()">
           <span style="font-size:1.15rem;line-height:1;">＋</span>
           <span>Create a widget</span>
         </button>
-        <div id="customWidgetsPaletteWrap"></div>
-        <div class="sw-cat-title">التخطيطات (Layouts)</div>
+        <div class="sw-cat-title">Layouts</div>
         <div class="sw-widget-pill" data-type="linear_h"><span class="w-ico">▥</span>Linear(H)</div>
         <div class="sw-widget-pill" data-type="linear_v"><span class="w-ico">▤</span>Linear(V)</div>
         <div class="sw-widget-pill" data-type="scroll_h"><span class="w-ico">⇆</span>Scroll(H)</div>
@@ -186,7 +197,7 @@
         <div class="sw-widget-pill" data-type="badge"><span class="w-ico">🏷️</span>Badge</div>
         <div class="sw-widget-pill" data-type="socialicons"><span class="w-ico">🌐</span>SocialIcons</div>
         <div class="sw-widget-pill" data-type="divider"><span class="w-ico">➖</span>Divider</div>
-        <div class="sw-cat-title">Widgets (العناصر)</div>
+        <div class="sw-cat-title">Widgets</div>
         <div class="sw-widget-pill" data-type="textview"><span class="w-ico">TT</span>TextView</div>
         <div class="sw-widget-pill" data-type="heading"><span class="w-ico">H1</span>Heading</div>
         <div class="sw-widget-pill" data-type="button"><span class="w-ico">🔘</span>Button</div>
@@ -232,6 +243,7 @@
         <div class="sw-widget-pill" data-type="timepicker"><span class="w-ico">⏰</span>TimePicker</div>
         <div class="sw-widget-pill" data-type="datepicker"><span class="w-ico">📅</span>DatePicker</div>
         <div class="sw-widget-pill" data-type="calendar"><span class="w-ico">🗓️</span>CalendarView</div>
+        </div>
       </aside>
 
       <div class="sw-canvas-wrap">
@@ -241,9 +253,12 @@
         </div>
       </div>
 
+      <div class="sw-node-popover-backdrop" id="nodePickerBackdrop" onclick="closeNodePickerPopover()"></div>
+      <div class="sw-node-popover" id="nodePickerPopover"></div>
+
       <div class="sw-prop-bar" id="propBar">
         <div class="sw-prop-bar-head">
-          <span id="propBarTitle" onclick="openNodePicker()" style="color:var(--sw-accent); font-weight:bold; cursor:pointer;"></span>
+          <span id="propBarTitle" onclick="openNodePicker()" style="color:var(--sw-accent); font-weight:bold; cursor:pointer; display:flex; align-items:center; gap:5px;"></span>
           <div style="display:flex; gap:4px; align-items:center;">
             <button type="button" class="sw-btn" style="padding:3px 8px; font-size:0.78rem;" title="اختيار عنصر" onclick="openNodePicker()">▾</button>
             <button type="button" class="sw-btn" style="padding:3px 7px; font-size:0.78rem;" title="حفظ كمكوّن مخصص" onclick="saveSelectedAsCustomWidget()">💾</button>
@@ -395,6 +410,22 @@
       <div id="imgMgrGrid" class="sw-im-grid"></div>
     </div>
     <button type="button" class="sw-im-fab" title="إضافة صور" onclick="window.SketchWebBridge.pickFile('image')">＋</button>
+  </section>
+
+  <section class="screen sw-mgr-screen" id="swManagerScreen">
+    <header class="sw-mgr-header">
+      <button type="button" class="sw-icon-btn" title="رجوع" onclick="closeSwManager()">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M19 12H5M12 19l-7-7 7-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="sw-mgr-title" id="swMgrTitle">Manager</div>
+      <div class="sw-mgr-actions" id="swMgrHeaderActions"></div>
+    </header>
+    <div class="sw-mgr-tabs" id="swMgrTabs" style="display:none;"></div>
+    <div class="sw-mgr-body" id="swMgrBody"></div>
+    <button type="button" class="sw-mgr-fab-square" id="swMgrFab" style="display:none;" onclick="onSwManagerFabClick()">＋</button>
+    <input type="file" id="swFontFileInput" accept=".ttf,.otf,.woff,.woff2,font/ttf,font/otf" multiple style="display:none" onchange="handleDirectFontInput(this)">
+    <input type="file" id="swSoundFileInput" accept="audio/*" multiple style="display:none" onchange="handleDirectSoundInput(this)">
+    <input type="file" id="swAssetAnyFileInput" multiple style="display:none" onchange="handleDirectAnyAssetInput(this)">
   </section>
 
   <div class="drawer-backdrop" id="drawerBackdrop" onclick="closeAllDrawers()"></div>
