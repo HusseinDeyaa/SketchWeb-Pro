@@ -37,6 +37,7 @@ interface SketchWebBridgeCallbacks {
     fun onFetchGoogleFirebaseProjects()
     fun onFetchGoogleFirebaseProjectConfig(projectId: String)
     fun onFetchGoogleAdsenseUnits()
+    fun onLaunchCodeOnTheGo(folderName: String)
 }
 
 class SketchWebJsBridge(
@@ -158,6 +159,13 @@ class SketchWebJsBridge(
     fun fetchGoogleAdsenseUnits() {
         scope.launch(Dispatchers.Main) {
             callbacks.onFetchGoogleAdsenseUnits()
+        }
+    }
+
+    @JavascriptInterface
+    fun launchCodeOnTheGo(folderName: String?) {
+        scope.launch(Dispatchers.Main) {
+            callbacks.onLaunchCodeOnTheGo(folderName.orEmpty().trim())
         }
     }
 

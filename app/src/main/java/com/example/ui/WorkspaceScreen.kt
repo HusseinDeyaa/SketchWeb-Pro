@@ -383,6 +383,23 @@ fun WorkspaceWebViewHost(
                         action = "adsense_units"
                     )
                 }
+
+                override fun onLaunchCodeOnTheGo(folderName: String) {
+                    val pm = context.packageManager
+                    val launchIntent = pm.getLaunchIntentForPackage("org.appdevforall.codeonthego")
+                        ?: pm.getLaunchIntentForPackage("com.itsaky.androidide")
+                    if (launchIntent != null) {
+                        launchIntent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                        runCatching { context.startActivity(launchIntent) }
+                    } else {
+                        val pathHint = if (folderName.isNotBlank()) "Download/SW/$folderName" else "Download/SW"
+                        android.widget.Toast.makeText(
+                            context,
+                            "ثبّت تطبيق Code on the Go ثم افتح المجلد: $pathHint",
+                            android.widget.Toast.LENGTH_LONG
+                        ).show()
+                    }
+                }
             }
         )
     }

@@ -1640,6 +1640,11 @@
             <div style="flex:1;"><div style="font-weight:700;font-size:0.95rem;">Export AAB</div><div style="font-size:0.75rem;color:var(--sw-muted);">بناء حزمة Android App Bundle لنشرها على Google Play</div></div>
             <span>›</span>
           </div>
+          <div class="sw-mgr-card" style="cursor:pointer;display:flex;align-items:center;gap:12px;" onclick="closeSwManager(); openBuildAndroidModal('CODEONTHEGO', currentProject.id);">
+            <div style="font-size:1.7rem;">🚀</div>
+            <div style="flex:1;"><div style="font-weight:700;font-size:0.95rem;">Build &amp; Install with Code on the Go</div><div style="font-size:0.75rem;color:var(--sw-muted);">تجهيز مجلد Gradle مفكوك وجاهز للفتح والبناء مباشرة في Code on the Go</div></div>
+            <span>›</span>
+          </div>
           <div class="sw-mgr-card" style="cursor:pointer;display:flex;align-items:center;gap:12px;" onclick="closeSwManager(); exportAndroidStudioProject(currentProject.id);">
             <div style="font-size:1.7rem;">💻</div>
             <div style="flex:1;"><div style="font-weight:700;font-size:0.95rem;">Source Code for Android Studio</div><div style="font-size:0.75rem;color:var(--sw-muted);">تصدير مشروع Gradle / Kotlin كامل قابل للفتح في Android Studio</div></div>

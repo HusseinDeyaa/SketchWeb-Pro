@@ -144,6 +144,46 @@ class SwStorageManager(private val context: Context) {
         }
     }
 
+    suspend fun saveExportFolderFiles(
+        rawFolderName: String,
+        files: List<Pair<String, ByteArray>>
+    ): Result<File> = withContext(Dispatchers.IO) {
+        runCatching {
+            val safeFolder = sanitizeSegment(rawFolderName).ifEmpty { "CodeOnTheGoProject" }
+            val baseDir = getSwBaseDir()
+            val targetDir = resolveContainedFile(baseDir, safeFolder)
+            if (targetDir.exists()) targetDir.deleteRecursively()
+            targetDir.mkdirs()
+
+            for ((relPath, bytes) in files) {
+                val cleanRel = relPath.replace('\\', '/').trim().trimStart('/')
+                if (cleanRel.isEmpty()) continue
+                val targetFile = resolveContainedFile(targetDir, cleanRel)
+                targetFile.parentFile?.mkdirs()
+                targetFile.writeBytes(bytes)
+
+                val lastSlash = cleanRel.lastIndexOf('/')
+                val subDir = if (lastSlash > 0) "SW/$safeFolder/${cleanRel.substring(0, lastSlash)}" else "SW/$safeFolder"
+                val fileName = if (lastSlash >= 0) cleanRel.substring(lastSlash + 1) else cleanRel
+                val mime = when {
+                    fileName.endsWith(".kt", true) || fileName.endsWith(".kts", true) || fileName.endsWith(".xml", true) ||
+                        fileName.endsWith(".properties", true) || fileName.endsWith(".html", true) ||
+                        fileName.endsWith(".css", true) || fileName.endsWith(".js", true) || fileName.endsWith(".txt", true) -> "text/plain"
+                    fileName.endsWith(".png", true) -> "image/png"
+                    fileName.endsWith(".jpg", true) || fileName.endsWith(".jpeg", true) -> "image/jpeg"
+                    else -> "application/octet-stream"
+                }
+                mirrorBytesToPublicDownloads(
+                    relativeSubDir = subDir,
+                    fileName = fileName,
+                    mimeType = mime,
+                    bytes = bytes
+                )
+            }
+            targetDir
+        }
+    }
+
     suspend fun deleteProjectFolder(rawProjectName: String): Result<Boolean> =
         withContext(Dispatchers.IO) {
             runCatching {

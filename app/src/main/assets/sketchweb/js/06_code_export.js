@@ -1135,6 +1135,13 @@
               <small style="opacity:0.85;font-weight:normal;">حزمة .aab موقّعة بصيغة Android App Bundle لمتجر Google Play</small>
             </span>
           </button>
+          <button type="button" class="sw-btn primary" style="padding:13px 12px;justify-content:flex-start;text-align:right;gap:10px;background:linear-gradient(135deg,#10b981,#059669);" onclick="openBuildAndroidModal('CODEONTHEGO', _buildTargetProjectId)">
+            <span style="font-size:1.35rem;">🚀</span>
+            <span style="display:flex;flex-direction:column;align-items:flex-start;">
+              <strong>تثبيت وبناء عبر Code on the Go</strong>
+              <small style="opacity:0.9;font-weight:normal;">تجهيز مجلد Gradle مفتوح جاهز للفتح والبناء والتثبيت مباشرة في Code on the Go</small>
+            </span>
+          </button>
           <button type="button" class="sw-btn" style="padding:13px 12px;justify-content:flex-start;text-align:right;gap:10px;border-color:var(--sw-accent);" onclick="openBuildAndroidModal('STUDIO', _buildTargetProjectId)">
             <span style="font-size:1.35rem;">💻</span>
             <span style="display:flex;flex-direction:column;align-items:flex-start;">
@@ -1162,13 +1169,17 @@
       const hasLogo = Boolean(target.logo);
       const modalTitle = defaultFmt === 'AAB'
         ? '📦 استخراج وبناء ملف AAB'
-        : defaultFmt === 'STUDIO'
-          ? '💻 استخراج كمشروع Android Studio'
-          : '📱 استخراج وبناء ملف APK';
+        : defaultFmt === 'CODEONTHEGO'
+          ? '🚀 تجهيز المشروع لتطبيق Code on the Go'
+          : defaultFmt === 'STUDIO'
+            ? '💻 استخراج كمشروع Android Studio'
+            : '📱 استخراج وبناء ملف APK';
 
       openModal(modalTitle, `
         <div style="background:rgba(96,165,250,0.1);border:1px solid rgba(96,165,250,0.3);border-radius:10px;padding:10px;margin-bottom:12px;font-size:0.78rem;line-height:1.6;">
-          يتم تجميع مشروعك بالكامل (التصميم، الأكواد، البلوكات، الوسائط، وإعدادات Firebase و AdSense) وتوقيعه رقمياً لإخراج ملف <b>.apk</b> أو <b>.aab</b> حقيقي مباشرة في مجلد <b>Download/SW</b> أو مشروع Android Studio كامل.
+          ${defaultFmt === 'CODEONTHEGO'
+            ? 'يتم إنشاء مجلد مشروع Gradle كامل ومفكوك الضغط مع <b>gradle-wrapper</b> وإعدادات الذاكرة المناسبة للهاتف داخل <b>Download/SW</b>، مع زر لفتح <b>Code on the Go</b> مباشرة لبناء وتثبيت التطبيق.'
+            : 'يتم تجميع مشروعك بالكامل (التصميم، الأكواد، البلوكات، الوسائط، وإعدادات Firebase و AdSense) وتوقيعه رقمياً لإخراج ملف <b>.apk</b> أو <b>.aab</b> حقيقي مباشرة في مجلد <b>Download/SW</b> أو مشروع <b>Code on the Go</b> / <b>Android Studio</b> كامل.'}
         </div>
         <label style="font-size:0.78rem;color:var(--sw-muted);">اسم التطبيق على الأندرويد:</label>
         <input id="abAppName" class="sw-input" value="${escapeAttr(target.name || 'تطبيقي')}">
@@ -1188,6 +1199,7 @@
         <select id="abFormat" class="sw-select">
           <option value="APK" ${defaultFmt==='APK'?'selected':''}>📱 ملف APK حقيقي (.apk) — موقّع وجاهز للتثبيت</option>
           <option value="AAB" ${defaultFmt==='AAB'?'selected':''}>📦 ملف AAB حقيقي (.aab) — موقّع لمتجر Google Play</option>
+          <option value="CODEONTHEGO" ${defaultFmt==='CODEONTHEGO'?'selected':''}>🚀 مشروع Code on the Go — مجلد جاهز للفتح والبناء مباشرة</option>
           <option value="STUDIO" ${defaultFmt==='STUDIO'?'selected':''}>💻 مشروع Android Studio (.zip) — Gradle + Kotlin</option>
         </select>
         <div style="display:flex;gap:8px;margin-top:8px;">
@@ -1290,7 +1302,13 @@
 
       const btn = document.getElementById('btnStartAndroidBuild');
       const status = document.getElementById('abStatusArea');
-      const fmtDesc = buildFormat === 'APK' ? 'ملف APK الموقّع' : buildFormat === 'AAB' ? 'حزمة AAB الموقّعة' : 'مشروع Android Studio';
+      const fmtDesc = buildFormat === 'APK'
+        ? 'ملف APK الموقّع'
+        : buildFormat === 'AAB'
+          ? 'حزمة AAB الموقّعة'
+          : buildFormat === 'CODEONTHEGO'
+            ? 'مشروع Code on the Go الجاهز للفتح'
+            : 'مشروع Android Studio';
       if (btn) { btn.disabled = true; btn.textContent = '⏳ جارٍ البناء والتوقيع...'; }
       if (status) status.innerHTML = `<div style="padding:10px;border-radius:8px;background:var(--sw-surface-2);font-size:0.78rem;color:var(--sw-accent);">⏳ جارٍ إنشاء ${fmtDesc} وتضمين ملفات المشروع...</div>`;
       startLiveBuildStrip(buildFormat);
@@ -1340,18 +1358,29 @@
       if (btn) { btn.disabled = false; btn.textContent = '🔨 إعادة البناء'; }
       if (success) {
         const lower = String(fileName || '').toLowerCase();
+        const isCodeOnTheGo = lower.includes('codeonthego');
         const heading = lower.endsWith('.apk')
           ? '✅ تم بناء وتوقيع ملف APK بنجاح!'
           : lower.endsWith('.aab')
             ? '✅ تم بناء وتوقيع حزمة AAB بنجاح!'
-            : '✅ تم استخراج مشروع Android Studio بنجاح!';
+            : isCodeOnTheGo
+              ? '✅ تم تجهيز المشروع لتطبيق Code on the Go!'
+              : '✅ تم استخراج مشروع Android Studio بنجاح!';
+        const launchCogoBtn = isCodeOnTheGo
+          ? `<button type="button" class="sw-btn primary" style="width:100%;margin-top:10px;background:linear-gradient(135deg,#10b981,#059669);" onclick="window.SketchWebBridge && window.SketchWebBridge.launchCodeOnTheGo && window.SketchWebBridge.launchCodeOnTheGo('${escapeJs(fileName || '')}');">🚀 فتح تطبيق Code on the Go الآن</button>`
+          : '';
+        const cogoSteps = isCodeOnTheGo
+          ? `<div style="font-size:0.73rem;color:var(--sw-muted);margin-top:6px;">افتح <b>Code on the Go</b> ← اختر <b>Open Existing Project</b> ← انتقل إلى <b>Download/SW/${escapeHtml(fileName || '')}</b> ثم اضغط زر التشغيل (▶) لتثبيت التطبيق.</div>`
+          : '';
         if (status) {
           status.innerHTML = `
             <div style="padding:12px;border-radius:10px;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.35);font-size:0.8rem;line-height:1.6;">
               <div style="color:#34d399;font-weight:bold;margin-bottom:4px;">${heading}</div>
               <div style="font-size:0.75rem;">${escapeHtml(message || '')}</div>
-              <div style="font-size:0.74rem;direction:ltr;color:var(--sw-accent);margin-top:4px;">Download/SW/${escapeHtml(fileName || '')}</div>
-              <button type="button" class="sw-btn primary" style="width:100%;margin-top:10px;" onclick="closeModal(); window.SketchWebBridge && window.SketchWebBridge.openExportsTab && window.SketchWebBridge.openExportsTab();">📁 فتح مجلد SW ومشاركة الملف</button>
+              <div style="font-size:0.74rem;direction:ltr;color:var(--sw-accent);margin-top:4px;">Download/SW/${escapeHtml(fileName || '')}${isCodeOnTheGo ? '/' : ''}</div>
+              ${cogoSteps}
+              ${launchCogoBtn}
+              <button type="button" class="sw-btn ${isCodeOnTheGo ? '' : 'primary'}" style="width:100%;margin-top:8px;" onclick="closeModal(); window.SketchWebBridge && window.SketchWebBridge.openExportsTab && window.SketchWebBridge.openExportsTab();">📁 فتح مجلد SW ومشاركة الملف</button>
             </div>
           `;
         }

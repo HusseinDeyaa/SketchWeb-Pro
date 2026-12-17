@@ -60,6 +60,7 @@ class AndroidProjectBuilder(
                     .lowercase()
                 val format = when (rawFormat) {
                     "aab" -> "aab"
+                    "codeonthego", "cogo", "androidide" -> "codeonthego"
                     "studio", "android_studio", "project", "zip" -> "studio"
                     else -> "apk"
                 }
@@ -131,42 +132,43 @@ class AndroidProjectBuilder(
                         AndroidBuildResult(saved, "aab", packageName, count)
                     }
 
-                    else -> buildAndroidStudioZip(safeFolder, spec)
+                    "codeonthego" -> buildGradleProjectExport(safeFolder, spec, forCodeOnTheGo = true)
+                    else -> buildGradleProjectExport(safeFolder, spec, forCodeOnTheGo = false)
                 }
             }
         }
 
-    private suspend fun buildAndroidStudioZip(
+    private suspend fun buildGradleProjectExport(
         safeFolder: String,
-        spec: BinaryPackageSpec
+        spec: BinaryPackageSpec,
+        forCodeOnTheGo: Boolean
     ): AndroidBuildResult {
         val packagePath = spec.packageName.replace('.', '/')
-        val rootPrefix = "${safeFolder}_AndroidStudio"
+        val suffix = if (forCodeOnTheGo) "CodeOnTheGo" else "AndroidStudio"
+        val rootPrefix = "${safeFolder}_${suffix}"
         val addedPaths = LinkedHashSet<String>()
+        val rawFiles = mutableListOf<Pair<String, ByteArray>>()
         val baos = ByteArrayOutputStream()
 
         ZipOutputStream(baos).use { zos ->
-            fun putText(relPath: String, content: String) {
-                val full = "$rootPrefix/$relPath"
-                if (addedPaths.add(full)) {
-                    zos.putNextEntry(ZipEntry(full))
-                    zos.write(content.toByteArray(Charsets.UTF_8))
-                    zos.closeEntry()
-                }
-            }
-
             fun putBytes(relPath: String, data: ByteArray) {
                 val full = "$rootPrefix/$relPath"
                 if (addedPaths.add(full)) {
+                    rawFiles.add(relPath to data)
                     zos.putNextEntry(ZipEntry(full))
                     zos.write(data)
                     zos.closeEntry()
                 }
             }
 
+            fun putText(relPath: String, content: String) {
+                putBytes(relPath, content.toByteArray(Charsets.UTF_8))
+            }
+
             putText("settings.gradle.kts", generateSettingsGradle(safeFolder))
             putText("build.gradle.kts", generateRootBuildGradle())
             putText("gradle.properties", generateGradleProperties())
+            putText("gradle/wrapper/gradle-wrapper.properties", generateGradleWrapperProperties())
             putText("app/proguard-rules.pro", "# Keep WebView JS bridge classes\n-keepattributes *Annotation*\n")
             putText(
                 "app/build.gradle.kts",
@@ -202,18 +204,28 @@ class AndroidProjectBuilder(
             }
 
             putText(".github/workflows/build_android.yml", generateGithubWorkflow())
-            putText("README_ANDROID_STUDIO.txt", generateBuildGuide(spec.appName, spec.packageName))
+            putText("README_CODE_ON_THE_GO.txt", generateBuildGuide(spec.appName, spec.packageName))
         }
 
-        val zipName = "${safeFolder}_AndroidStudio.zip"
-        val saved = storageManager.saveBinaryFile(
+        val zipName = "${rootPrefix}.zip"
+        val savedZip = storageManager.saveBinaryFile(
             bytes = baos.toByteArray(),
             rawFileName = zipName,
             mimeType = "application/zip"
         ).getOrThrow()
 
+        if (forCodeOnTheGo) {
+            val savedDir = storageManager.saveExportFolderFiles(rootPrefix, rawFiles).getOrThrow()
+            return AndroidBuildResult(
+                outputFile = savedDir,
+                format = "codeonthego",
+                packageName = spec.packageName,
+                fileCount = addedPaths.size
+            )
+        }
+
         return AndroidBuildResult(
-            outputFile = saved,
+            outputFile = savedZip,
             format = "studio",
             packageName = spec.packageName,
             fileCount = addedPaths.size
@@ -283,10 +295,20 @@ class AndroidProjectBuilder(
     """.trimIndent()
 
     private fun generateGradleProperties(): String = """
-        org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+        org.gradle.jvmargs=-Xmx1536m -Dfile.encoding=UTF-8
         android.useAndroidX=true
         kotlin.code.style=official
         android.nonTransitiveRClass=true
+    """.trimIndent()
+
+    private fun generateGradleWrapperProperties(): String = """
+        distributionBase=GRADLE_USER_HOME
+        distributionPath=wrapper/dists
+        distributionUrl=https\://services.gradle.org/distributions/gradle-8.9-bin.zip
+        networkTimeout=10000
+        validateDistributionUrl=true
+        zipStoreBase=GRADLE_USER_HOME
+        zipStorePath=wrapper/dists
     """.trimIndent()
 
     private fun generateAppBuildGradle(

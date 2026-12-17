@@ -246,6 +246,7 @@ class SketchWebViewModel(
                     val formatLabel = when (res.format) {
                         "apk" -> "APK"
                         "aab" -> "AAB"
+                        "codeonthego" -> "Code on the Go"
                         else -> "Android Studio"
                     }
                     val msg = appContext.getString(
