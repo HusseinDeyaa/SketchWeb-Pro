@@ -51,9 +51,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.credentials.CredentialManager
 import com.example.R
 import com.example.auth.attemptAutoSignIn
+import com.example.auth.buildLegacyGoogleSignInIntent
+import com.example.auth.handleLegacyGoogleSignInResult
 import com.example.auth.onGoogleSignInClicked
 import com.google.firebase.auth.FirebaseUser
 
@@ -71,6 +75,26 @@ fun AuthScreen(
     var isSigningIn by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var showPrivacyDialog by remember { mutableStateOf(false) }
+
+    val legacySignInLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        handleLegacyGoogleSignInResult(
+            data = result.data,
+            scope = scope,
+            onAuthSuccess = { user ->
+                isSigningIn = false
+                onAuthSuccess(user)
+            },
+            onAuthError = { msg ->
+                isSigningIn = false
+                errorMessage = msg
+            },
+            onAuthCancelled = {
+                isSigningIn = false
+            }
+        )
+    }
 
     LaunchedEffect(Unit) {
         attemptAutoSignIn(
@@ -197,6 +221,15 @@ fun AuthScreen(
                                 scope = scope,
                                 onAuthCancelled = {
                                     isSigningIn = false
+                                },
+                                onFallbackLegacySignIn = {
+                                    val intent = buildLegacyGoogleSignInIntent(context)
+                                    if (intent != null) {
+                                        legacySignInLauncher.launch(intent)
+                                    } else {
+                                        isSigningIn = false
+                                        errorMessage = "إعدادات Google Sign-In غير مكتملة"
+                                    }
                                 }
                             )
                         },
