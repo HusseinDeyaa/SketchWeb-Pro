@@ -55,9 +55,14 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.credentials.CredentialManager
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.auth.buildLegacyGoogleSignInIntent
+import com.example.auth.handleLegacyGoogleSignInResult
 import com.example.auth.onGoogleSignInClicked
 import com.example.auth.signOutGoogle
 import com.example.bridge.SketchWebJsBridge
@@ -186,6 +191,53 @@ private fun SketchWebMainApp(
     var webViewInstance by remember { mutableStateOf<WebView?>(null) }
     val fileErrorText = stringResource(R.string.bridge_file_error)
 
+    val legacySignInLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        handleLegacyGoogleSignInResult(
+            data = result.data,
+            scope = scope,
+            onAuthSuccess = { authedUser ->
+                val email = authedUser.email.orEmpty()
+                if (email.isNotBlank()) {
+                    SketchWebJsBridge.dispatchGoogleAccountToWebView(webViewInstance, email)
+                }
+            },
+            onAuthError = { err ->
+                Toast.makeText(context, err, Toast.LENGTH_LONG).show()
+                viewModel.postMessage(err)
+            }
+        )
+    }
+
+    val launchGoogleSignIn: () -> Unit = {
+        onGoogleSignInClicked(
+            context = context,
+            credentialManager = credentialManager,
+            onAuthSuccess = { authedUser ->
+                val email = authedUser.email.orEmpty()
+                if (email.isNotBlank()) {
+                    SketchWebJsBridge.dispatchGoogleAccountToWebView(webViewInstance, email)
+                }
+            },
+            onAuthError = { err ->
+                Toast.makeText(context, err, Toast.LENGTH_LONG).show()
+                viewModel.postMessage(err)
+            },
+            scope = scope,
+            onFallbackLegacySignIn = {
+                val intent = buildLegacyGoogleSignInIntent(context)
+                if (intent != null) {
+                    legacySignInLauncher.launch(intent)
+                } else {
+                    val msg = "إعدادات Google Sign-In غير مكتملة"
+                    Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+                    viewModel.postMessage(msg)
+                }
+            }
+        )
+    }
+
     var isWebViewLoaded by remember { mutableStateOf(false) }
 
     LaunchedEffect(user?.uid, user?.email, user?.displayName, webViewInstance, isWebViewLoaded) {
@@ -295,20 +347,7 @@ private fun SketchWebMainApp(
                         signedInName = user?.displayName.orEmpty(),
                         onProgressChanged = viewModel::updateWebViewProgress,
                         onRequestExitFullscreen = { viewModel.setFullscreenWorkspace(false) },
-                        onRequestGoogleAccount = {
-                            onGoogleSignInClicked(
-                                context = context,
-                                credentialManager = credentialManager,
-                                onAuthSuccess = { authedUser ->
-                                    val email = authedUser.email.orEmpty()
-                                    if (email.isNotBlank()) {
-                                        SketchWebJsBridge.dispatchGoogleAccountToWebView(webViewInstance, email)
-                                    }
-                                },
-                                onAuthError = { err -> viewModel.postMessage(err) },
-                                scope = scope
-                            )
-                        },
+                        onRequestGoogleAccount = launchGoogleSignIn,
                         onSaveBackup = viewModel::handleSaveBackup,
                         onSaveProjectFolder = viewModel::handleSaveProjectFolder,
                         onSaveProjectAsset = viewModel::handleSaveProjectAsset,
@@ -367,22 +406,9 @@ private fun SketchWebMainApp(
                             onDeleteItem = viewModel::deleteExportItem,
                             onDeleteCloudProject = viewModel::deleteCloudProject,
                             onGetShareUri = viewModel::getShareUri,
-                            onSignIn = {
-                                onGoogleSignInClicked(
-                                    context = context,
-                                    credentialManager = credentialManager,
-                                    onAuthSuccess = { authedUser ->
-                                        val email = authedUser.email.orEmpty()
-                                        if (email.isNotBlank()) {
-                                            SketchWebJsBridge.dispatchGoogleAccountToWebView(webViewInstance, email)
-                                        }
-                                    },
-                                    onAuthError = { err -> viewModel.postMessage(err) },
-                                    scope = scope
-                                )
-                            },
+                            onSignIn = launchGoogleSignIn,
                             onSignOut = {
-                                signOutGoogle(credentialManager, scope)
+                                signOutGoogle(context, credentialManager, scope)
                             },
                             onBackToWorkspace = { viewModel.selectDestination(AppDestination.WORKSPACE) },
                             modifier = Modifier

@@ -1,0 +1,1558 @@
+Starting build...
+Warning: Unable to set daemon's environment variables to match the client because: 
+There is no native integration with this operating environment.
+If the daemon was started with a significantly different environment from the client, and your build 
+relies on environment variables, you may experience unexpected behavior.
+Code On the Go clean logs of gradle (9.6.1) task running....
+deleting log: daemon-5761.out.log
+
+> Configure project :app
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:91:1: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:91:2: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:91:7: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:91:14: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:91:27: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:91:31: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:91:41: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:91:45: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:91:51: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:91:59: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:91:62: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:91:68: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:91:75: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:93:1: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:93:14: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:94:3: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:94:17: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:94:18: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:94:26: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:94:27: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:94:31: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:94:32: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:94:40: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:94:41: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:94:48: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:94:49: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:94:52: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:94:53: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:95:3: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:95:17: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:95:18: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:95:26: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:95:27: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:95:31: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:95:32: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:95:40: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:95:41: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:95:44: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:95:45: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:97:3: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:97:17: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:97:18: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:97:22: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:97:23: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:97:31: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:97:32: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:97:40: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:97:41: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:97:48: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:102:3: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:102:17: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:102:18: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:102:22: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:102:23: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:102:31: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:102:32: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:102:39: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:102:40: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:102:48: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:102:49: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:102:54: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:102:55: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:102:59: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:103:3: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:103:17: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:103:18: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:103:22: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:103:23: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:103:31: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:103:32: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:103:39: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:103:40: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:103:48: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:103:49: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:103:54: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:103:55: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:103:63: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:104:3: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:104:17: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:104:18: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:104:22: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:104:23: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:104:31: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:104:32: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:104:39: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:104:40: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:104:49: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:105:3: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:105:17: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:105:18: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:105:22: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:105:23: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:105:31: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:105:32: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:105:39: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:105:40: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:105:42: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:106:3: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:106:17: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:106:18: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:106:22: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:106:23: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:106:31: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:106:32: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:106:39: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:106:40: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:106:42: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:106:43: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:106:51: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:107:3: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:107:17: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:107:18: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:107:22: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:107:23: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:107:31: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:107:32: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:107:39: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:107:40: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:107:42: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:107:43: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:107:50: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:107:51: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:107:58: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:108:3: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:108:17: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:108:18: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:108:22: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:108:23: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:108:31: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:108:32: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:108:36: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:108:37: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:108:40: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:110:3: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:110:17: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:110:18: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:110:22: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:110:23: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:110:31: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:110:32: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:110:41: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:110:42: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:110:49: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:110:50: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:110:57: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:111:3: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:111:17: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:111:18: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:111:22: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:111:23: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:111:31: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:111:32: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:111:41: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:111:42: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:111:49: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:111:50: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:111:53: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:112:3: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:112:17: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:112:18: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:112:22: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:112:23: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:112:31: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:112:32: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:112:41: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:112:42: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:112:51: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:112:52: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:112:59: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:119:3: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:119:17: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:119:18: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:119:22: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:119:23: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:119:31: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:119:32: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:119:41: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:122:3: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:122:17: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:122:18: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:122:22: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:122:23: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:122:31: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:122:32: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:122:36: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:123:3: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:123:17: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:123:18: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:123:22: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:123:23: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:123:31: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:123:32: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:123:43: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:124:3: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:124:17: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:124:18: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:124:22: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:124:23: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:124:31: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:124:32: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:124:43: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:124:44: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:124:48: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:124:49: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:124:57: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:125:3: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:125:17: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:125:18: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:125:22: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:125:23: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:125:31: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:128:3: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:128:17: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:128:18: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:128:22: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:128:23: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:128:30: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:128:31: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:128:41: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:128:42: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:128:49: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:129:3: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:129:17: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:129:18: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:129:22: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:129:23: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:129:30: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:129:31: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:129:41: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:129:42: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:129:46: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:130:3: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:130:17: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:130:18: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:130:22: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:130:23: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:130:30: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:130:31: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:130:37: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:131:3: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:131:17: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:131:18: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:131:22: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:131:23: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:131:27: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:131:28: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:131:36: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:131:37: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:131:41: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:137:3: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:137:21: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:137:22: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:137:26: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:137:27: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:137:35: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:137:36: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:137:43: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:137:44: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:137:46: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:137:47: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:137:51: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:137:52: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:137:58: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:138:3: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:138:21: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:138:22: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:138:26: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:138:27: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:138:35: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:138:36: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:138:40: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:139:3: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:139:21: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:139:22: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:139:26: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:139:27: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:139:35: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:139:36: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:139:41: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:140:3: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:140:21: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:140:22: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:140:26: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:140:27: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:140:32: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:141:3: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:141:21: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:141:22: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:141:26: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:141:27: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:141:34: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:141:35: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:141:45: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:141:46: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:141:50: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:142:3: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:142:21: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:142:22: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:142:26: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:142:27: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:142:38: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:143:3: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:143:28: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:143:29: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:143:37: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:143:38: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:143:42: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:143:43: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:143:51: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:143:52: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:143:59: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:143:60: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:143:63: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:143:64: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:144:3: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:144:28: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:144:29: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:144:33: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:144:34: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:144:42: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:144:43: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:144:50: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:144:51: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:144:53: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:144:54: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:144:58: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:144:59: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:144:65: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:145:3: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:145:28: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:145:29: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:145:33: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:145:34: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:145:42: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:145:43: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:145:51: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:145:52: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:145:56: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:146:3: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:146:28: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:146:29: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:146:33: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:146:34: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:146:42: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:146:43: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:146:48: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:147:3: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:147:28: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:147:29: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:147:33: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:147:34: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:147:42: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:147:43: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:147:49: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:148:3: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:148:22: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:148:23: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:148:27: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:148:28: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:148:36: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:148:37: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:148:44: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:148:45: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:148:47: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:148:48: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:148:52: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:148:53: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:148:61: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:149:3: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:149:22: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:149:23: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:149:27: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:149:28: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:149:36: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:149:37: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:149:44: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:149:45: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:149:47: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:149:48: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:149:55: Unexpected symbol
+e: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts:152:1: Unexpected symbol
+
+[Incubating] Problems report is available at: file:///storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* Where:
+Build file '/storage/emulated/0/CodeOnTheGoProjects/SketchWeb-Pro/app/build.gradle.kts' line: 91
+
+* What went wrong:
+Script compilation errors:
+
+Line 091: }Some unused dependencies are commented out below instead of being removed.
+^ Unexpected symbol
+
+Line 091: }Some unused dependencies are commented out below instead of being removed.
+^ Unexpected symbol
+
+Line 091: }Some unused dependencies are commented out below instead of being removed.
+^ Unexpected symbol
+
+Line 091: }Some unused dependencies are commented out below instead of being removed.
+^ Unexpected symbol
+
+Line 091: }Some unused dependencies are commented out below instead of being removed.
+^ Unexpected symbol
+
+Line 091: }Some unused dependencies are commented out below instead of being removed.
+^ Unexpected symbol
+
+Line 091: }Some unused dependencies are commented out below instead of being removed.
+^ Unexpected symbol
+
+Line 091: }Some unused dependencies are commented out below instead of being removed.
+^ Unexpected symbol
+
+Line 091: }Some unused dependencies are commented out below instead of being removed.
+^ Unexpected symbol
+
+Line 091: }Some unused dependencies are commented out below instead of being removed.
+^ Unexpected symbol
+
+Line 091: }Some unused dependencies are commented out below instead of being removed.
+^ Unexpected symbol
+
+Line 091: }Some unused dependencies are commented out below instead of being removed.
+^ Unexpected symbol
+
+Line 091: }Some unused dependencies are commented out below instead of being removed.
+^ Unexpected symbol
+
+Line 093: dependencies {
+^ Unexpected symbol
+
+Line 093: dependencies {
+^ Unexpected symbol
+
+Line 094:   implementation(platform(libs.androidx.compose.bom))
+^ Unexpected symbol
+
+Line 094:   implementation(platform(libs.androidx.compose.bom))
+^ Unexpected symbol
+
+Line 094:   implementation(platform(libs.androidx.compose.bom))
+^ Unexpected symbol
+
+Line 094:   implementation(platform(libs.androidx.compose.bom))
+^ Unexpected symbol
+
+Line 094:   implementation(platform(libs.androidx.compose.bom))
+^ Unexpected symbol
+
+Line 094:   implementation(platform(libs.androidx.compose.bom))
+^ Unexpected symbol
+
+Line 094:   implementation(platform(libs.androidx.compose.bom))
+^ Unexpected symbol
+
+Line 094:   implementation(platform(libs.androidx.compose.bom))
+^ Unexpected symbol
+
+Line 094:   implementation(platform(libs.androidx.compose.bom))
+^ Unexpected symbol
+
+Line 094:   implementation(platform(libs.androidx.compose.bom))
+^ Unexpected symbol
+
+Line 094:   implementation(platform(libs.androidx.compose.bom))
+^ Unexpected symbol
+
+Line 094:   implementation(platform(libs.androidx.compose.bom))
+^ Unexpected symbol
+
+Line 094:   implementation(platform(libs.androidx.compose.bom))
+^ Unexpected symbol
+
+Line 095:   implementation(platform(libs.firebase.bom))
+^ Unexpected symbol
+
+Line 095:   implementation(platform(libs.firebase.bom))
+^ Unexpected symbol
+
+Line 095:   implementation(platform(libs.firebase.bom))
+^ Unexpected symbol
+
+Line 095:   implementation(platform(libs.firebase.bom))
+^ Unexpected symbol
+
+Line 095:   implementation(platform(libs.firebase.bom))
+^ Unexpected symbol
+
+Line 095:   implementation(platform(libs.firebase.bom))
+^ Unexpected symbol
+
+Line 095:   implementation(platform(libs.firebase.bom))
+^ Unexpected symbol
+
+Line 095:   implementation(platform(libs.firebase.bom))
+^ Unexpected symbol
+
+Line 095:   implementation(platform(libs.firebase.bom))
+^ Unexpected symbol
+
+Line 095:   implementation(platform(libs.firebase.bom))
+^ Unexpected symbol
+
+Line 095:   implementation(platform(libs.firebase.bom))
+^ Unexpected symbol
+
+Line 097:   implementation(libs.androidx.activity.compose)
+^ Unexpected symbol
+
+Line 097:   implementation(libs.androidx.activity.compose)
+^ Unexpected symbol
+
+Line 097:   implementation(libs.androidx.activity.compose)
+^ Unexpected symbol
+
+Line 097:   implementation(libs.androidx.activity.compose)
+^ Unexpected symbol
+
+Line 097:   implementation(libs.androidx.activity.compose)
+^ Unexpected symbol
+
+Line 097:   implementation(libs.androidx.activity.compose)
+^ Unexpected symbol
+
+Line 097:   implementation(libs.androidx.activity.compose)
+^ Unexpected symbol
+
+Line 097:   implementation(libs.androidx.activity.compose)
+^ Unexpected symbol
+
+Line 097:   implementation(libs.androidx.activity.compose)
+^ Unexpected symbol
+
+Line 097:   implementation(libs.androidx.activity.compose)
+^ Unexpected symbol
+
+Line 102:   implementation(libs.androidx.compose.material.icons.core)
+^ Unexpected symbol
+
+Line 102:   implementation(libs.androidx.compose.material.icons.core)
+^ Unexpected symbol
+
+Line 102:   implementation(libs.androidx.compose.material.icons.core)
+^ Unexpected symbol
+
+Line 102:   implementation(libs.androidx.compose.material.icons.core)
+^ Unexpected symbol
+
+Line 102:   implementation(libs.androidx.compose.material.icons.core)
+^ Unexpected symbol
+
+Line 102:   implementation(libs.androidx.compose.material.icons.core)
+^ Unexpected symbol
+
+Line 102:   implementation(libs.androidx.compose.material.icons.core)
+^ Unexpected symbol
+
+Line 102:   implementation(libs.androidx.compose.material.icons.core)
+^ Unexpected symbol
+
+Line 102:   implementation(libs.androidx.compose.material.icons.core)
+^ Unexpected symbol
+
+Line 102:   implementation(libs.androidx.compose.material.icons.core)
+^ Unexpected symbol
+
+Line 102:   implementation(libs.androidx.compose.material.icons.core)
+^ Unexpected symbol
+
+Line 102:   implementation(libs.androidx.compose.material.icons.core)
+^ Unexpected symbol
+
+Line 102:   implementation(libs.androidx.compose.material.icons.core)
+^ Unexpected symbol
+
+Line 102:   implementation(libs.androidx.compose.material.icons.core)
+^ Unexpected symbol
+
+Line 103:   implementation(libs.androidx.compose.material.icons.extended)
+^ Unexpected symbol
+
+Line 103:   implementation(libs.androidx.compose.material.icons.extended)
+^ Unexpected symbol
+
+Line 103:   implementation(libs.androidx.compose.material.icons.extended)
+^ Unexpected symbol
+
+Line 103:   implementation(libs.androidx.compose.material.icons.extended)
+^ Unexpected symbol
+
+Line 103:   implementation(libs.androidx.compose.material.icons.extended)
+^ Unexpected symbol
+
+Line 103:   implementation(libs.androidx.compose.material.icons.extended)
+^ Unexpected symbol
+
+Line 103:   implementation(libs.androidx.compose.material.icons.extended)
+^ Unexpected symbol
+
+Line 103:   implementation(libs.androidx.compose.material.icons.extended)
+^ Unexpected symbol
+
+Line 103:   implementation(libs.androidx.compose.material.icons.extended)
+^ Unexpected symbol
+
+Line 103:   implementation(libs.androidx.compose.material.icons.extended)
+^ Unexpected symbol
+
+Line 103:   implementation(libs.androidx.compose.material.icons.extended)
+^ Unexpected symbol
+
+Line 103:   implementation(libs.androidx.compose.material.icons.extended)
+^ Unexpected symbol
+
+Line 103:   implementation(libs.androidx.compose.material.icons.extended)
+^ Unexpected symbol
+
+Line 103:   implementation(libs.androidx.compose.material.icons.extended)
+^ Unexpected symbol
+
+Line 104:   implementation(libs.androidx.compose.material3)
+^ Unexpected symbol
+
+Line 104:   implementation(libs.androidx.compose.material3)
+^ Unexpected symbol
+
+Line 104:   implementation(libs.androidx.compose.material3)
+^ Unexpected symbol
+
+Line 104:   implementation(libs.androidx.compose.material3)
+^ Unexpected symbol
+
+Line 104:   implementation(libs.androidx.compose.material3)
+^ Unexpected symbol
+
+Line 104:   implementation(libs.androidx.compose.material3)
+^ Unexpected symbol
+
+Line 104:   implementation(libs.androidx.compose.material3)
+^ Unexpected symbol
+
+Line 104:   implementation(libs.androidx.compose.material3)
+^ Unexpected symbol
+
+Line 104:   implementation(libs.androidx.compose.material3)
+^ Unexpected symbol
+
+Line 104:   implementation(libs.androidx.compose.material3)
+^ Unexpected symbol
+
+Line 105:   implementation(libs.androidx.compose.ui)
+^ Unexpected symbol
+
+Line 105:   implementation(libs.androidx.compose.ui)
+^ Unexpected symbol
+
+Line 105:   implementation(libs.androidx.compose.ui)
+^ Unexpected symbol
+
+Line 105:   implementation(libs.androidx.compose.ui)
+^ Unexpected symbol
+
+Line 105:   implementation(libs.androidx.compose.ui)
+^ Unexpected symbol
+
+Line 105:   implementation(libs.androidx.compose.ui)
+^ Unexpected symbol
+
+Line 105:   implementation(libs.androidx.compose.ui)
+^ Unexpected symbol
+
+Line 105:   implementation(libs.androidx.compose.ui)
+^ Unexpected symbol
+
+Line 105:   implementation(libs.androidx.compose.ui)
+^ Unexpected symbol
+
+Line 105:   implementation(libs.androidx.compose.ui)
+^ Unexpected symbol
+
+Line 106:   implementation(libs.androidx.compose.ui.graphics)
+^ Unexpected symbol
+
+Line 106:   implementation(libs.androidx.compose.ui.graphics)
+^ Unexpected symbol
+
+Line 106:   implementation(libs.androidx.compose.ui.graphics)
+^ Unexpected symbol
+
+Line 106:   implementation(libs.androidx.compose.ui.graphics)
+^ Unexpected symbol
+
+Line 106:   implementation(libs.androidx.compose.ui.graphics)
+^ Unexpected symbol
+
+Line 106:   implementation(libs.androidx.compose.ui.graphics)
+^ Unexpected symbol
+
+Line 106:   implementation(libs.androidx.compose.ui.graphics)
+^ Unexpected symbol
+
+Line 106:   implementation(libs.androidx.compose.ui.graphics)
+^ Unexpected symbol
+
+Line 106:   implementation(libs.androidx.compose.ui.graphics)
+^ Unexpected symbol
+
+Line 106:   implementation(libs.androidx.compose.ui.graphics)
+^ Unexpected symbol
+
+Line 106:   implementation(libs.androidx.compose.ui.graphics)
+^ Unexpected symbol
+
+Line 106:   implementation(libs.androidx.compose.ui.graphics)
+^ Unexpected symbol
+
+Line 107:   implementation(libs.androidx.compose.ui.tooling.preview)
+^ Unexpected symbol
+
+Line 107:   implementation(libs.androidx.compose.ui.tooling.preview)
+^ Unexpected symbol
+
+Line 107:   implementation(libs.androidx.compose.ui.tooling.preview)
+^ Unexpected symbol
+
+Line 107:   implementation(libs.androidx.compose.ui.tooling.preview)
+^ Unexpected symbol
+
+Line 107:   implementation(libs.androidx.compose.ui.tooling.preview)
+^ Unexpected symbol
+
+Line 107:   implementation(libs.androidx.compose.ui.tooling.preview)
+^ Unexpected symbol
+
+Line 107:   implementation(libs.androidx.compose.ui.tooling.preview)
+^ Unexpected symbol
+
+Line 107:   implementation(libs.androidx.compose.ui.tooling.preview)
+^ Unexpected symbol
+
+Line 107:   implementation(libs.androidx.compose.ui.tooling.preview)
+^ Unexpected symbol
+
+Line 107:   implementation(libs.androidx.compose.ui.tooling.preview)
+^ Unexpected symbol
+
+Line 107:   implementation(libs.androidx.compose.ui.tooling.preview)
+^ Unexpected symbol
+
+Line 107:   implementation(libs.androidx.compose.ui.tooling.preview)
+^ Unexpected symbol
+
+Line 107:   implementation(libs.androidx.compose.ui.tooling.preview)
+^ Unexpected symbol
+
+Line 107:   implementation(libs.androidx.compose.ui.tooling.preview)
+^ Unexpected symbol
+
+Line 108:   implementation(libs.androidx.core.ktx)
+^ Unexpected symbol
+
+Line 108:   implementation(libs.androidx.core.ktx)
+^ Unexpected symbol
+
+Line 108:   implementation(libs.androidx.core.ktx)
+^ Unexpected symbol
+
+Line 108:   implementation(libs.androidx.core.ktx)
+^ Unexpected symbol
+
+Line 108:   implementation(libs.androidx.core.ktx)
+^ Unexpected symbol
+
+Line 108:   implementation(libs.androidx.core.ktx)
+^ Unexpected symbol
+
+Line 108:   implementation(libs.androidx.core.ktx)
+^ Unexpected symbol
+
+Line 108:   implementation(libs.androidx.core.ktx)
+^ Unexpected symbol
+
+Line 108:   implementation(libs.androidx.core.ktx)
+^ Unexpected symbol
+
+Line 108:   implementation(libs.androidx.core.ktx)
+^ Unexpected symbol
+
+Line 110:   implementation(libs.androidx.lifecycle.runtime.compose)
+^ Unexpected symbol
+
+Line 110:   implementation(libs.androidx.lifecycle.runtime.compose)
+^ Unexpected symbol
+
+Line 110:   implementation(libs.androidx.lifecycle.runtime.compose)
+^ Unexpected symbol
+
+Line 110:   implementation(libs.androidx.lifecycle.runtime.compose)
+^ Unexpected symbol
+
+Line 110:   implementation(libs.androidx.lifecycle.runtime.compose)
+^ Unexpected symbol
+
+Line 110:   implementation(libs.androidx.lifecycle.runtime.compose)
+^ Unexpected symbol
+
+Line 110:   implementation(libs.androidx.lifecycle.runtime.compose)
+^ Unexpected symbol
+
+Line 110:   implementation(libs.androidx.lifecycle.runtime.compose)
+^ Unexpected symbol
+
+Line 110:   implementation(libs.androidx.lifecycle.runtime.compose)
+^ Unexpected symbol
+
+Line 110:   implementation(libs.androidx.lifecycle.runtime.compose)
+^ Unexpected symbol
+
+Line 110:   implementation(libs.androidx.lifecycle.runtime.compose)
+^ Unexpected symbol
+
+Line 110:   implementation(libs.androidx.lifecycle.runtime.compose)
+^ Unexpected symbol
+
+Line 111:   implementation(libs.androidx.lifecycle.runtime.ktx)
+^ Unexpected symbol
+
+Line 111:   implementation(libs.androidx.lifecycle.runtime.ktx)
+^ Unexpected symbol
+
+Line 111:   implementation(libs.androidx.lifecycle.runtime.ktx)
+^ Unexpected symbol
+
+Line 111:   implementation(libs.androidx.lifecycle.runtime.ktx)
+^ Unexpected symbol
+
+Line 111:   implementation(libs.androidx.lifecycle.runtime.ktx)
+^ Unexpected symbol
+
+Line 111:   implementation(libs.androidx.lifecycle.runtime.ktx)
+^ Unexpected symbol
+
+Line 111:   implementation(libs.androidx.lifecycle.runtime.ktx)
+^ Unexpected symbol
+
+Line 111:   implementation(libs.androidx.lifecycle.runtime.ktx)
+^ Unexpected symbol
+
+Line 111:   implementation(libs.androidx.lifecycle.runtime.ktx)
+^ Unexpected symbol
+
+Line 111:   implementation(libs.androidx.lifecycle.runtime.ktx)
+^ Unexpected symbol
+
+Line 111:   implementation(libs.androidx.lifecycle.runtime.ktx)
+^ Unexpected symbol
+
+Line 111:   implementation(libs.androidx.lifecycle.runtime.ktx)
+^ Unexpected symbol
+
+Line 112:   implementation(libs.androidx.lifecycle.viewmodel.compose)
+^ Unexpected symbol
+
+Line 112:   implementation(libs.androidx.lifecycle.viewmodel.compose)
+^ Unexpected symbol
+
+Line 112:   implementation(libs.androidx.lifecycle.viewmodel.compose)
+^ Unexpected symbol
+
+Line 112:   implementation(libs.androidx.lifecycle.viewmodel.compose)
+^ Unexpected symbol
+
+Line 112:   implementation(libs.androidx.lifecycle.viewmodel.compose)
+^ Unexpected symbol
+
+Line 112:   implementation(libs.androidx.lifecycle.viewmodel.compose)
+^ Unexpected symbol
+
+Line 112:   implementation(libs.androidx.lifecycle.viewmodel.compose)
+^ Unexpected symbol
+
+Line 112:   implementation(libs.androidx.lifecycle.viewmodel.compose)
+^ Unexpected symbol
+
+Line 112:   implementation(libs.androidx.lifecycle.viewmodel.compose)
+^ Unexpected symbol
+
+Line 112:   implementation(libs.androidx.lifecycle.viewmodel.compose)
+^ Unexpected symbol
+
+Line 112:   implementation(libs.androidx.lifecycle.viewmodel.compose)
+^ Unexpected symbol
+
+Line 112:   implementation(libs.androidx.lifecycle.viewmodel.compose)
+^ Unexpected symbol
+
+Line 119:   implementation(libs.firebase.firestore)
+^ Unexpected symbol
+
+Line 119:   implementation(libs.firebase.firestore)
+^ Unexpected symbol
+
+Line 119:   implementation(libs.firebase.firestore)
+^ Unexpected symbol
+
+Line 119:   implementation(libs.firebase.firestore)
+^ Unexpected symbol
+
+Line 119:   implementation(libs.firebase.firestore)
+^ Unexpected symbol
+
+Line 119:   implementation(libs.firebase.firestore)
+^ Unexpected symbol
+
+Line 119:   implementation(libs.firebase.firestore)
+^ Unexpected symbol
+
+Line 119:   implementation(libs.firebase.firestore)
+^ Unexpected symbol
+
+Line 122:   implementation(libs.firebase.auth)
+^ Unexpected symbol
+
+Line 122:   implementation(libs.firebase.auth)
+^ Unexpected symbol
+
+Line 122:   implementation(libs.firebase.auth)
+^ Unexpected symbol
+
+Line 122:   implementation(libs.firebase.auth)
+^ Unexpected symbol
+
+Line 122:   implementation(libs.firebase.auth)
+^ Unexpected symbol
+
+Line 122:   implementation(libs.firebase.auth)
+^ Unexpected symbol
+
+Line 122:   implementation(libs.firebase.auth)
+^ Unexpected symbol
+
+Line 122:   implementation(libs.firebase.auth)
+^ Unexpected symbol
+
+Line 123:   implementation(libs.androidx.credentials)
+^ Unexpected symbol
+
+Line 123:   implementation(libs.androidx.credentials)
+^ Unexpected symbol
+
+Line 123:   implementation(libs.androidx.credentials)
+^ Unexpected symbol
+
+Line 123:   implementation(libs.androidx.credentials)
+^ Unexpected symbol
+
+Line 123:   implementation(libs.androidx.credentials)
+^ Unexpected symbol
+
+Line 123:   implementation(libs.androidx.credentials)
+^ Unexpected symbol
+
+Line 123:   implementation(libs.androidx.credentials)
+^ Unexpected symbol
+
+Line 123:   implementation(libs.androidx.credentials)
+^ Unexpected symbol
+
+Line 124:   implementation(libs.androidx.credentials.play.services)
+^ Unexpected symbol
+
+Line 124:   implementation(libs.androidx.credentials.play.services)
+^ Unexpected symbol
+
+Line 124:   implementation(libs.androidx.credentials.play.services)
+^ Unexpected symbol
+
+Line 124:   implementation(libs.androidx.credentials.play.services)
+^ Unexpected symbol
+
+Line 124:   implementation(libs.androidx.credentials.play.services)
+^ Unexpected symbol
+
+Line 124:   implementation(libs.androidx.credentials.play.services)
+^ Unexpected symbol
+
+Line 124:   implementation(libs.androidx.credentials.play.services)
+^ Unexpected symbol
+
+Line 124:   implementation(libs.androidx.credentials.play.services)
+^ Unexpected symbol
+
+Line 124:   implementation(libs.androidx.credentials.play.services)
+^ Unexpected symbol
+
+Line 124:   implementation(libs.androidx.credentials.play.services)
+^ Unexpected symbol
+
+Line 124:   implementation(libs.androidx.credentials.play.services)
+^ Unexpected symbol
+
+Line 124:   implementation(libs.androidx.credentials.play.services)
+^ Unexpected symbol
+
+Line 125:   implementation(libs.googleid)
+^ Unexpected symbol
+
+Line 125:   implementation(libs.googleid)
+^ Unexpected symbol
+
+Line 125:   implementation(libs.googleid)
+^ Unexpected symbol
+
+Line 125:   implementation(libs.googleid)
+^ Unexpected symbol
+
+Line 125:   implementation(libs.googleid)
+^ Unexpected symbol
+
+Line 125:   implementation(libs.googleid)
+^ Unexpected symbol
+
+Line 128:   implementation(libs.kotlinx.coroutines.android)
+^ Unexpected symbol
+
+Line 128:   implementation(libs.kotlinx.coroutines.android)
+^ Unexpected symbol
+
+Line 128:   implementation(libs.kotlinx.coroutines.android)
+^ Unexpected symbol
+
+Line 128:   implementation(libs.kotlinx.coroutines.android)
+^ Unexpected symbol
+
+Line 128:   implementation(libs.kotlinx.coroutines.android)
+^ Unexpected symbol
+
+Line 128:   implementation(libs.kotlinx.coroutines.android)
+^ Unexpected symbol
+
+Line 128:   implementation(libs.kotlinx.coroutines.android)
+^ Unexpected symbol
+
+Line 128:   implementation(libs.kotlinx.coroutines.android)
+^ Unexpected symbol
+
+Line 128:   implementation(libs.kotlinx.coroutines.android)
+^ Unexpected symbol
+
+Line 128:   implementation(libs.kotlinx.coroutines.android)
+^ Unexpected symbol
+
+Line 129:   implementation(libs.kotlinx.coroutines.core)
+^ Unexpected symbol
+
+Line 129:   implementation(libs.kotlinx.coroutines.core)
+^ Unexpected symbol
+
+Line 129:   implementation(libs.kotlinx.coroutines.core)
+^ Unexpected symbol
+
+Line 129:   implementation(libs.kotlinx.coroutines.core)
+^ Unexpected symbol
+
+Line 129:   implementation(libs.kotlinx.coroutines.core)
+^ Unexpected symbol
+
+Line 129:   implementation(libs.kotlinx.coroutines.core)
+^ Unexpected symbol
+
+Line 129:   implementation(libs.kotlinx.coroutines.core)
+^ Unexpected symbol
+
+Line 129:   implementation(libs.kotlinx.coroutines.core)
+^ Unexpected symbol
+
+Line 129:   implementation(libs.kotlinx.coroutines.core)
+^ Unexpected symbol
+
+Line 129:   implementation(libs.kotlinx.coroutines.core)
+^ Unexpected symbol
+
+Line 130:   implementation(libs.android.apksig)
+^ Unexpected symbol
+
+Line 130:   implementation(libs.android.apksig)
+^ Unexpected symbol
+
+Line 130:   implementation(libs.android.apksig)
+^ Unexpected symbol
+
+Line 130:   implementation(libs.android.apksig)
+^ Unexpected symbol
+
+Line 130:   implementation(libs.android.apksig)
+^ Unexpected symbol
+
+Line 130:   implementation(libs.android.apksig)
+^ Unexpected symbol
+
+Line 130:   implementation(libs.android.apksig)
+^ Unexpected symbol
+
+Line 130:   implementation(libs.android.apksig)
+^ Unexpected symbol
+
+Line 131:   implementation(libs.play.services.auth)
+^ Unexpected symbol
+
+Line 131:   implementation(libs.play.services.auth)
+^ Unexpected symbol
+
+Line 131:   implementation(libs.play.services.auth)
+^ Unexpected symbol
+
+Line 131:   implementation(libs.play.services.auth)
+^ Unexpected symbol
+
+Line 131:   implementation(libs.play.services.auth)
+^ Unexpected symbol
+
+Line 131:   implementation(libs.play.services.auth)
+^ Unexpected symbol
+
+Line 131:   implementation(libs.play.services.auth)
+^ Unexpected symbol
+
+Line 131:   implementation(libs.play.services.auth)
+^ Unexpected symbol
+
+Line 131:   implementation(libs.play.services.auth)
+^ Unexpected symbol
+
+Line 131:   implementation(libs.play.services.auth)
+^ Unexpected symbol
+
+Line 137:   testImplementation(libs.androidx.compose.ui.test.junit4)
+^ Unexpected symbol
+
+Line 137:   testImplementation(libs.androidx.compose.ui.test.junit4)
+^ Unexpected symbol
+
+Line 137:   testImplementation(libs.androidx.compose.ui.test.junit4)
+^ Unexpected symbol
+
+Line 137:   testImplementation(libs.androidx.compose.ui.test.junit4)
+^ Unexpected symbol
+
+Line 137:   testImplementation(libs.androidx.compose.ui.test.junit4)
+^ Unexpected symbol
+
+Line 137:   testImplementation(libs.androidx.compose.ui.test.junit4)
+^ Unexpected symbol
+
+Line 137:   testImplementation(libs.androidx.compose.ui.test.junit4)
+^ Unexpected symbol
+
+Line 137:   testImplementation(libs.androidx.compose.ui.test.junit4)
+^ Unexpected symbol
+
+Line 137:   testImplementation(libs.androidx.compose.ui.test.junit4)
+^ Unexpected symbol
+
+Line 137:   testImplementation(libs.androidx.compose.ui.test.junit4)
+^ Unexpected symbol
+
+Line 137:   testImplementation(libs.androidx.compose.ui.test.junit4)
+^ Unexpected symbol
+
+Line 137:   testImplementation(libs.androidx.compose.ui.test.junit4)
+^ Unexpected symbol
+
+Line 137:   testImplementation(libs.androidx.compose.ui.test.junit4)
+^ Unexpected symbol
+
+Line 137:   testImplementation(libs.androidx.compose.ui.test.junit4)
+^ Unexpected symbol
+
+Line 138:   testImplementation(libs.androidx.core)
+^ Unexpected symbol
+
+Line 138:   testImplementation(libs.androidx.core)
+^ Unexpected symbol
+
+Line 138:   testImplementation(libs.androidx.core)
+^ Unexpected symbol
+
+Line 138:   testImplementation(libs.androidx.core)
+^ Unexpected symbol
+
+Line 138:   testImplementation(libs.androidx.core)
+^ Unexpected symbol
+
+Line 138:   testImplementation(libs.androidx.core)
+^ Unexpected symbol
+
+Line 138:   testImplementation(libs.androidx.core)
+^ Unexpected symbol
+
+Line 138:   testImplementation(libs.androidx.core)
+^ Unexpected symbol
+
+Line 139:   testImplementation(libs.androidx.junit)
+^ Unexpected symbol
+
+Line 139:   testImplementation(libs.androidx.junit)
+^ Unexpected symbol
+
+Line 139:   testImplementation(libs.androidx.junit)
+^ Unexpected symbol
+
+Line 139:   testImplementation(libs.androidx.junit)
+^ Unexpected symbol
+
+Line 139:   testImplementation(libs.androidx.junit)
+^ Unexpected symbol
+
+Line 139:   testImplementation(libs.androidx.junit)
+^ Unexpected symbol
+
+Line 139:   testImplementation(libs.androidx.junit)
+^ Unexpected symbol
+
+Line 139:   testImplementation(libs.androidx.junit)
+^ Unexpected symbol
+
+Line 140:   testImplementation(libs.junit)
+^ Unexpected symbol
+
+Line 140:   testImplementation(libs.junit)
+^ Unexpected symbol
+
+Line 140:   testImplementation(libs.junit)
+^ Unexpected symbol
+
+Line 140:   testImplementation(libs.junit)
+^ Unexpected symbol
+
+Line 140:   testImplementation(libs.junit)
+^ Unexpected symbol
+
+Line 140:   testImplementation(libs.junit)
+^ Unexpected symbol
+
+Line 141:   testImplementation(libs.kotlinx.coroutines.test)
+^ Unexpected symbol
+
+Line 141:   testImplementation(libs.kotlinx.coroutines.test)
+^ Unexpected symbol
+
+Line 141:   testImplementation(libs.kotlinx.coroutines.test)
+^ Unexpected symbol
+
+Line 141:   testImplementation(libs.kotlinx.coroutines.test)
+^ Unexpected symbol
+
+Line 141:   testImplementation(libs.kotlinx.coroutines.test)
+^ Unexpected symbol
+
+Line 141:   testImplementation(libs.kotlinx.coroutines.test)
+^ Unexpected symbol
+
+Line 141:   testImplementation(libs.kotlinx.coroutines.test)
+^ Unexpected symbol
+
+Line 141:   testImplementation(libs.kotlinx.coroutines.test)
+^ Unexpected symbol
+
+Line 141:   testImplementation(libs.kotlinx.coroutines.test)
+^ Unexpected symbol
+
+Line 141:   testImplementation(libs.kotlinx.coroutines.test)
+^ Unexpected symbol
+
+Line 142:   testImplementation(libs.robolectric)
+^ Unexpected symbol
+
+Line 142:   testImplementation(libs.robolectric)
+^ Unexpected symbol
+
+Line 142:   testImplementation(libs.robolectric)
+^ Unexpected symbol
+
+Line 142:   testImplementation(libs.robolectric)
+^ Unexpected symbol
+
+Line 142:   testImplementation(libs.robolectric)
+^ Unexpected symbol
+
+Line 142:   testImplementation(libs.robolectric)
+^ Unexpected symbol
+
+Line 143:   androidTestImplementation(platform(libs.androidx.compose.bom))
+^ Unexpected symbol
+
+Line 143:   androidTestImplementation(platform(libs.androidx.compose.bom))
+^ Unexpected symbol
+
+Line 143:   androidTestImplementation(platform(libs.androidx.compose.bom))
+^ Unexpected symbol
+
+Line 143:   androidTestImplementation(platform(libs.androidx.compose.bom))
+^ Unexpected symbol
+
+Line 143:   androidTestImplementation(platform(libs.androidx.compose.bom))
+^ Unexpected symbol
+
+Line 143:   androidTestImplementation(platform(libs.androidx.compose.bom))
+^ Unexpected symbol
+
+Line 143:   androidTestImplementation(platform(libs.androidx.compose.bom))
+^ Unexpected symbol
+
+Line 143:   androidTestImplementation(platform(libs.androidx.compose.bom))
+^ Unexpected symbol
+
+Line 143:   androidTestImplementation(platform(libs.androidx.compose.bom))
+^ Unexpected symbol
+
+Line 143:   androidTestImplementation(platform(libs.androidx.compose.bom))
+^ Unexpected symbol
+
+Line 143:   androidTestImplementation(platform(libs.androidx.compose.bom))
+^ Unexpected symbol
+
+Line 143:   androidTestImplementation(platform(libs.androidx.compose.bom))
+^ Unexpected symbol
+
+Line 143:   androidTestImplementation(platform(libs.androidx.compose.bom))
+^ Unexpected symbol
+
+Line 144:   androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+^ Unexpected symbol
+
+Line 144:   androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+^ Unexpected symbol
+
+Line 144:   androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+^ Unexpected symbol
+
+Line 144:   androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+^ Unexpected symbol
+
+Line 144:   androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+^ Unexpected symbol
+
+Line 144:   androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+^ Unexpected symbol
+
+Line 144:   androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+^ Unexpected symbol
+
+Line 144:   androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+^ Unexpected symbol
+
+Line 144:   androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+^ Unexpected symbol
+
+Line 144:   androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+^ Unexpected symbol
+
+Line 144:   androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+^ Unexpected symbol
+
+Line 144:   androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+^ Unexpected symbol
+
+Line 144:   androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+^ Unexpected symbol
+
+Line 144:   androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+^ Unexpected symbol
+
+Line 145:   androidTestImplementation(libs.androidx.espresso.core)
+^ Unexpected symbol
+
+Line 145:   androidTestImplementation(libs.androidx.espresso.core)
+^ Unexpected symbol
+
+Line 145:   androidTestImplementation(libs.androidx.espresso.core)
+^ Unexpected symbol
+
+Line 145:   androidTestImplementation(libs.androidx.espresso.core)
+^ Unexpected symbol
+
+Line 145:   androidTestImplementation(libs.androidx.espresso.core)
+^ Unexpected symbol
+
+Line 145:   androidTestImplementation(libs.androidx.espresso.core)
+^ Unexpected symbol
+
+Line 145:   androidTestImplementation(libs.androidx.espresso.core)
+^ Unexpected symbol
+
+Line 145:   androidTestImplementation(libs.androidx.espresso.core)
+^ Unexpected symbol
+
+Line 145:   androidTestImplementation(libs.androidx.espresso.core)
+^ Unexpected symbol
+
+Line 145:   androidTestImplementation(libs.androidx.espresso.core)
+^ Unexpected symbol
+
+Line 146:   androidTestImplementation(libs.androidx.junit)
+^ Unexpected symbol
+
+Line 146:   androidTestImplementation(libs.androidx.junit)
+^ Unexpected symbol
+
+Line 146:   androidTestImplementation(libs.androidx.junit)
+^ Unexpected symbol
+
+Line 146:   androidTestImplementation(libs.androidx.junit)
+^ Unexpected symbol
+
+Line 146:   androidTestImplementation(libs.androidx.junit)
+^ Unexpected symbol
+
+Line 146:   androidTestImplementation(libs.androidx.junit)
+^ Unexpected symbol
+
+Line 146:   androidTestImplementation(libs.androidx.junit)
+^ Unexpected symbol
+
+Line 146:   androidTestImplementation(libs.androidx.junit)
+^ Unexpected symbol
+
+Line 147:   androidTestImplementation(libs.androidx.runner)
+^ Unexpected symbol
+
+Line 147:   androidTestImplementation(libs.androidx.runner)
+^ Unexpected symbol
+
+Line 147:   androidTestImplementation(libs.androidx.runner)
+^ Unexpected symbol
+
+Line 147:   androidTestImplementation(libs.androidx.runner)
+^ Unexpected symbol
+
+Line 147:   androidTestImplementation(libs.androidx.runner)
+^ Unexpected symbol
+
+Line 147:   androidTestImplementation(libs.androidx.runner)
+^ Unexpected symbol
+
+Line 147:   androidTestImplementation(libs.androidx.runner)
+^ Unexpected symbol
+
+Line 147:   androidTestImplementation(libs.androidx.runner)
+^ Unexpected symbol
+
+Line 148:   debugImplementation(libs.androidx.compose.ui.test.manifest)
+^ Unexpected symbol
+
+Line 148:   debugImplementation(libs.androidx.compose.ui.test.manifest)
+^ Unexpected symbol
+
+Line 148:   debugImplementation(libs.androidx.compose.ui.test.manifest)
+^ Unexpected symbol
+
+Line 148:   debugImplementation(libs.androidx.compose.ui.test.manifest)
+^ Unexpected symbol
+
+Line 148:   debugImplementation(libs.androidx.compose.ui.test.manifest)
+^ Unexpected symbol
+
+Line 148:   debugImplementation(libs.androidx.compose.ui.test.manifest)
+^ Unexpected symbol
+
+Line 148:   debugImplementation(libs.androidx.compose.ui.test.manifest)
+^ Unexpected symbol
+
+Line 148:   debugImplementation(libs.androidx.compose.ui.test.manifest)
+^ Unexpected symbol
+
+Line 148:   debugImplementation(libs.androidx.compose.ui.test.manifest)
+^ Unexpected symbol
+
+Line 148:   debugImplementation(libs.androidx.compose.ui.test.manifest)
+^ Unexpected symbol
+
+Line 148:   debugImplementation(libs.androidx.compose.ui.test.manifest)
+^ Unexpected symbol
+
+Line 148:   debugImplementation(libs.androidx.compose.ui.test.manifest)
+^ Unexpected symbol
+
+Line 148:   debugImplementation(libs.androidx.compose.ui.test.manifest)
+^ Unexpected symbol
+
+Line 148:   debugImplementation(libs.androidx.compose.ui.test.manifest)
+^ Unexpected symbol
+
+Line 149:   debugImplementation(libs.androidx.compose.ui.tooling)
+^ Unexpected symbol
+
+Line 149:   debugImplementation(libs.androidx.compose.ui.tooling)
+^ Unexpected symbol
+
+Line 149:   debugImplementation(libs.androidx.compose.ui.tooling)
+^ Unexpected symbol
+
+Line 149:   debugImplementation(libs.androidx.compose.ui.tooling)
+^ Unexpected symbol
+
+Line 149:   debugImplementation(libs.androidx.compose.ui.tooling)
+^ Unexpected symbol
+
+Line 149:   debugImplementation(libs.androidx.compose.ui.tooling)
+^ Unexpected symbol
+
+Line 149:   debugImplementation(libs.androidx.compose.ui.tooling)
+^ Unexpected symbol
+
+Line 149:   debugImplementation(libs.androidx.compose.ui.tooling)
+^ Unexpected symbol
+
+Line 149:   debugImplementation(libs.androidx.compose.ui.tooling)
+^ Unexpected symbol
+
+Line 149:   debugImplementation(libs.androidx.compose.ui.tooling)
+^ Unexpected symbol
+
+Line 149:   debugImplementation(libs.androidx.compose.ui.tooling)
+^ Unexpected symbol
+
+Line 149:   debugImplementation(libs.androidx.compose.ui.tooling)
+^ Unexpected symbol
+
+Line 152: }
+^ Unexpected symbol
+
+381 errors
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.6.1/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+CONFIGURE FAILED in 14s
