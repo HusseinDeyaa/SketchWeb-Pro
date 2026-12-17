@@ -52,7 +52,7 @@ android {
     debug {
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.
-      signingConfig = signingConfigs.getByName("debugConfig")
+      signingConfig = signingConfigs.getByName("debug")
     }
   }
   compileOptions {
@@ -79,9 +79,15 @@ secrets {
 }
 
 googleServices { missingGoogleServicesStrategy = MissingGoogleServicesStrategy.WARN }
-
-// Some unused dependencies are commented out below instead of being removed.
-// This makes it easy to add them back in the future if needed.
+configurations.configureEach {
+  exclude(group = "androidx.legacy", module = "legacy-support-core-ui")
+  exclude(group = "androidx.drawerlayout", module = "drawerlayout")
+  exclude(group = "androidx.customview", module = "customview")
+  exclude(group = "androidx.swiperefreshlayout", module = "swiperefreshlayout")
+  exclude(group = "androidx.slidingpanelayout", module = "slidingpanelayout")
+  exclude(group = "androidx.coordinatorlayout", module = "coordinatorlayout")
+  exclude(group = "androidx.asynclayoutinflater", module = "asynclayoutinflater")
+}
 dependencies {
   implementation(platform(libs.androidx.compose.bom))
   implementation(platform(libs.firebase.bom))
