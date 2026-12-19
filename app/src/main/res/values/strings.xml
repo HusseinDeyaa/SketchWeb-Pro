@@ -52,4 +52,12 @@
     <string name="bridge_file_error">تعذر قراءة الملف المختار</string>
     <string name="bridge_android_build_ready">تم إنشاء ملف (%1$s) بنجاح: %2$s</string>
     <string name="bridge_android_build_failed">تعذر إكمال البناء</string>
+
+    <!-- Unity Ads -->
+    <string name="unity_ad_support_title">ادعم تطوير SketchWeb Pro</string>
+    <string name="unity_ad_support_desc">شاهد إعلاناً قصيراً بمكافأة لدعم التحديثات المستمرة</string>
+    <string name="unity_ad_watch_button">مشاهدة إعلان</string>
+    <string name="unity_ad_loading">جاري التحميل...</string>
+    <string name="unity_ad_reward_thanks">شكراً لدعمك! تم إكمال الإعلان بنجاح</string>
+    <string name="unity_ad_not_ready">الإعلان غير جاهز حالياً، حاول بعد لحظات</string>
 </resources>

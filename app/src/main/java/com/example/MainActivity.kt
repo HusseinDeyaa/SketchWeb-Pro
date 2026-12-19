@@ -11,6 +11,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -61,7 +62,10 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.credentials.CredentialManager
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.ads.UnityAdsManager
+import com.example.ads.UnityBannerAd
 import com.example.auth.buildLegacyGoogleSignInIntent
+import com.example.auth.findActivity
 import com.example.auth.handleLegacyGoogleSignInResult
 import com.example.auth.onGoogleSignInClicked
 import com.example.auth.signOutGoogle
@@ -80,6 +84,7 @@ import com.google.firebase.auth.auth
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        UnityAdsManager.initialize(applicationContext)
         val darkBarColor = AndroidColor.parseColor("#0B0C10")
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(darkBarColor),
@@ -187,9 +192,12 @@ private fun SketchWebMainApp(
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val cloudProjectsState by viewModel.cloudProjectsState.collectAsStateWithLifecycle()
+    val isRewardedAdReady by UnityAdsManager.isRewardedReady.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     var webViewInstance by remember { mutableStateOf<WebView?>(null) }
     val fileErrorText = stringResource(R.string.bridge_file_error)
+    val rewardThanksText = stringResource(R.string.unity_ad_reward_thanks)
+    val adNotReadyText = stringResource(R.string.unity_ad_not_ready)
 
     val legacySignInLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
@@ -276,26 +284,29 @@ private fun SketchWebMainApp(
             snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
             bottomBar = {
                 if (!isExpandedWidth && showChrome) {
-                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                        NavigationBar(
-                            containerColor = MaterialTheme.colorScheme.surface,
-                            tonalElevation = 2.dp,
-                            windowInsets = WindowInsets.navigationBars
-                        ) {
-                            appNavTabs.forEach { tab ->
-                                val selected = uiState.destination == tab.destination
-                                NavigationBarItem(
-                                    selected = selected,
-                                    onClick = { viewModel.selectDestination(tab.destination) },
-                                    icon = {
-                                        Icon(
-                                            imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                            contentDescription = stringResource(tab.labelRes)
-                                        )
-                                    },
-                                    label = { Text(stringResource(tab.labelRes)) },
-                                    modifier = Modifier.testTag(tab.testTag)
-                                )
+                    Column {
+                        UnityBannerAd()
+                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                            NavigationBar(
+                                containerColor = MaterialTheme.colorScheme.surface,
+                                tonalElevation = 2.dp,
+                                windowInsets = WindowInsets.navigationBars
+                            ) {
+                                appNavTabs.forEach { tab ->
+                                    val selected = uiState.destination == tab.destination
+                                    NavigationBarItem(
+                                        selected = selected,
+                                        onClick = { viewModel.selectDestination(tab.destination) },
+                                        icon = {
+                                            Icon(
+                                                imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                                contentDescription = stringResource(tab.labelRes)
+                                            )
+                                        },
+                                        label = { Text(stringResource(tab.labelRes)) },
+                                        modifier = Modifier.testTag(tab.testTag)
+                                    )
+                                }
                             }
                         }
                     }
@@ -360,6 +371,11 @@ private fun SketchWebMainApp(
                                     fileName,
                                     message
                                 )
+                                if (ok) {
+                                    context.findActivity()?.let { activity ->
+                                        UnityAdsManager.showInterstitial(activity)
+                                    }
+                                }
                             }
                         },
                         onSaveAccountSettings = { pubId, autoAds, fbJson ->
@@ -411,6 +427,17 @@ private fun SketchWebMainApp(
                                 signOutGoogle(context, credentialManager, scope)
                             },
                             onBackToWorkspace = { viewModel.selectDestination(AppDestination.WORKSPACE) },
+                            isRewardedAdReady = isRewardedAdReady,
+                            onWatchRewardedAd = {
+                                val activity = context.findActivity()
+                                if (activity != null) {
+                                    UnityAdsManager.showRewarded(
+                                        activity = activity,
+                                        onRewarded = { viewModel.postMessage(rewardThanksText) },
+                                        onUnavailable = { viewModel.postMessage(adNotReadyText) }
+                                    )
+                                }
+                            },
                             modifier = Modifier
                                 .fillMaxSize()
                                 .background(MaterialTheme.colorScheme.background)

@@ -59,6 +59,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.example.R
+import com.example.ads.UnityAdsManager
+import com.example.auth.findActivity
 import com.example.bridge.SketchWebBridgeCallbacks
 import com.example.bridge.SketchWebJsBridge
 import com.example.data.SketchWebAssetReader
@@ -399,6 +401,32 @@ fun WorkspaceWebViewHost(
                             android.widget.Toast.LENGTH_LONG
                         ).show()
                     }
+                }
+
+                override fun onShowInterstitialAd() {
+                    val activity = context.findActivity() ?: return
+                    UnityAdsManager.showInterstitial(activity)
+                }
+
+                override fun onShowRewardedAd() {
+                    val activity = context.findActivity() ?: return
+                    UnityAdsManager.showRewarded(
+                        activity = activity,
+                        onRewarded = {
+                            android.widget.Toast.makeText(
+                                context,
+                                context.getString(R.string.unity_ad_reward_thanks),
+                                android.widget.Toast.LENGTH_SHORT
+                            ).show()
+                        },
+                        onUnavailable = {
+                            android.widget.Toast.makeText(
+                                context,
+                                context.getString(R.string.unity_ad_not_ready),
+                                android.widget.Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    )
                 }
             }
         )

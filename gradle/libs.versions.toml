@@ -42,6 +42,7 @@ credentials = "1.5.0"
 googleid = "1.1.1"
 apksig = "9.1.1"
 playServicesAuth = "21.3.0"
+unityAds = "4.22.0"
 
 
 [libraries]
@@ -98,6 +99,7 @@ androidx-credentials-play-services = { group = "androidx.credentials", name = "c
 googleid = { group = "com.google.android.libraries.identity.googleid", name = "googleid", version.ref = "googleid" }
 android-apksig = { group = "com.android.tools.build", name = "apksig", version.ref = "apksig" }
 play-services-auth = { group = "com.google.android.gms", name = "play-services-auth", version.ref = "playServicesAuth" }
+unity-ads = { group = "com.unity3d.ads", name = "unity-ads", version.ref = "unityAds" }
 
 
 [plugins]

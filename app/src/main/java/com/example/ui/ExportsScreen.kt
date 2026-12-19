@@ -29,9 +29,11 @@ import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.FolderOff
 import androidx.compose.material.icons.rounded.Inventory2
+import androidx.compose.material.icons.rounded.PlayCircleOutline
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -76,6 +78,8 @@ fun ExportsScreen(
     onSignIn: () -> Unit,
     onSignOut: () -> Unit,
     onBackToWorkspace: () -> Unit,
+    isRewardedAdReady: Boolean = false,
+    onWatchRewardedAd: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -129,6 +133,13 @@ fun ExportsScreen(
                         swFolderPath = swFolderPath,
                         onSignIn = onSignIn,
                         onSignOut = onSignOut
+                    )
+                }
+
+                item {
+                    SupportRewardedAdCard(
+                        isReady = isRewardedAdReady,
+                        onWatchAd = onWatchRewardedAd
                     )
                 }
 
@@ -517,6 +528,70 @@ private fun ExportItemCard(
                     imageVector = Icons.Rounded.DeleteOutline,
                     contentDescription = stringResource(R.string.exports_delete),
                     tint = MaterialTheme.colorScheme.error
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SupportRewardedAdCard(
+    isReady: Boolean,
+    onWatchAd: () -> Unit
+) {
+    Card(
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.28f))
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+                modifier = Modifier.size(44.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Rounded.PlayCircleOutline,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.unity_ad_support_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = stringResource(R.string.unity_ad_support_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Button(
+                onClick = onWatchAd,
+                enabled = isReady,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.testTag("watch_unity_rewarded_ad_button")
+            ) {
+                Text(
+                    text = stringResource(
+                        if (isReady) R.string.unity_ad_watch_button else R.string.unity_ad_loading
+                    ),
+                    maxLines = 1
                 )
             }
         }

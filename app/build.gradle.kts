@@ -127,6 +127,7 @@ dependencies {
   implementation(libs.kotlinx.coroutines.core)
   implementation(libs.android.apksig)
   implementation(libs.play.services.auth)
+  implementation(libs.unity.ads)
   // implementation(libs.logging.interceptor)
   // implementation(libs.moshi.kotlin)
   // implementation(libs.okhttp)
