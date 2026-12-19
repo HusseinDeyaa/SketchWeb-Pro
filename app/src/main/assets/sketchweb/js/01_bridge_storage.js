@@ -98,8 +98,60 @@
         fetchGoogleFirebaseProjectConfig: () => window.onNativeFirebaseConfigFetched && window.onNativeFirebaseConfigFetched(false, '{}', 'متاح داخل تطبيق Android'),
         fetchGoogleAdsenseUnits: () => window.onNativeAdsenseDataFetched && window.onNativeAdsenseDataFetched(false, '{}', 'متاح داخل تطبيق Android'),
         showUnityInterstitialAd: () => {},
-        showUnityRewardedAd: () => showToast('إعلان الفيديو متاح داخل تطبيق Android')
+        showUnityRewardedAd: () => showToast('إعلان الفيديو متاح داخل تطبيق Android'),
+        showUnityInterstitialThenCallback: (id) => window.onNativeInterstitialActionComplete?.(id),
+        showUnityRewardedThenCallback: (id) => window.onNativeRewardedActionComplete?.(id, false)
       };
+    }
+
+    const _swPendingInterstitialActions = {};
+    const _swPendingRewardedActions = {};
+    let _swAdActionSeq = 1;
+
+    window.onNativeInterstitialActionComplete = function(actionId) {
+      const fn = _swPendingInterstitialActions[actionId];
+      if (!fn) return;
+      delete _swPendingInterstitialActions[actionId];
+      try { fn(); } catch (_) {}
+    };
+
+    window.onNativeRewardedActionComplete = function(actionId, rewarded) {
+      const fn = _swPendingRewardedActions[actionId];
+      if (!fn) return;
+      delete _swPendingRewardedActions[actionId];
+      try { fn(Boolean(rewarded)); } catch (_) {}
+    };
+
+    function runWithInterstitialAd(callback) {
+      const run = typeof callback === 'function' ? callback : () => {};
+      if (!window.SketchWebBridge || typeof window.SketchWebBridge.showUnityInterstitialThenCallback !== 'function') {
+        run();
+        return;
+      }
+      const id = 'int_' + (_swAdActionSeq++) + '_' + Date.now();
+      _swPendingInterstitialActions[id] = run;
+      try {
+        window.SketchWebBridge.showUnityInterstitialThenCallback(id);
+      } catch (_) {
+        delete _swPendingInterstitialActions[id];
+        run();
+      }
+    }
+
+    function runWithRewardedVideoAd(callback) {
+      const run = typeof callback === 'function' ? callback : () => {};
+      if (!window.SketchWebBridge || typeof window.SketchWebBridge.showUnityRewardedThenCallback !== 'function') {
+        run(false);
+        return;
+      }
+      const id = 'rew_' + (_swAdActionSeq++) + '_' + Date.now();
+      _swPendingRewardedActions[id] = run;
+      try {
+        window.SketchWebBridge.showUnityRewardedThenCallback(id);
+      } catch (_) {
+        delete _swPendingRewardedActions[id];
+        run(false);
+      }
     }
 
     const DB_NAME = 'SketchWebProDB_v6', STORE_NAME = 'projects', LS_PROJECTS_KEY = 'sw_pro_projects_v6', PREFS_KEY = 'sw_pro_prefs_v6';

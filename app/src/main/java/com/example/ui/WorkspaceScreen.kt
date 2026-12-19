@@ -405,7 +405,7 @@ fun WorkspaceWebViewHost(
 
                 override fun onShowInterstitialAd() {
                     val activity = context.findActivity() ?: return
-                    UnityAdsManager.showInterstitial(activity)
+                    UnityAdsManager.showInterstitial(activity, force = true)
                 }
 
                 override fun onShowRewardedAd() {
@@ -425,6 +425,42 @@ fun WorkspaceWebViewHost(
                                 context.getString(R.string.unity_ad_not_ready),
                                 android.widget.Toast.LENGTH_SHORT
                             ).show()
+                        }
+                    )
+                }
+
+                override fun onShowInterstitialThenCallback(actionId: String) {
+                    val activity = context.findActivity()
+                    if (activity == null) {
+                        SketchWebJsBridge.dispatchInterstitialActionCallback(webViewRef, actionId)
+                        return
+                    }
+                    UnityAdsManager.showInterstitial(
+                        activity = activity,
+                        force = true,
+                        onClosed = {
+                            SketchWebJsBridge.dispatchInterstitialActionCallback(webViewRef, actionId)
+                        }
+                    )
+                }
+
+                override fun onShowRewardedThenCallback(actionId: String) {
+                    val activity = context.findActivity()
+                    if (activity == null) {
+                        SketchWebJsBridge.dispatchRewardedActionCallback(webViewRef, actionId, false)
+                        return
+                    }
+                    UnityAdsManager.showRewardedThenContinue(
+                        activity = activity,
+                        onRewarded = {
+                            android.widget.Toast.makeText(
+                                context,
+                                context.getString(R.string.unity_ad_reward_thanks),
+                                android.widget.Toast.LENGTH_SHORT
+                            ).show()
+                        },
+                        onContinue = { rewarded ->
+                            SketchWebJsBridge.dispatchRewardedActionCallback(webViewRef, actionId, rewarded)
                         }
                     )
                 }

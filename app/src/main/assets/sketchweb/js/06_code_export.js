@@ -1110,6 +1110,19 @@
         showToast('أنشئ مشروعاً أولاً للاستخراج');
         return;
       }
+      if (typeof runWithRewardedVideoAd === 'function') {
+        runWithRewardedVideoAd(() => showExtractDialogModal(proj.id));
+        return;
+      }
+      showExtractDialogModal(proj.id);
+    }
+
+    function showExtractDialogModal(projectId) {
+      const proj = resolveTargetProject(projectId);
+      if (!proj) {
+        showToast('أنشئ مشروعاً أولاً للاستخراج');
+        return;
+      }
       _buildTargetProjectId = proj.id;
       const projPickerHtml = (!projectId && !currentProject && projectsList.length > 1)
         ? `<label style="font-size:0.78rem;color:var(--sw-muted);">المشروع المراد استخراجه:</label>
@@ -1307,6 +1320,14 @@
         dbSaveProject(target);
       }
 
+      if (typeof runWithRewardedVideoAd === 'function') {
+        runWithRewardedVideoAd(() => executeAndroidAppBuild(target, appName, packageId, versionName, versionCode, buildFormat, orientation, fullscreen));
+        return;
+      }
+      executeAndroidAppBuild(target, appName, packageId, versionName, versionCode, buildFormat, orientation, fullscreen);
+    }
+
+    function executeAndroidAppBuild(target, appName, packageId, versionName, versionCode, buildFormat, orientation, fullscreen) {
       const btn = document.getElementById('btnStartAndroidBuild');
       const status = document.getElementById('abStatusArea');
       const fmtDesc = buildFormat === 'APK'

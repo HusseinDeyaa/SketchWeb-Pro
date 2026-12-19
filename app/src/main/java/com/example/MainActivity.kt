@@ -368,11 +368,6 @@ private fun SketchWebMainApp(
                                     fileName,
                                     message
                                 )
-                                if (ok) {
-                                    context.findActivity()?.let { activity ->
-                                        UnityAdsManager.showInterstitial(activity)
-                                    }
-                                }
                             }
                         },
                         onSaveAccountSettings = { pubId, autoAds, fbJson ->
@@ -441,9 +436,12 @@ private fun SketchWebMainApp(
                         )
                     }
 
-                    if (showChrome) {
+                    if (!uiState.isFullscreenWorkspace) {
+                        val isInProjectEditor = uiState.destination == AppDestination.WORKSPACE && uiState.isInProjectEditor
                         UnityBannerAd(
-                            modifier = Modifier.align(Alignment.BottomCenter)
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .padding(bottom = if (isInProjectEditor) 50.dp else 0.dp)
                         )
                     }
                 }

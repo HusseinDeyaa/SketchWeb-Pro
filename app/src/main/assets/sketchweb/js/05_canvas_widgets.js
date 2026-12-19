@@ -840,7 +840,7 @@
       if (!pill || pill.dataset.dragBound === '1') return;
       pill.dataset.dragBound = '1';
       const type = pill.dataset.type;
-      let startX = 0, startY = 0, isDragging = false, decided = false, ghost = null, holdTimer = null, mouseActive = false;
+      let startX = 0, startY = 0, lastX = 0, lastY = 0, isDragging = false, decided = false, ghost = null, holdTimer = null, mouseActive = false;
 
       function cleanupPillDrag() {
         clearTimeout(holdTimer);
@@ -848,6 +848,7 @@
         isDragging = false;
         decided = false;
         mouseActive = false;
+        pill.classList.remove('is-dragging');
         removeDropPlaceholder();
         if (ghost) { ghost.remove(); ghost = null; }
         document.querySelectorAll('.touch-ghost').forEach(g => g.remove());
@@ -858,6 +859,7 @@
         document.querySelectorAll('.touch-ghost').forEach(g => g.remove());
         isDragging = true;
         decided = true;
+        pill.classList.add('is-dragging');
         try { if (navigator.vibrate) navigator.vibrate(25); } catch (_) {}
         window._activeDragCleanup = cleanupPillDrag;
         ghost = document.createElement('div');
@@ -888,7 +890,6 @@
       pill.addEventListener('contextmenu', e => {
         e.preventDefault();
         e.stopPropagation();
-        cleanupPillDrag();
       });
 
       pill.addEventListener('touchstart', e => {
@@ -897,18 +898,24 @@
         const t = e.touches[0];
         startX = t.clientX;
         startY = t.clientY;
+        lastX = t.clientX;
+        lastY = t.clientY;
         isDragging = false;
         decided = false;
         clearTimeout(holdTimer);
         holdTimer = setTimeout(() => {
-          if (!decided) startDragGhost(startX, startY);
-        }, 380);
+          if (!decided) startDragGhost(lastX, lastY);
+        }, 280);
       }, { passive: true });
 
       pill.addEventListener('touchmove', e => {
-        const t = e.touches[0], dx = t.clientX - startX, dy = t.clientY - startY;
+        const t = e.touches[0];
+        lastX = t.clientX;
+        lastY = t.clientY;
+        const dx = t.clientX - startX, dy = t.clientY - startY;
         if (!isDragging) {
-          if (Math.abs(dx) > 8 || Math.abs(dy) > 8) {
+          // Cancel immediately on vertical scrolling, allow small jitter during direct hold
+          if (Math.abs(dy) > 10 || Math.abs(dx) > 20) {
             clearTimeout(holdTimer);
             holdTimer = null;
             decided = true;

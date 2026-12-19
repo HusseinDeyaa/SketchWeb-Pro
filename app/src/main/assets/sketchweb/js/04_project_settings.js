@@ -13,6 +13,14 @@
     }
 
     function openProject(id, restoringSession = false) {
+      if (!restoringSession && typeof runWithInterstitialAd === 'function') {
+        runWithInterstitialAd(() => openProjectImmediate(id, false));
+        return;
+      }
+      openProjectImmediate(id, restoringSession);
+    }
+
+    function openProjectImmediate(id, restoringSession = false) {
       const found = projectsList.find(p => p.id === id); if (!found) return;
       const openAssetsSnapshot = Array.isArray(found.assets) ? [...found.assets] : [];
       const metaJson = JSON.stringify({ ...found, assets: [] });
@@ -57,7 +65,7 @@
       const sndCount = (currentProject.assets || []).filter(a => (a.mime || '').startsWith('audio/')).length;
       const fontCount = (currentProject.fonts || []).length;
       body.innerHTML = `<div class="drawer-sec-title">Configuration</div>
-        <div class="sw-menu-row" onclick="closeAllDrawers(); openSwManager('library');"><div class="sw-menu-ico">📚</div><div class="sw-menu-txt"><strong>Library</strong><span>AppCompat, Material3, Firebase, AdSense</span></div><span class="sw-menu-arrow">‹</span></div>
+        <div class="sw-menu-row" onclick="closeAllDrawers(); openSwManager('library');"><div class="sw-menu-ico">📚</div><div class="sw-menu-txt"><strong>Library</strong><span>Firebase, AdSense</span></div><span class="sw-menu-arrow">‹</span></div>
         <div class="sw-menu-row" onclick="closeAllDrawers(); openSwManager('view');"><div class="sw-menu-ico">📱</div><div class="sw-menu-txt"><strong>View Manager</strong><span>View / Custom View • Edit Page (${(currentProject.pages||[]).length})</span></div><span class="sw-menu-arrow">‹</span></div>
         <div class="sw-menu-row" onclick="closeAllDrawers(); openImageManagerScreen();"><div class="sw-menu-ico">🖼️</div><div class="sw-menu-txt"><strong>Image Manager</strong><span>This project / My collection (${imgCount})</span></div><span class="sw-menu-arrow">‹</span></div>
         <div class="sw-menu-row" onclick="closeAllDrawers(); openSwManager('sound');"><div class="sw-menu-ico">🔊</div><div class="sw-menu-txt"><strong>Sound Manager</strong><span>ملفات الصوت والتأثيرات (${sndCount})</span></div><span class="sw-menu-arrow">‹</span></div>
@@ -1508,13 +1516,8 @@
         titleEl.textContent = 'Library Manager';
         const libs = currentProject.libraries;
         const rows = [
-          ['appcompat', 'AppCompat and Design', 'تفعيل مكونات AndroidX و Material Design'],
-          ['material3', 'Material3 Dynamic Theme', 'استخدام واجهات Material You 3 الحديثة'],
           ['firebase', 'Firebase', 'Realtime Database, Auth, Firestore & Storage'],
-          ['admob', 'AdMob / Google AdSense', 'دمج الإعلانات التلقائية والوحدات الإعلانية'],
-          ['googlemap', 'Google Map', 'خرائط Google التفاعلية وتحديد الموقع'],
-          ['localLib', 'Local library', 'المكتبات المحلية المضافة للمشروع'],
-          ['nativeLib', 'Native library (.so)', 'المكتبات الأصلية المتقدمة']
+          ['admob', 'AdMob / Google AdSense', 'دمج الإعلانات التلقائية والوحدات الإعلانية']
         ];
         bodyEl.innerHTML = rows.map(([k, name, desc]) => `
           <div class="sw-mgr-card" style="display:flex;align-items:center;justify-content:space-between;gap:10px;">

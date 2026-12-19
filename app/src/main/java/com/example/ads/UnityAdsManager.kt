@@ -5,7 +5,6 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
-import com.example.BuildConfig
 import com.unity3d.ads.IUnityAdsInitializationListener
 import com.unity3d.ads.IUnityAdsLoadListener
 import com.unity3d.ads.IUnityAdsShowListener
@@ -23,7 +22,10 @@ object UnityAdsManager {
     const val PLACEMENT_INTERSTITIAL = "BP_Interstitial_Android"
     const val PLACEMENT_REWARDED = "BP_Rewarded_Android"
 
-    private const val INTERSTITIAL_COOLDOWN_MS = 60_000L
+    // غيّر القيمة إلى false لإيقاف وضع الاختبار وعرض إعلانات حقيقية، أو true لتفعيل إعلانات الاختبار (Test Mode)
+    const val TEST_MODE = false
+
+    private const val INTERSTITIAL_COOLDOWN_MS = 5_000L
     private const val RETRY_DELAY_MS = 20_000L
 
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -65,12 +67,12 @@ object UnityAdsManager {
             UnityAds.initialize(
                 appContext,
                 GAME_ID,
-                BuildConfig.DEBUG,
+                TEST_MODE,
                 object : IUnityAdsInitializationListener {
                     override fun onInitializationComplete() {
                         isInitializing = false
                         _isInitialized.value = true
-                        Log.d(TAG, "Unity Ads initialized (gameId=$GAME_ID, testMode=${BuildConfig.DEBUG})")
+                        Log.d(TAG, "Unity Ads initialized (gameId=$GAME_ID, testMode=$TEST_MODE)")
                         mainHandler.post { preloadAds() }
                     }
 
@@ -278,5 +280,35 @@ object UnityAdsManager {
             onUnavailable()
             onClosed()
         }
+    }
+
+    fun showRewardedThenContinue(
+        activity: Activity,
+        onRewarded: () -> Unit = {},
+        onUnavailable: () -> Unit = {},
+        onContinue: (rewarded: Boolean) -> Unit
+    ) {
+        var continued = false
+        var earned = false
+        val continueOnce: () -> Unit = {
+            if (!continued) {
+                continued = true
+                onContinue(earned)
+            }
+        }
+        showRewarded(
+            activity = activity,
+            onRewarded = {
+                earned = true
+                onRewarded()
+            },
+            onUnavailable = {
+                onUnavailable()
+                continueOnce()
+            },
+            onClosed = {
+                continueOnce()
+            }
+        )
     }
 }

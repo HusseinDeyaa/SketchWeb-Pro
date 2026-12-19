@@ -40,6 +40,8 @@ interface SketchWebBridgeCallbacks {
     fun onLaunchCodeOnTheGo(folderName: String)
     fun onShowInterstitialAd()
     fun onShowRewardedAd()
+    fun onShowInterstitialThenCallback(actionId: String)
+    fun onShowRewardedThenCallback(actionId: String)
 }
 
 class SketchWebJsBridge(
@@ -182,6 +184,24 @@ class SketchWebJsBridge(
     fun showUnityRewardedAd() {
         scope.launch(Dispatchers.Main) {
             callbacks.onShowRewardedAd()
+        }
+    }
+
+    @JavascriptInterface
+    fun showUnityInterstitialThenCallback(actionId: String?) {
+        val safeId = actionId?.trim().orEmpty()
+        if (safeId.isEmpty()) return
+        scope.launch(Dispatchers.Main) {
+            callbacks.onShowInterstitialThenCallback(safeId)
+        }
+    }
+
+    @JavascriptInterface
+    fun showUnityRewardedThenCallback(actionId: String?) {
+        val safeId = actionId?.trim().orEmpty()
+        if (safeId.isEmpty()) return
+        scope.launch(Dispatchers.Main) {
+            callbacks.onShowRewardedThenCallback(safeId)
         }
     }
 
@@ -480,6 +500,18 @@ class SketchWebJsBridge(
                 append(JSONObject.quote(errorMsg))
                 append("); }")
             }
+            webView.evaluateJavascript(js, null)
+        }
+
+        fun dispatchInterstitialActionCallback(webView: WebView?, actionId: String) {
+            if (webView == null || actionId.isBlank()) return
+            val js = "if (typeof window.onNativeInterstitialActionComplete === 'function') { window.onNativeInterstitialActionComplete(${JSONObject.quote(actionId)}); }"
+            webView.evaluateJavascript(js, null)
+        }
+
+        fun dispatchRewardedActionCallback(webView: WebView?, actionId: String, rewarded: Boolean) {
+            if (webView == null || actionId.isBlank()) return
+            val js = "if (typeof window.onNativeRewardedActionComplete === 'function') { window.onNativeRewardedActionComplete(${JSONObject.quote(actionId)}, $rewarded); }"
             webView.evaluateJavascript(js, null)
         }
 
