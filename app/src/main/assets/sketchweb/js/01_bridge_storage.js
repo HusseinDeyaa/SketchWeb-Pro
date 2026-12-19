@@ -96,7 +96,9 @@
         openExportsTab: () => {},
         fetchGoogleFirebaseProjects: () => window.onNativeFirebaseProjectsFetched && window.onNativeFirebaseProjectsFetched(false, '[]', 'متاح داخل تطبيق Android'),
         fetchGoogleFirebaseProjectConfig: () => window.onNativeFirebaseConfigFetched && window.onNativeFirebaseConfigFetched(false, '{}', 'متاح داخل تطبيق Android'),
-        fetchGoogleAdsenseUnits: () => window.onNativeAdsenseDataFetched && window.onNativeAdsenseDataFetched(false, '{}', 'متاح داخل تطبيق Android')
+        fetchGoogleAdsenseUnits: () => window.onNativeAdsenseDataFetched && window.onNativeAdsenseDataFetched(false, '{}', 'متاح داخل تطبيق Android'),
+        showUnityInterstitialAd: () => {},
+        showUnityRewardedAd: () => showToast('إعلان الفيديو متاح داخل تطبيق Android')
       };
     }
 
@@ -108,7 +110,8 @@
       account: { loggedIn: false, name: '', email: '', pubId: '', autoAds: true, manualMode: false, adUnits: [] },
       defaultFirebase: { enabled: false, apiKey: '', authDomain: '', databaseURL: '', projectId: '', storageBucket: '', messagingSenderId: '', appId: '' },
       savedFirebaseProjects: [],
-      imageCollection: []
+      imageCollection: [],
+      githubRepo: ''
     };
 
     function loadAppPrefs() {

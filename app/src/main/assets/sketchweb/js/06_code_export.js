@@ -1149,6 +1149,13 @@
               <small style="color:var(--sw-muted);font-weight:normal;">مشروع Gradle + Kotlin كامل (.zip) جاهز للفتح في Android Studio</small>
             </span>
           </button>
+          <button type="button" class="sw-btn" style="padding:13px 12px;justify-content:flex-start;text-align:right;gap:10px;" onclick="closeModal(); openExportZipModalFor(_buildTargetProjectId);">
+            <span style="font-size:1.35rem;">📁</span>
+            <span style="display:flex;flex-direction:column;align-items:flex-start;">
+              <strong>تصدير وحفظ المشروع في SW</strong>
+              <small style="color:var(--sw-muted);font-weight:normal;">حفظ ملفات الموقع والأصول وملف ZIP داخل مجلد /Download/SW/</small>
+            </span>
+          </button>
         </div>
       `);
     }

@@ -1858,10 +1858,28 @@
       if (document.getElementById('homeDrawer').classList.contains('open') || document.getElementById('editorRightDrawer').classList.contains('open')) { closeAllDrawers(); return; }
       if (document.getElementById('storeScreen').classList.contains('active')) { closeStoreScreen(); return; }
       if (document.getElementById('settingsScreen').classList.contains('active')) { closeSettingsScreen(); return; }
-      if (document.getElementById('editorScreen').classList.contains('active')) { promptExitProject(); return; }
+      if (document.getElementById('editorScreen').classList.contains('active')) {
+        if (document.getElementById('propBar')?.classList.contains('open') || selectedId) {
+          if (typeof deselectNode === 'function') deselectNode();
+          else { selectedId = null; document.getElementById('propBar')?.classList.remove('open'); }
+          return;
+        }
+        promptExitProject();
+        return;
+      }
       window.SketchWebBridge.exitApp();
     };
-    window.addEventListener('popstate', () => { if (document.getElementById('editorScreen').classList.contains('active')) { try { history.pushState({ swEditor: true }, ''); } catch {} promptExitProject(); } });
+    window.addEventListener('popstate', () => {
+      if (document.getElementById('editorScreen').classList.contains('active')) {
+        try { history.pushState({ swEditor: true }, ''); } catch {}
+        if (document.getElementById('propBar')?.classList.contains('open') || selectedId) {
+          if (typeof deselectNode === 'function') deselectNode();
+          else { selectedId = null; document.getElementById('propBar')?.classList.remove('open'); }
+          return;
+        }
+        promptExitProject();
+      }
+    });
     async function exitAndSave() { closeModal(); if (currentProject) { const idx = projectsList.findIndex(p => p.id === currentProject.id); if (idx >= 0) projectsList[idx] = currentProject; await dbSaveProject(currentProject); } finishExitToHome(); showToast('تم الحفظ والخروج 💾'); }
     async function exitWithoutSave() {
       closeModal();
@@ -1876,7 +1894,7 @@
       finishExitToHome();
       showToast('تم الخروج بدون حفظ');
     }
-    function finishExitToHome() { if (typeof clearAllTouchGhosts === 'function') clearAllTouchGhosts(); if (typeof closeNodePickerPopover === 'function') closeNodePickerPopover(); selectedId = null; if (typeof canvasShadow !== 'undefined' && canvasShadow) canvasShadow.innerHTML = ''; try { window.SketchWebBridge?.setEditorActive?.(false); } catch (_) {} try { localStorage.removeItem('sw_draft'); } catch {} currentProject = null; projectOpenSnapshot = null; appPrefs.lastOpenProjectId = null; saveAppPrefs(); document.getElementById('swManagerScreen')?.classList.remove('active'); document.getElementById('imageManagerScreen')?.classList.remove('active'); document.getElementById('editorScreen').classList.remove('active'); document.getElementById('homeScreen').classList.add('active'); renderHomeProjects(); }
+    function finishExitToHome() { if (typeof clearAllTouchGhosts === 'function') clearAllTouchGhosts(); if (typeof closeNodePickerPopover === 'function') closeNodePickerPopover(); selectedId = null; if (typeof canvasShadow !== 'undefined' && canvasShadow) canvasShadow.innerHTML = ''; try { window.SketchWebBridge?.setEditorActive?.(false); } catch (_) {} try { localStorage.removeItem('sw_draft'); } catch {} currentProject = null; projectOpenSnapshot = null; appPrefs.lastOpenProjectId = null; saveAppPrefs(); document.getElementById('swManagerScreen')?.classList.remove('active'); document.getElementById('imageManagerScreen')?.classList.remove('active'); document.getElementById('editorScreen').classList.remove('active'); document.getElementById('homeScreen').classList.add('active'); renderHomeProjects(); try { window.SketchWebBridge?.showUnityInterstitialAd?.(); } catch (_) {} }
     let _autoSaveTimer = null;
     function autoSaveCurrent() {
       if (!currentProject) return;

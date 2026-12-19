@@ -858,6 +858,7 @@
         document.querySelectorAll('.touch-ghost').forEach(g => g.remove());
         isDragging = true;
         decided = true;
+        try { if (navigator.vibrate) navigator.vibrate(25); } catch (_) {}
         window._activeDragCleanup = cleanupPillDrag;
         ghost = document.createElement('div');
         ghost.className = 'touch-ghost';
@@ -901,26 +902,22 @@
         clearTimeout(holdTimer);
         holdTimer = setTimeout(() => {
           if (!decided) startDragGhost(startX, startY);
-        }, 220);
+        }, 380);
       }, { passive: true });
 
       pill.addEventListener('touchmove', e => {
         const t = e.touches[0], dx = t.clientX - startX, dy = t.clientY - startY;
-        if (!decided) {
-          if (dx > 7 || (Math.abs(dx) > 9 && Math.abs(dx) >= Math.abs(dy) * 0.7)) {
+        if (!isDragging) {
+          if (Math.abs(dx) > 8 || Math.abs(dy) > 8) {
             clearTimeout(holdTimer);
-            startDragGhost(t.clientX, t.clientY);
-          } else if (Math.abs(dy) > 15 && Math.abs(dy) > Math.abs(dx) * 1.45) {
-            clearTimeout(holdTimer);
+            holdTimer = null;
             decided = true;
             isDragging = false;
-            return;
           }
+          return;
         }
-        if (isDragging) {
-          e.preventDefault();
-          updateHoverAt(t.clientX, t.clientY);
-        }
+        e.preventDefault();
+        updateHoverAt(t.clientX, t.clientY);
       }, { passive: false });
 
       pill.addEventListener('touchend', e => {
@@ -933,7 +930,7 @@
         if (wasDragging && t) {
           dropWidgetAtPoint(type, t.clientX, t.clientY, finalPlan);
         } else if (!wasDragging && !decided && !(e.target && e.target.closest && e.target.closest('.cw-del-btn'))) {
-          showToast('اسحب المكون وأفلته داخل شاشة التصميم لإضافته ✋');
+          showToast('اضغط مطولاً على المكون ثم اسحبه إلى شاشة التصميم ✋');
         }
       });
 

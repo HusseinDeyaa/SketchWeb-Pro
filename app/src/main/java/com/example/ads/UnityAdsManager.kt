@@ -23,7 +23,7 @@ object UnityAdsManager {
     const val PLACEMENT_INTERSTITIAL = "BP_Interstitial_Android"
     const val PLACEMENT_REWARDED = "BP_Rewarded_Android"
 
-    private const val INTERSTITIAL_COOLDOWN_MS = 90_000L
+    private const val INTERSTITIAL_COOLDOWN_MS = 60_000L
     private const val RETRY_DELAY_MS = 20_000L
 
     private val mainHandler = Handler(Looper.getMainLooper())

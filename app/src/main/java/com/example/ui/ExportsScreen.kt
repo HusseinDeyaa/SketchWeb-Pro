@@ -93,7 +93,7 @@ fun ExportsScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .widthIn(max = 760.dp),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 72.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 item {

@@ -30,8 +30,108 @@
       `);
     }
 
+    function normalizeGithubRepo(raw) {
+      const s = String(raw || '').trim()
+        .replace(/^https?:\/\/github\.com\//i, '')
+        .replace(/\.git$/i, '')
+        .replace(/^\/+|\/+$/g, '');
+      const m = s.match(/^([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)/);
+      return m ? m[1] : '';
+    }
+
+    function openGithubUpdateModal() {
+      const currentRepo = normalizeGithubRepo(appPrefs.githubRepo || '');
+      openModal('🔄 تحديث التطبيق عبر GitHub', `
+        <div style="font-size:0.82rem; line-height:1.7; color:var(--sw-muted); margin-bottom:10px;">
+          أدخل رابط أو اسم مستودع GitHub الخاص بالتطبيق (مثال: <span style="direction:ltr; display:inline-block; color:var(--sw-accent);">username/SketchWeb-Pro</span>) ليتم فحص آخر إصدار (Releases) وتنزيل ملف APK مباشرة داخل التطبيق.
+        </div>
+        <label style="font-size:0.78rem; color:var(--sw-muted);">مستودع GitHub (owner/repo):</label>
+        <input id="ghUpdateRepoIn" class="sw-input" style="direction:ltr;" value="${escapeAttr(currentRepo)}" placeholder="username/SketchWeb-Pro">
+        <div style="font-size:0.74rem; color:var(--sw-muted); margin-top:8px;">الإصدار الحالي للتطبيق: <b>v${escapeHtml(APP_VERSION)}</b></div>
+        <div style="display:flex; gap:8px; margin-top:14px;">
+          <button type="button" class="sw-btn" onclick="closeModal()">إلغاء</button>
+          <button type="button" class="sw-btn primary" style="flex:1;" onclick="saveGithubRepoAndCheck()">💾 حفظ والتحقق من التحديث</button>
+        </div>
+      `);
+    }
+
+    function saveGithubRepoAndCheck() {
+      const raw = document.getElementById('ghUpdateRepoIn')?.value || '';
+      const repo = normalizeGithubRepo(raw);
+      if (!repo) {
+        showToast('⚠️ أدخل مستودع GitHub صحيحاً (مثال: owner/repo)');
+        return;
+      }
+      appPrefs.githubRepo = repo;
+      saveAppPrefs();
+      updateAccountLabels();
+      closeModal();
+      checkForAppUpdate(true);
+    }
+
+    async function fetchGithubLatestRelease(repo) {
+      const res = await fetch(`https://api.github.com/repos/${repo}/releases/latest`, {
+        headers: { 'Accept': 'application/vnd.github+json' }
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const rel = await res.json();
+      const rawTag = String(rel.tag_name || rel.name || '').trim();
+      const version = rawTag.replace(/^v/i, '');
+      const assets = Array.isArray(rel.assets) ? rel.assets : [];
+      const apkAsset = assets.find(a => String(a.name || '').toLowerCase().endsWith('.apk'));
+      return {
+        enabled: true,
+        force: false,
+        version,
+        notes: rel.body || `يتوفر إصدار جديد (${rawTag}) على GitHub.`,
+        url: (apkAsset && apkAsset.browser_download_url) || rel.html_url || `https://github.com/${repo}/releases/latest`,
+        repo
+      };
+    }
+
     async function checkForAppUpdate(manual = false) {
-      if (manual) showToast('⏳ جاري البحث عن تحديثات...');
+      const repo = normalizeGithubRepo(appPrefs.githubRepo || '');
+      if (!repo && manual) {
+        openGithubUpdateModal();
+        return;
+      }
+      if (manual) showToast('⏳ جاري التحقق من تحديثات GitHub...');
+      if (repo) {
+        try {
+          const upd = await fetchGithubLatestRelease(repo);
+          if (upd.version && isNewerVersion(upd.version, APP_VERSION)) {
+            showForceUpdateModal(upd);
+          } else if (manual) {
+            openModal('✅ أنت على أحدث إصدار', `
+              <div style="text-align:center; padding:8px 4px; font-size:0.88rem; line-height:1.7;">
+                <div style="font-size:2rem; margin-bottom:6px;">🎉</div>
+                <div>أنت تستخدم أحدث إصدار: <b>v${escapeHtml(APP_VERSION)}</b></div>
+                <div style="font-size:0.75rem; color:var(--sw-muted); direction:ltr; margin-top:4px;">github.com/${escapeHtml(repo)}</div>
+                <div style="display:flex; gap:8px; margin-top:14px;">
+                  <button type="button" class="sw-btn" style="flex:1;" onclick="openGithubUpdateModal()">⚙️ تغيير المستودع</button>
+                  <button type="button" class="sw-btn primary" style="flex:1;" onclick="closeModal()">حسناً</button>
+                </div>
+              </div>
+            `);
+          }
+          return;
+        } catch (_) {
+          if (manual) {
+            openModal('⚠️ تعذر فحص مستودع GitHub', `
+              <div style="font-size:0.84rem; line-height:1.7; text-align:center;">
+                تعذر جلب آخر إصدار من:<br>
+                <b style="direction:ltr; display:inline-block; color:var(--sw-accent);">github.com/${escapeHtml(repo)}</b>
+                <div style="color:var(--sw-muted); font-size:0.76rem; margin-top:6px;">تأكد من اتصال الإنترنت ومن وجود Release منشور في المستودع.</div>
+                <div style="display:flex; gap:8px; margin-top:14px;">
+                  <button type="button" class="sw-btn" style="flex:1;" onclick="openGithubUpdateModal()">⚙️ تعديل الرابط</button>
+                  <button type="button" class="sw-btn primary" style="flex:1;" onclick="closeModal()">إغلاق</button>
+                </div>
+              </div>
+            `);
+          }
+          return;
+        }
+      }
       try {
         const res = await fetch(ADMIN_SCRIPT_URL + '?action=all&t=' + Date.now()), data = await res.json();
         const upd = data && data.config ? data.config.update : null;
@@ -40,16 +140,32 @@
       } catch { if (manual) showToast('تعذر الاتصال للتحقق من التحديث'); }
     }
 
+    function watchSupportRewardedVideoAd() {
+      if (window.SketchWebBridge && typeof window.SketchWebBridge.showUnityRewardedAd === 'function') {
+        window.SketchWebBridge.showUnityRewardedAd();
+      } else {
+        showToast('إعلان الفيديو متاح داخل تطبيق Android');
+      }
+    }
+
     async function fetchNotificationsInBackground() {
       try {
+        const repo = normalizeGithubRepo(appPrefs.githubRepo || '');
+        if (repo) {
+          fetchGithubLatestRelease(repo).then(upd => {
+            if (upd.version && isNewerVersion(upd.version, APP_VERSION)) showForceUpdateModal(upd);
+          }).catch(() => {});
+        }
         const res = await fetch(ADMIN_SCRIPT_URL + '?action=all&t=' + Date.now()), data = await res.json();
         if (data && Array.isArray(data.store)) saveStoreItems(data.store);
         const notifs = (data && data.config && Array.isArray(data.config.notifications)) ? data.config.notifications : [];
         localStorage.setItem(NOTIF_LS_KEY, JSON.stringify(notifs));
         const latest = notifs[0], dot = document.getElementById('notifDot');
         if (dot) dot.classList.toggle('show', !!(latest && latest.id !== appPrefs.seenNotifId));
-        const upd = data && data.config ? data.config.update : null;
-        if (upd && upd.enabled && isNewerVersion(upd.version, APP_VERSION)) showForceUpdateModal(upd);
+        if (!repo) {
+          const upd = data && data.config ? data.config.update : null;
+          if (upd && upd.enabled && isNewerVersion(upd.version, APP_VERSION)) showForceUpdateModal(upd);
+        }
       } catch {}
     }
 
@@ -68,6 +184,13 @@
       const acc = appPrefs.account, hd = document.getElementById('hdAccSub'), sd = document.getElementById('setAdDesc');
       const adsOk = isValidAdsensePubId(acc.pubId);
       if (hd) hd.textContent = acc.loggedIn ? `متصل: ${acc.email}` : 'تسجيل الدخول عبر Google';
+      const updDesc = document.getElementById('setUpdateDesc');
+      if (updDesc) {
+        const ghRepo = normalizeGithubRepo(appPrefs.githubRepo || '');
+        updDesc.textContent = ghRepo
+          ? `GitHub: ${ghRepo} • الحالي v${APP_VERSION}`
+          : `ربط مستودع GitHub للتحقق من التحديثات (الحالي v${APP_VERSION})`;
+      }
       if (sd) sd.textContent = acc.loggedIn ? `${acc.email} • AdSense: ${adsOk ? (acc.autoAds ? 'مفعّل تلقائياً ✅' : 'جاهز ✅') : 'غير مضبوط'}` : 'تسجيل الدخول عبر Google وإعداد AdSense';
     }
     function applySavedUiPrefs() {
@@ -95,7 +218,7 @@
 
     function openProjectActionSheet(id) {
       const p = projectsList.find(x => x.id === id); if (!p) return;
-      openModal(p.name, `<div style="display:flex; flex-direction:column; gap:8px;"><button class="sw-btn primary" style="padding:11px; justify-content:flex-start;" onclick="closeModal(); openProject('${id}')">✏️ فتح في المحرر</button><button class="sw-btn primary" style="padding:11px; justify-content:flex-start;" onclick="closeModal(); openExtractDialog('${id}')">📦 استخراج (APK / AAB / Android Studio)</button><button class="sw-btn" style="padding:11px; justify-content:flex-start;" onclick="closeModal(); openPublishProjectModal('${id}')">☁️ رفع المشروع إلى المتجر (ZIP)</button><button class="sw-btn" style="padding:11px; justify-content:flex-start;" onclick="closeModal(); openProjectSettings('${id}')">⚙️ إعدادات المشروع والشعار</button><button class="sw-btn" style="padding:11px; justify-content:flex-start;" onclick="closeModal(); openExportZipModalFor('${id}')">📁 تصدير وحفظ في SW</button><button class="sw-btn" style="padding:11px; justify-content:flex-start;" onclick="closeModal(); shareProject('${id}')">📤 مشاركة المشروع</button><button class="sw-btn" style="padding:11px; justify-content:flex-start;" onclick="duplicateProject('${id}')">📄 تكرار المشروع</button><button class="sw-btn danger" style="padding:11px; justify-content:flex-start;" onclick="closeModal(); deleteProjectConfirm('${id}')">🗑️ حذف المشروع</button></div>`);
+      openModal(p.name, `<div style="display:flex; flex-direction:column; gap:8px;"><button class="sw-btn primary" style="padding:11px; justify-content:flex-start;" onclick="closeModal(); openProject('${id}')">✏️ فتح في المحرر</button><button class="sw-btn primary" style="padding:11px; justify-content:flex-start;" onclick="closeModal(); openExtractDialog('${id}')">📦 استخراج (APK / AAB / Code on the Go / SW)</button><button class="sw-btn" style="padding:11px; justify-content:flex-start;" onclick="closeModal(); openPublishProjectModal('${id}')">☁️ رفع المشروع إلى المتجر (ZIP)</button><button class="sw-btn" style="padding:11px; justify-content:flex-start;" onclick="closeModal(); openProjectSettings('${id}')">⚙️ إعدادات المشروع والشعار</button><button class="sw-btn" style="padding:11px; justify-content:flex-start;" onclick="closeModal(); shareProject('${id}')">📤 مشاركة المشروع</button><button class="sw-btn" style="padding:11px; justify-content:flex-start;" onclick="duplicateProject('${id}')">📄 تكرار المشروع</button><button class="sw-btn danger" style="padding:11px; justify-content:flex-start;" onclick="closeModal(); deleteProjectConfirm('${id}')">🗑️ حذف المشروع</button></div>`);
     }
 
     let _cfCb = null;

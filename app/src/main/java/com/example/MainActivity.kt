@@ -11,7 +11,6 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -47,6 +46,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -284,29 +284,26 @@ private fun SketchWebMainApp(
             snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
             bottomBar = {
                 if (!isExpandedWidth && showChrome) {
-                    Column {
-                        UnityBannerAd()
-                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                            NavigationBar(
-                                containerColor = MaterialTheme.colorScheme.surface,
-                                tonalElevation = 2.dp,
-                                windowInsets = WindowInsets.navigationBars
-                            ) {
-                                appNavTabs.forEach { tab ->
-                                    val selected = uiState.destination == tab.destination
-                                    NavigationBarItem(
-                                        selected = selected,
-                                        onClick = { viewModel.selectDestination(tab.destination) },
-                                        icon = {
-                                            Icon(
-                                                imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                                contentDescription = stringResource(tab.labelRes)
-                                            )
-                                        },
-                                        label = { Text(stringResource(tab.labelRes)) },
-                                        modifier = Modifier.testTag(tab.testTag)
-                                    )
-                                }
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                        NavigationBar(
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            tonalElevation = 2.dp,
+                            windowInsets = WindowInsets.navigationBars
+                        ) {
+                            appNavTabs.forEach { tab ->
+                                val selected = uiState.destination == tab.destination
+                                NavigationBarItem(
+                                    selected = selected,
+                                    onClick = { viewModel.selectDestination(tab.destination) },
+                                    icon = {
+                                        Icon(
+                                            imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                            contentDescription = stringResource(tab.labelRes)
+                                        )
+                                    },
+                                    label = { Text(stringResource(tab.labelRes)) },
+                                    modifier = Modifier.testTag(tab.testTag)
+                                )
                             }
                         }
                     }
@@ -441,6 +438,12 @@ private fun SketchWebMainApp(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .background(MaterialTheme.colorScheme.background)
+                        )
+                    }
+
+                    if (showChrome) {
+                        UnityBannerAd(
+                            modifier = Modifier.align(Alignment.BottomCenter)
                         )
                     }
                 }
