@@ -24,6 +24,9 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import com.example.data.GoogleServicesApiClient
+import com.example.data.SwStorageManager
+import android.os.Build
+import android.provider.Settings
 import com.google.android.gms.auth.api.identity.AuthorizationRequest
 import com.google.android.gms.auth.api.identity.Identity
 import com.google.android.gms.common.api.Scope
@@ -462,6 +465,95 @@ fun WorkspaceWebViewHost(
                         onContinue = { rewarded ->
                             SketchWebJsBridge.dispatchRewardedActionCallback(webViewRef, actionId, rewarded)
                         }
+                    )
+                }
+
+                override fun onInstallApk(fileName: String) {
+                    val safeName = fileName.substringAfterLast('/').substringAfterLast('\\')
+                    if (!safeName.lowercase().endsWith(".apk")) return
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+                        !context.packageManager.canRequestPackageInstalls()
+                    ) {
+                        android.widget.Toast.makeText(
+                            context,
+                            "اسمح بتثبيت التطبيقات من هذا المصدر ثم اضغط تثبيت مرة أخرى",
+                            android.widget.Toast.LENGTH_LONG
+                        ).show()
+                        runCatching {
+                            val permIntent = Intent(
+                                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                Uri.parse("package:${context.packageName}")
+                            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            context.startActivity(permIntent)
+                        }
+                        return
+                    }
+                    val apkUri = SwStorageManager(context).getShareUriForItem(safeName)
+                    if (apkUri == null) {
+                        android.widget.Toast.makeText(
+                            context,
+                            "تعذر العثور على ملف APK داخل مجلد SW: $safeName",
+                            android.widget.Toast.LENGTH_LONG
+                        ).show()
+                        return
+                    }
+                    runCatching {
+                        val installIntent = Intent(Intent.ACTION_VIEW).apply {
+                            setDataAndType(apkUri, "application/vnd.android.package-archive")
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                        context.startActivity(installIntent)
+                    }.onFailure {
+                        android.widget.Toast.makeText(
+                            context,
+                            "تعذر فتح مثبّت التطبيقات تلقائياً؛ افتح مجلد SW وثبّت الملف يدوياً",
+                            android.widget.Toast.LENGTH_LONG
+                        ).show()
+                    }
+                }
+
+                override fun onPurchaseAdFreePlan(productId: String) {
+                    UnityAdsManager.refreshEntitlement(context)
+                    if (UnityAdsManager.isAdsRemoved.value) {
+                        SketchWebJsBridge.dispatchBillingResultToWebView(
+                            webViewRef,
+                            true,
+                            "اشتراك إزالة الإعلانات مفعّل بالفعل على هذا الجهاز.",
+                            UnityAdsManager.adFreePlanId.value,
+                            UnityAdsManager.adFreeExpiresAtMs.value
+                        )
+                        return
+                    }
+                    val msg = "تم تجهيز الخطة ($productId) بانتظار ربط Google Play Billing ومعرّفات المنتجات من Google Play Console لتفعيل الدفع الحقيقي."
+                    SketchWebJsBridge.dispatchBillingResultToWebView(webViewRef, false, msg, "", 0L)
+                }
+
+                override fun onRestoreAdFreePurchases() {
+                    UnityAdsManager.refreshEntitlement(context)
+                    val active = UnityAdsManager.isAdsRemoved.value
+                    val msg = if (active) {
+                        "تمت استعادة اشتراك إزالة الإعلانات بنجاح."
+                    } else {
+                        "لا توجد مشتريات نشطة مسجّلة حالياً (يتطلب ربط Google Play Console للاستعادة من المتجر)."
+                    }
+                    SketchWebJsBridge.dispatchBillingResultToWebView(
+                        webViewRef,
+                        active,
+                        msg,
+                        UnityAdsManager.adFreePlanId.value,
+                        UnityAdsManager.adFreeExpiresAtMs.value
+                    )
+                }
+
+                override fun onGetAdFreeStatus() {
+                    UnityAdsManager.refreshEntitlement(context)
+                    SketchWebJsBridge.dispatchBillingResultToWebView(
+                        webViewRef,
+                        UnityAdsManager.isAdsRemoved.value,
+                        "",
+                        UnityAdsManager.adFreePlanId.value,
+                        UnityAdsManager.adFreeExpiresAtMs.value
                     )
                 }
             }

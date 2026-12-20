@@ -347,6 +347,27 @@
     let projectsList = [], currentProject = null, projectOpenSnapshot = null, selectedId = null, historyStack = [], redoStack = [], idCounter = 1, currentCodeFile = 'index.html';
     const canvasHost = document.getElementById('canvasHost'), canvasShadow = canvasHost.attachShadow({ mode: 'open' });
 
+    function toAsciiDigits(val) {
+      return String(val ?? '')
+        .replace(/[\u0660-\u0669]/g, ch => String(ch.charCodeAt(0) - 0x0660))
+        .replace(/[\u06F0-\u06F9]/g, ch => String(ch.charCodeAt(0) - 0x06F0));
+    }
+    window.toAsciiDigits = toAsciiDigits;
+    document.addEventListener('input', (ev) => {
+      const el = ev.target;
+      if (!el || el.tagName !== 'INPUT') return;
+      const isNumField = el.hasAttribute('data-en-num') || el.type === 'number' ||
+        el.inputMode === 'numeric' || el.inputMode === 'decimal';
+      if (!isNumField) return;
+      const raw = el.value;
+      const clean = toAsciiDigits(raw);
+      if (raw !== clean) {
+        const start = el.selectionStart, end = el.selectionEnd;
+        el.value = clean;
+        try { if (start !== null) el.setSelectionRange(start, end); } catch (_) {}
+      }
+    }, true);
+
     function createEmptyProject(name, platform, dir, bgColor) {
       const normPub = normalizeAdsensePubId(appPrefs.account.pubId);
       const autoEnableAds = Boolean(normPub && appPrefs.account.autoAds && !appPrefs.account.manualMode);
@@ -356,7 +377,10 @@
         adsensePubId: normPub,
         adsEnabled: autoEnableAds,
         adsManualOnly: Boolean(appPrefs.account.manualMode),
-        firebase: { ...appPrefs.defaultFirebase }, tree: [], assets: [], files: [{ name: 'styles.css', content: '' }, { name: 'script.js', content: '' }],
+        firebase: { ...appPrefs.defaultFirebase }, tree: [],
+        pages: [{ id: 'main', name: 'index.html', title: 'MainView', tree: [], statusBar: true, toolbar: true, drawer: false, fab: false, orientation: 'portrait', keyboard: 'unspecified' }],
+        customViews: [],
+        assets: [], files: [{ name: 'styles.css', content: '' }, { name: 'script.js', content: '' }],
         eventBlocks: {}, variables: [], updatedAt: Date.now()
       };
     }

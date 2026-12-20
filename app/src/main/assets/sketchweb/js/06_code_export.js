@@ -894,7 +894,8 @@
         case 'imageview': case 'avatar': return `${indent}<img ${idAttr} src="${escapeAttr(getSrc(node.props.src || ''))}" alt="${escapeAttr(node.name || node.id)}"${stAttr}${ev} />`;
         case 'video': return `${indent}<video ${idAttr} src="${escapeAttr(getSrc(node.props.src || ''))}" controls playsinline${stAttr}></video>`;
         case 'audio': return `${indent}<audio ${idAttr} src="${escapeAttr(getSrc(node.props.src || ''))}" controls${stAttr}></audio>`;
-        case 'webview': case 'mapview': case 'youtube': return `${indent}<iframe ${idAttr} src="${escapeAttr(node.props.src || '')}" allowfullscreen${stAttr}></iframe>`;
+        case 'webview': return `${indent}<iframe ${idAttr} src="${escapeAttr(node.props.src || 'about:blank')}" allow="autoplay; fullscreen; camera; microphone; geolocation" referrerpolicy="no-referrer-when-downgrade" allowfullscreen${stAttr}></iframe>`;
+        case 'mapview': case 'youtube': return `${indent}<iframe ${idAttr} src="${escapeAttr(node.props.src || '')}" allowfullscreen${stAttr}></iframe>`;
         case 'navbarpro': {
           const links = (node.props.items || '').split(',').map(s => `<a href="#" style="color:inherit;text-decoration:none;font-size:13px;">${escapeHtml(s.trim())}</a>`).join('');
           return `${indent}<header ${idAttr}${stAttr}${ev}><strong>${escapeHtml(node.props.text || '')}</strong><nav style="display:flex;gap:12px;">${links}</nav></header>`;
@@ -1079,7 +1080,7 @@
         ? (jsFile && jsFile.content ? `\n  <script>\n${jsFile.content}\n  <\/script>` : '')
         : (jsFile ? `\n  <script src="script.js"><\/script>` : '');
 
-      const runtimeWidgetsScript = `\n  <script>(function(){window.__swRuntimeToast=window.__swRuntimeToast||function(m){var t=document.createElement('div');t.textContent=String(m||'');t.style.cssText='position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 18px;border-radius:999px;font-size:13px;z-index:99999;';document.body.appendChild(t);setTimeout(function(){t.remove();},2500);};function tc(){var d=new Date(),n=d.toLocaleTimeString();document.querySelectorAll('[data-sw-clock]').forEach(function(e){e.textContent=n;});document.querySelectorAll('[data-sw-analog]').forEach(function(a){var h=a.querySelector('[data-hand=h]'),m=a.querySelector('[data-hand=m]');if(h)h.style.transform='rotate('+((d.getHours()%12)*30+d.getMinutes()*0.5)+'deg)';if(m)m.style.transform='rotate('+(d.getMinutes()*6)+'deg)';});}tc();setInterval(tc,1000);document.querySelectorAll('[data-sw-countdown]').forEach(function(el){var p=(el.textContent||'02:14:55').replace(/[^0-9:]/g,'').split(':').map(Number);var s=(p[0]||0)*3600+(p[1]||0)*60+(p[2]||10);setInterval(function(){if(s<=0)return;s--;el.textContent='⏳ '+String(Math.floor(s/3600)).padStart(2,'0')+':'+String(Math.floor((s%3600)/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');},1000);});document.querySelectorAll('[data-sw-tabs]').forEach(function(box){box.querySelectorAll('button').forEach(function(b){b.addEventListener('click',function(){box.querySelectorAll('button').forEach(function(x){x.style.borderBottom='none';x.style.color='#64748b';x.style.fontWeight='normal';});b.style.borderBottom='2px solid #2563eb';b.style.color='#2563eb';b.style.fontWeight='bold';});});});document.querySelectorAll('[data-sw-otp] input').forEach(function(inp,i,arr){inp.addEventListener('input',function(){if(inp.value&&arr[i+1])arr[i+1].focus();});});})();<\/script>`;
+      const runtimeWidgetsScript = `\n  <script>(function(){window.__swRuntimeToast=window.__swRuntimeToast||function(m){var t=document.createElement('div');t.textContent=String(m||'');t.style.cssText='position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 18px;border-radius:999px;font-size:13px;z-index:99999;';document.body.appendChild(t);setTimeout(function(){t.remove();},2500);};function tc(){var d=new Date(),n=d.toLocaleTimeString('en-US',{hour12:false});document.querySelectorAll('[data-sw-clock]').forEach(function(e){e.textContent=n;});document.querySelectorAll('[data-sw-analog]').forEach(function(a){var h=a.querySelector('[data-hand=h]'),m=a.querySelector('[data-hand=m]');if(h)h.style.transform='rotate('+((d.getHours()%12)*30+d.getMinutes()*0.5)+'deg)';if(m)m.style.transform='rotate('+(d.getMinutes()*6)+'deg)';});}tc();setInterval(tc,1000);document.querySelectorAll('[data-sw-countdown]').forEach(function(el){var p=(el.textContent||'02:14:55').replace(/[^0-9:]/g,'').split(':').map(Number);var s=(p[0]||0)*3600+(p[1]||0)*60+(p[2]||10);setInterval(function(){if(s<=0)return;s--;el.textContent='⏳ '+String(Math.floor(s/3600)).padStart(2,'0')+':'+String(Math.floor((s%3600)/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');},1000);});document.querySelectorAll('[data-sw-tabs]').forEach(function(box){box.querySelectorAll('button').forEach(function(b){b.addEventListener('click',function(){box.querySelectorAll('button').forEach(function(x){x.style.borderBottom='none';x.style.color='#64748b';x.style.fontWeight='normal';});b.style.borderBottom='2px solid #2563eb';b.style.color='#2563eb';b.style.fontWeight='bold';});});});document.querySelectorAll('[data-sw-otp] input').forEach(function(inp,i,arr){inp.addEventListener('input',function(){if(inp.value&&arr[i+1])arr[i+1].focus();});});})();<\/script>`;
 
       const customFontsCss = (Array.isArray(targetProj.fonts) ? targetProj.fonts : []).map(fn =>
         `@font-face{font-family:'${String(fn.name || 'CustomFont').replace(/'/g, '')}';src:url('${inlineForPreview ? (fn.dataUrl || fn.path) : (fn.path || fn.dataUrl)}');}`
@@ -1088,7 +1089,16 @@
         ? `'${String(targetProj.fonts[0].name).replace(/'/g, '')}',system-ui,-apple-system,sans-serif`
         : 'system-ui,-apple-system,sans-serif';
 
-      return `<!DOCTYPE html>\n<html lang="${targetProj.dir === 'rtl' ? 'ar' : 'en'}" dir="${targetProj.dir}">\n<head>\n  <meta charset="UTF-8" />\n  <meta name="viewport" content="width=device-width, initial-scale=1.0" />\n  <title>${escapeHtml(overrideTitle || targetProj.title)}</title>${adsHeadScript}${lottieHeadScript}${fbHeadScript}\n  <style>${customFontsCss}*{box-sizing:border-box;font-family:${defaultFontFamily};}html,body{margin:0;padding:${targetProj.padding||'0px'};width:100%;min-height:100vh;background-color:${targetProj.bgColor||'#ffffff'};display:flex;flex-direction:column;}@keyframes swSpin{0%{transform:rotate(0deg);}100%{transform:rotate(360deg);}}</style>\n  ${extraCss}\n</head>\n<body>\n${bodyHtml}${autoMergedAdsHtml}${runtimeWidgetsScript}${blocksScript}${extraJs}\n</body>\n</html>`;
+      // إظهار شريط الأدوات أو زر FAB إذا كانت مفعّلة في إعدادات الصفحة (View Settings)
+      const activePg = (targetProj.pages || []).find(p => p.id === (targetProj.activePageId || 'main')) || (targetProj.pages || [])[0] || {};
+      const pageChromeToolbar = activePg.toolbar === true
+        ? `  <header data-sw-toolbar="1" style="width:100%;height:52px;background:#1e3a8a;color:#fff;display:flex;align-items:center;gap:12px;padding:0 14px;font-weight:600;font-size:16px;box-shadow:0 2px 6px rgba(0,0,0,.18);flex-shrink:0;">${activePg.drawer ? '<span style="font-size:20px;line-height:1;">☰</span>' : ''}<span>${escapeHtml(overrideTitle || activePg.title || targetProj.title)}</span></header>\n`
+        : '';
+      const pageChromeFab = activePg.fab === true
+        ? `\n  <button type="button" data-sw-fab="1" style="position:fixed;bottom:20px;${targetProj.dir === 'rtl' ? 'left' : 'right'}:20px;width:54px;height:54px;border-radius:16px;border:none;background:#2563eb;color:#fff;font-size:24px;box-shadow:0 6px 18px rgba(37,99,235,.4);z-index:999;cursor:pointer;">+</button>`
+        : '';
+
+      return `<!DOCTYPE html>\n<html lang="${targetProj.dir === 'rtl' ? 'ar' : 'en'}" dir="${targetProj.dir}">\n<head>\n  <meta charset="UTF-8" />\n  <meta name="viewport" content="width=device-width, initial-scale=1.0" />\n  <title>${escapeHtml(overrideTitle || targetProj.title)}</title>${adsHeadScript}${lottieHeadScript}${fbHeadScript}\n  <style>${customFontsCss}*{box-sizing:border-box;font-family:${defaultFontFamily};}html,body{margin:0;padding:${targetProj.padding||'0px'};width:100%;min-height:100vh;background-color:${targetProj.bgColor||'#ffffff'};display:flex;flex-direction:column;}@keyframes swSpin{0%{transform:rotate(0deg);}100%{transform:rotate(360deg);}}</style>\n  ${extraCss}\n</head>\n<body>\n${pageChromeToolbar}${bodyHtml}${autoMergedAdsHtml}${pageChromeFab}${runtimeWidgetsScript}${blocksScript}${extraJs}\n</body>\n</html>`;
     }
 
     // ===== نافذة الاستخراج (Android Studio / APK / AAB) + بناء التطبيق =====
@@ -1219,7 +1229,7 @@
           </div>
           <div style="flex:1;">
             <label style="font-size:0.78rem;color:var(--sw-muted);">رقم البناء (Version Code):</label>
-            <input id="abVerCode" type="number" min="1" class="sw-input" value="${escapeAttr(String(defaultCode))}" style="direction:ltr;">
+            <input id="abVerCode" type="text" inputmode="numeric" lang="en" dir="ltr" data-en-num="1" class="sw-input" value="${escapeAttr(toAsciiDigits(String(defaultCode)))}" style="direction:ltr;">
           </div>
         </div>
         <label style="font-size:0.78rem;color:var(--sw-muted);display:block;margin-top:8px;">صيغة الاستخراج والبناء:</label>
@@ -1257,13 +1267,74 @@
 
     let _liveBuildTimer = null;
     let _liveBuildCancelled = false;
+    let _lastBuildFormat = 'APK';
+    let _lastBuildAppName = '';
+    let _swBuildLogs = [];
+
+    function appendBuildOverlayLog(line) {
+      _swBuildLogs.push(line);
+      const logBox = document.getElementById('swBpLogBox');
+      if (logBox) {
+        logBox.textContent = _swBuildLogs.join('\n');
+        logBox.scrollTop = logBox.scrollHeight;
+      }
+    }
+
+    function openBuildProgressOverlay(appName, fmt) {
+      _lastBuildFormat = fmt;
+      _lastBuildAppName = appName;
+      _swBuildLogs = [];
+      let ov = document.getElementById('swBuildProgressOverlay');
+      if (!ov) {
+        ov = document.createElement('div');
+        ov.id = 'swBuildProgressOverlay';
+        ov.className = 'sw-bp-overlay';
+        document.body.appendChild(ov);
+      }
+      const steps = [
+        'تجهيز الموارد وملفات التصميم (Resources)...',
+        'ترجمة الأكواد والبلوكات (HTML / JS / Blocks)...',
+        'دمج الوسائط والملفات والأيقونة...',
+        `بناء وتوقيع ${fmt}...`
+      ];
+      ov.innerHTML = `
+        <div class="sw-bp-card">
+          <div class="sw-bp-head">
+            <div class="sw-bp-icon" id="swBpIcon">🔨</div>
+            <div style="flex:1;min-width:0;">
+              <div class="sw-bp-title" id="swBpTitle">جاري بناء ${escapeHtml(appName)}</div>
+              <div class="sw-bp-sub" id="swBpSub">${escapeHtml(fmt)} • يرجى الانتظار...</div>
+            </div>
+          </div>
+          <div class="sw-bp-track"><div class="sw-bp-fill" id="swBpFill" style="width:18%;"></div></div>
+          <div class="sw-bp-steps" id="swBpSteps">
+            ${steps.map((s, i) => `<div class="sw-bp-step${i === 0 ? ' active' : ''}" data-bstep="${i}"><span class="dot">●</span><span>${s}</span></div>`).join('')}
+          </div>
+          <details class="sw-bp-log-wrap">
+            <summary>عرض سجل البناء (Build Log)</summary>
+            <pre class="sw-bp-log" id="swBpLogBox"></pre>
+          </details>
+          <div id="swBpResultBox"></div>
+          <div class="sw-bp-actions" id="swBpActions">
+            <button type="button" class="sw-btn danger" style="width:100%;" onclick="stopLiveAndroidBuild()">■ إلغاء البناء</button>
+          </div>
+        </div>
+      `;
+      ov.classList.add('open');
+      appendBuildOverlayLog(`[0%] Started building "${appName}" as ${fmt}...`);
+    }
+
+    function closeBuildProgressOverlay() {
+      const ov = document.getElementById('swBuildProgressOverlay');
+      if (ov) ov.classList.remove('open');
+    }
+
     function startLiveBuildStrip(fmt) {
       _liveBuildCancelled = false;
       const strip = document.getElementById('liveBuildStrip');
       const txt = document.getElementById('liveBuildText');
       const fill = document.getElementById('liveBuildFill');
-      if (!strip) return;
-      strip.classList.add('open');
+      if (strip) strip.classList.add('open');
       const steps = [
         ['Linking resources with AAPT2...', 22],
         ['Java / HTML & Blocks compiling...', 52],
@@ -1279,18 +1350,30 @@
         if (idx < steps.length) {
           if (txt) txt.textContent = steps[idx][0];
           if (fill) fill.style.width = steps[idx][1] + '%';
+          const bpFill = document.getElementById('swBpFill');
+          const bpSub = document.getElementById('swBpSub');
+          if (bpFill) bpFill.style.width = steps[idx][1] + '%';
+          if (bpSub) bpSub.textContent = `${fmt} • ${steps[idx][1]}%`;
+          document.querySelectorAll('#swBpSteps .sw-bp-step').forEach((el, si) => {
+            el.classList.toggle('done', si < idx);
+            el.classList.toggle('active', si === idx);
+          });
+          appendBuildOverlayLog(`[${steps[idx][1]}%] ${steps[idx][0]}`);
         }
       }, 650);
     }
+
     function stopLiveAndroidBuild() {
       _liveBuildCancelled = true;
       clearInterval(_liveBuildTimer);
       const strip = document.getElementById('liveBuildStrip');
       if (strip) strip.classList.remove('open');
+      closeBuildProgressOverlay();
       const btn = document.getElementById('btnStartAndroidBuild');
       if (btn) { btn.disabled = false; btn.textContent = '🔨 بدء البناء والاستخراج الآن'; }
       showToast('تم إيقاف البناء ⏹️');
     }
+
     function finishLiveBuildStrip(success) {
       clearInterval(_liveBuildTimer);
       const strip = document.getElementById('liveBuildStrip');
@@ -1301,13 +1384,21 @@
       setTimeout(() => { if (strip) strip.classList.remove('open'); }, 900);
     }
 
+    function triggerApkInstall(fileName) {
+      if (window.SketchWebBridge && typeof window.SketchWebBridge.installApk === 'function') {
+        window.SketchWebBridge.installApk(fileName);
+      } else {
+        showToast('التثبيت المباشر متوفر داخل تطبيق Android');
+      }
+    }
+
     function startAndroidAppBuild() {
       const target = resolveTargetProject(_buildTargetProjectId);
       if (!target) return;
       const appName = (document.getElementById('abAppName')?.value || target.name || 'MyApp').trim();
       const packageId = (document.getElementById('abPkgId')?.value || '').trim();
-      const versionName = (document.getElementById('abVerName')?.value || '1.0.0').trim();
-      const versionCode = Math.max(1, parseInt(document.getElementById('abVerCode')?.value || '1', 10) || 1);
+      const versionName = toAsciiDigits((document.getElementById('abVerName')?.value || '1.0.0').trim());
+      const versionCode = Math.max(1, parseInt(toAsciiDigits(document.getElementById('abVerCode')?.value || '1'), 10) || 1);
       const buildFormat = (document.getElementById('abFormat')?.value || 'APK').toUpperCase();
       const orientation = document.getElementById('abOrient')?.value || 'unspecified';
       const fullscreen = Boolean(document.getElementById('abFullscreen')?.checked);
@@ -1346,15 +1437,16 @@
             : 'مشروع Android Studio';
       if (btn) { btn.disabled = true; btn.textContent = '⏳ جارٍ البناء والتوقيع...'; }
       if (status) status.innerHTML = `<div style="padding:10px;border-radius:8px;background:var(--sw-surface-2);font-size:0.78rem;color:var(--sw-accent);">⏳ جارٍ إنشاء ${fmtDesc} وتضمين ملفات المشروع...</div>`;
+      openBuildProgressOverlay(appName, buildFormat);
       startLiveBuildStrip(buildFormat);
 
       // تضمين جميع الصفحات الإضافية في المشروع (Multi-Page Views)
       const allFiles = (target.files || []).map(f => ({ name: f.name, content: f.content || '' }));
-      const mainPage = (target.pages || []).find(pg => pg.id === 'index.html');
+      const mainPage = (target.pages || []).find(pg => pg.id === 'main' || pg.id === 'index.html');
       const mainIndexHtml = generateFullHTML(false, target, mainPage ? mainPage.tree : target.tree, mainPage ? mainPage.title : target.title);
       (target.pages || []).forEach(pg => {
-        if (pg.id && pg.id !== 'index.html' && !pg.isCustom) {
-          const fname = pg.id.endsWith('.html') ? pg.id : (pg.id + '.html');
+        if (pg.id && pg.id !== 'main' && pg.id !== 'index.html' && !pg.isCustom) {
+          const fname = pg.name ? (pg.name.endsWith('.html') ? pg.name : pg.name + '.html') : (pg.id.endsWith('.html') ? pg.id : pg.id + '.html');
           const html = generateFullHTML(false, target, pg.tree || [], pg.title || fname);
           const idx = allFiles.findIndex(f => f.name === fname);
           if (idx >= 0) allFiles[idx].content = html;
@@ -1378,6 +1470,8 @@
         assets: (target.assets || []).filter(a => a.dataUrl && a.dataUrl.startsWith('data:')).map(a => ({ path: a.path, dataUrl: a.dataUrl }))
       };
 
+      appendBuildOverlayLog(`Bundling ${allFiles.length} code files and ${payload.assets.length} assets...`);
+
       if (window.SketchWebBridge && typeof window.SketchWebBridge.buildAndroidApp === 'function') {
         window.SketchWebBridge.buildAndroidApp(JSON.stringify(payload));
       } else {
@@ -1391,36 +1485,85 @@
       const btn = document.getElementById('btnStartAndroidBuild');
       const status = document.getElementById('abStatusArea');
       if (btn) { btn.disabled = false; btn.textContent = '🔨 إعادة البناء'; }
+
+      const bpFill = document.getElementById('swBpFill');
+      const bpIcon = document.getElementById('swBpIcon');
+      const bpTitle = document.getElementById('swBpTitle');
+      const bpSub = document.getElementById('swBpSub');
+      const bpResult = document.getElementById('swBpResultBox');
+      const bpActions = document.getElementById('swBpActions');
+
       if (success) {
         const lower = String(fileName || '').toLowerCase();
+        const isApk = lower.endsWith('.apk');
         const isCodeOnTheGo = lower.includes('codeonthego');
-        const heading = lower.endsWith('.apk')
-          ? '✅ تم بناء وتوقيع ملف APK بنجاح!'
+        const heading = isApk
+          ? 'تم بناء وتوقيع ملف APK بنجاح!'
           : lower.endsWith('.aab')
-            ? '✅ تم بناء وتوقيع حزمة AAB بنجاح!'
+            ? 'تم بناء وتوقيع حزمة AAB بنجاح!'
             : isCodeOnTheGo
-              ? '✅ تم تجهيز المشروع لتطبيق Code on the Go!'
-              : '✅ تم استخراج مشروع Android Studio بنجاح!';
+              ? 'تم تجهيز المشروع لتطبيق Code on the Go!'
+              : 'تم استخراج مشروع Android Studio بنجاح!';
+        const pathTxt = `Download/SW/${fileName || ''}${isCodeOnTheGo ? '/' : ''}`;
+
+        document.querySelectorAll('#swBpSteps .sw-bp-step').forEach(el => {
+          el.classList.remove('active');
+          el.classList.add('done');
+        });
+        if (bpFill) { bpFill.style.width = '100%'; bpFill.style.background = '#10b981'; }
+        if (bpIcon) bpIcon.textContent = '✅';
+        if (bpTitle) bpTitle.textContent = heading;
+        if (bpSub) bpSub.textContent = isApk ? '100% • جاهز للتثبيت' : '100% • اكتمل البناء';
+        appendBuildOverlayLog(`[100%] SUCCESS: ${pathTxt}`);
+
+        const installApkBtn = isApk
+          ? `<button type="button" class="sw-btn primary" style="width:100%;padding:12px;font-size:0.9rem;background:linear-gradient(135deg,#10b981,#059669);" onclick="triggerApkInstall('${escapeJs(fileName || '')}')">📲 تثبيت التطبيق الآن (Install APK)</button>`
+          : '';
         const launchCogoBtn = isCodeOnTheGo
-          ? `<button type="button" class="sw-btn primary" style="width:100%;margin-top:10px;background:linear-gradient(135deg,#10b981,#059669);" onclick="window.SketchWebBridge && window.SketchWebBridge.launchCodeOnTheGo && window.SketchWebBridge.launchCodeOnTheGo('${escapeJs(fileName || '')}');">🚀 فتح تطبيق Code on the Go الآن</button>`
+          ? `<button type="button" class="sw-btn primary" style="width:100%;background:linear-gradient(135deg,#10b981,#059669);" onclick="window.SketchWebBridge && window.SketchWebBridge.launchCodeOnTheGo && window.SketchWebBridge.launchCodeOnTheGo('${escapeJs(fileName || '')}');">🚀 فتح تطبيق Code on the Go الآن</button>`
           : '';
         const cogoSteps = isCodeOnTheGo
-          ? `<div style="font-size:0.73rem;color:var(--sw-muted);margin-top:6px;">افتح <b>Code on the Go</b> ← اختر <b>Open Existing Project</b> ← انتقل إلى <b>Download/SW/${escapeHtml(fileName || '')}</b> ثم اضغط زر التشغيل (▶) لتثبيت التطبيق.</div>`
+          ? `<div style="font-size:0.73rem;color:var(--sw-muted);margin-top:6px;">افتح <b>Code on the Go</b> ← اختر <b>Open Existing Project</b> ← انتقل إلى <b>${escapeHtml(pathTxt)}</b> ثم اضغط زر التشغيل (▶).</div>`
           : '';
+
+        if (bpResult) {
+          bpResult.innerHTML = `<div class="sw-bp-res-ok"><div>${escapeHtml(message || '')}</div><div dir="ltr" class="sw-bp-path">${escapeHtml(pathTxt)}</div>${cogoSteps}</div>`;
+        }
+        if (bpActions) {
+          bpActions.innerHTML = `
+            ${installApkBtn}
+            ${launchCogoBtn}
+            <div style="display:flex;gap:8px;width:100%;">
+              <button type="button" class="sw-btn" style="flex:1;" onclick="closeBuildProgressOverlay()">إغلاق</button>
+              <button type="button" class="sw-btn primary" style="flex:1;" onclick="closeBuildProgressOverlay(); closeModal(); window.SketchWebBridge && window.SketchWebBridge.openExportsTab && window.SketchWebBridge.openExportsTab();">📁 مجلد SW</button>
+            </div>
+          `;
+        }
         if (status) {
           status.innerHTML = `
             <div style="padding:12px;border-radius:10px;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.35);font-size:0.8rem;line-height:1.6;">
-              <div style="color:#34d399;font-weight:bold;margin-bottom:4px;">${heading}</div>
+              <div style="color:#34d399;font-weight:bold;margin-bottom:4px;">✅ ${heading}</div>
               <div style="font-size:0.75rem;">${escapeHtml(message || '')}</div>
-              <div style="font-size:0.74rem;direction:ltr;color:var(--sw-accent);margin-top:4px;">Download/SW/${escapeHtml(fileName || '')}${isCodeOnTheGo ? '/' : ''}</div>
-              ${cogoSteps}
-              ${launchCogoBtn}
-              <button type="button" class="sw-btn ${isCodeOnTheGo ? '' : 'primary'}" style="width:100%;margin-top:8px;" onclick="closeModal(); window.SketchWebBridge && window.SketchWebBridge.openExportsTab && window.SketchWebBridge.openExportsTab();">📁 فتح مجلد SW ومشاركة الملف</button>
+              <div style="font-size:0.74rem;direction:ltr;color:var(--sw-accent);margin-top:4px;">${escapeHtml(pathTxt)}</div>
+              ${installApkBtn ? `<div style="margin-top:8px;">${installApkBtn}</div>` : ''}
+              ${launchCogoBtn ? `<div style="margin-top:8px;">${launchCogoBtn}</div>` : ''}
+              <button type="button" class="sw-btn" style="width:100%;margin-top:8px;" onclick="closeBuildProgressOverlay(); closeModal(); window.SketchWebBridge && window.SketchWebBridge.openExportsTab && window.SketchWebBridge.openExportsTab();">📁 فتح مجلد SW ومشاركة الملف</button>
             </div>
           `;
         }
         showToast(`تم إنشاء ${fileName} وحفظه في مجلد SW ✅`);
+        // عند الانتهاء من بناء APK فقط، افتح نافذة تثبيت التطبيق تلقائياً مثل Sketchware
+        if (isApk && fileName) {
+          setTimeout(() => triggerApkInstall(fileName), 450);
+        }
       } else {
+        if (bpFill) { bpFill.style.width = '100%'; bpFill.style.background = '#ef4444'; }
+        if (bpIcon) bpIcon.textContent = '❌';
+        if (bpTitle) bpTitle.textContent = 'تعذر إكمال البناء';
+        if (bpSub) bpSub.textContent = 'تحقق من سجل البناء أدناه';
+        appendBuildOverlayLog(`[ERROR] ${message || 'Build failed'}`);
+        if (bpResult) bpResult.innerHTML = `<div class="sw-bp-res-err">⚠️ ${escapeHtml(message || 'فشلت عملية البناء')}</div>`;
+        if (bpActions) bpActions.innerHTML = `<button type="button" class="sw-btn primary" style="width:100%;" onclick="closeBuildProgressOverlay()">إغلاق</button>`;
         if (status) {
           status.innerHTML = `<div style="padding:10px;border-radius:8px;background:rgba(239,68,68,0.14);border:1px solid rgba(239,68,68,0.35);color:#fca5a5;font-size:0.78rem;">⚠️ ${escapeHtml(message || 'فشلت عملية البناء')}</div>`;
         }

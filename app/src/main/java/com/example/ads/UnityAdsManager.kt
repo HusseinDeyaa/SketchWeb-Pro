@@ -39,6 +39,29 @@ object UnityAdsManager {
     private val _isRewardedReady = MutableStateFlow(false)
     val isRewardedReady: StateFlow<Boolean> = _isRewardedReady.asStateFlow()
 
+    private const val PREFS_NAME = "sketchweb_ad_free_prefs"
+    private const val KEY_AD_FREE_PLAN = "ad_free_plan_id"
+    private const val KEY_AD_FREE_EXPIRES_AT = "ad_free_expires_at_ms"
+
+    private val _isAdsRemoved = MutableStateFlow(false)
+    val isAdsRemoved: StateFlow<Boolean> = _isAdsRemoved.asStateFlow()
+
+    private val _adFreePlanId = MutableStateFlow("")
+    val adFreePlanId: StateFlow<String> = _adFreePlanId.asStateFlow()
+
+    private val _adFreeExpiresAtMs = MutableStateFlow(0L)
+    val adFreeExpiresAtMs: StateFlow<Long> = _adFreeExpiresAtMs.asStateFlow()
+
+    fun refreshEntitlement(context: Context) {
+        val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val expires = prefs.getLong(KEY_AD_FREE_EXPIRES_AT, 0L)
+        val plan = prefs.getString(KEY_AD_FREE_PLAN, "").orEmpty()
+        val active = expires > System.currentTimeMillis()
+        _isAdsRemoved.value = active
+        _adFreePlanId.value = if (active) plan else ""
+        _adFreeExpiresAtMs.value = if (active) expires else 0L
+    }
+
     @Volatile
     private var isInitializing = false
 
@@ -53,6 +76,7 @@ object UnityAdsManager {
 
     fun initialize(context: Context) {
         val appContext = context.applicationContext
+        refreshEntitlement(appContext)
         if (_isInitialized.value || UnityAds.isInitialized) {
             if (!_isInitialized.value) {
                 _isInitialized.value = true
@@ -161,7 +185,8 @@ object UnityAdsManager {
         force: Boolean = false,
         onClosed: () -> Unit = {}
     ) {
-        if (!_isInitialized.value || activity.isFinishing || activity.isDestroyed) {
+        refreshEntitlement(activity)
+        if (_isAdsRemoved.value || !_isInitialized.value || activity.isFinishing || activity.isDestroyed) {
             onClosed()
             return
         }
@@ -227,6 +252,12 @@ object UnityAdsManager {
         onUnavailable: () -> Unit = {},
         onClosed: () -> Unit = {}
     ) {
+        refreshEntitlement(activity)
+        if (_isAdsRemoved.value) {
+            onRewarded()
+            onClosed()
+            return
+        }
         if (!_isInitialized.value || activity.isFinishing || activity.isDestroyed || !_isRewardedReady.value) {
             loadRewarded()
             onUnavailable()

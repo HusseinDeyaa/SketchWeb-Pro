@@ -1670,8 +1670,8 @@
         bodyEl.innerHTML = `
           <div class="sw-mgr-card">
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-              <div><label style="font-size:0.78rem;color:var(--sw-muted);">Min SDK</label><input id="swBcMinSdk" class="sw-input" type="number" value="${escapeAttr(bc.minSdk || '24')}" style="direction:ltr;"></div>
-              <div><label style="font-size:0.78rem;color:var(--sw-muted);">Target SDK</label><input id="swBcTargetSdk" class="sw-input" type="number" value="${escapeAttr(bc.targetSdk || '35')}" style="direction:ltr;"></div>
+              <div><label style="font-size:0.78rem;color:var(--sw-muted);">Min SDK</label><input id="swBcMinSdk" class="sw-input" type="text" inputmode="numeric" lang="en" dir="ltr" data-en-num="1" value="${escapeAttr(toAsciiDigits(bc.minSdk || '24'))}" style="direction:ltr;"></div>
+              <div><label style="font-size:0.78rem;color:var(--sw-muted);">Target SDK</label><input id="swBcTargetSdk" class="sw-input" type="text" inputmode="numeric" lang="en" dir="ltr" data-en-num="1" value="${escapeAttr(toAsciiDigits(bc.targetSdk || '35'))}" style="direction:ltr;"></div>
             </div>
             <label style="font-size:0.78rem;color:var(--sw-muted);display:block;margin-top:10px;">Application class</label>
             <input id="swBcAppClass" class="sw-input" value="${escapeAttr(bc.appClass || '.SketchApplication')}" style="direction:ltr;">
@@ -1914,6 +1914,18 @@
 
     window.onAndroidBack = function() {
       if (_forceUpdateLocked && document.getElementById('modalOverlay').classList.contains('open')) return;
+      if (document.getElementById('swBuildProgressOverlay')?.classList.contains('open')) {
+        if (typeof closeBuildProgressOverlay === 'function') closeBuildProgressOverlay();
+        return;
+      }
+      if (document.getElementById('swViewEditScreen')?.classList.contains('active')) {
+        if (typeof closeViewEditScreen === 'function') closeViewEditScreen();
+        return;
+      }
+      if (document.getElementById('swViewsManagerScreen')?.classList.contains('active')) {
+        if (typeof closeViewsManagerScreen === 'function') closeViewsManagerScreen();
+        return;
+      }
       if (document.getElementById('nodePickerPopover')?.classList.contains('open')) { if (typeof closeNodePickerPopover === 'function') closeNodePickerPopover(); return; }
       if (document.getElementById('modalOverlay').classList.contains('open')) { closeModal(); return; }
       if (document.getElementById('swManagerScreen')?.classList.contains('active')) { closeSwManager(); return; }

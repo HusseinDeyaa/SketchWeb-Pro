@@ -42,6 +42,10 @@ interface SketchWebBridgeCallbacks {
     fun onShowRewardedAd()
     fun onShowInterstitialThenCallback(actionId: String)
     fun onShowRewardedThenCallback(actionId: String)
+    fun onInstallApk(fileName: String)
+    fun onPurchaseAdFreePlan(productId: String)
+    fun onRestoreAdFreePurchases()
+    fun onGetAdFreeStatus()
 }
 
 class SketchWebJsBridge(
@@ -202,6 +206,38 @@ class SketchWebJsBridge(
         if (safeId.isEmpty()) return
         scope.launch(Dispatchers.Main) {
             callbacks.onShowRewardedThenCallback(safeId)
+        }
+    }
+
+    @JavascriptInterface
+    fun installApk(fileName: String?) {
+        val safeName = fileName?.trim().orEmpty()
+        if (safeName.isEmpty()) return
+        scope.launch(Dispatchers.Main) {
+            callbacks.onInstallApk(safeName)
+        }
+    }
+
+    @JavascriptInterface
+    fun purchaseAdFreePlan(productId: String?) {
+        val safeId = productId?.trim().orEmpty()
+        if (safeId.isEmpty()) return
+        scope.launch(Dispatchers.Main) {
+            callbacks.onPurchaseAdFreePlan(safeId)
+        }
+    }
+
+    @JavascriptInterface
+    fun restoreAdFreePurchases() {
+        scope.launch(Dispatchers.Main) {
+            callbacks.onRestoreAdFreePurchases()
+        }
+    }
+
+    @JavascriptInterface
+    fun getAdFreeStatus() {
+        scope.launch(Dispatchers.Main) {
+            callbacks.onGetAdFreeStatus()
         }
     }
 
@@ -512,6 +548,25 @@ class SketchWebJsBridge(
         fun dispatchRewardedActionCallback(webView: WebView?, actionId: String, rewarded: Boolean) {
             if (webView == null || actionId.isBlank()) return
             val js = "if (typeof window.onNativeRewardedActionComplete === 'function') { window.onNativeRewardedActionComplete(${JSONObject.quote(actionId)}, $rewarded); }"
+            webView.evaluateJavascript(js, null)
+        }
+
+        fun dispatchBillingResultToWebView(
+            webView: WebView?,
+            success: Boolean,
+            message: String,
+            activePlanId: String,
+            expiresAtMs: Long
+        ) {
+            if (webView == null) return
+            val js = buildString {
+                append("if (typeof window.onBillingResult === 'function') { window.onBillingResult(")
+                append(success).append(", ")
+                append(JSONObject.quote(message)).append(", ")
+                append(JSONObject.quote(activePlanId)).append(", ")
+                append(expiresAtMs)
+                append("); }")
+            }
             webView.evaluateJavascript(js, null)
         }
 

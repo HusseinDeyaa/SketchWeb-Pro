@@ -71,6 +71,11 @@
           <div class="sw-menu-txt"><strong>البحث عن آخر تحديث للبرنامج</strong><span id="setUpdateDesc">التحقق المباشر من آخر تحديث (الحالي v1.0)</span></div>
           <span class="sw-menu-arrow">‹</span>
         </div>
+        <div class="sw-menu-row" onclick="openRemoveAdsModal()">
+          <div class="sw-menu-ico">👑</div>
+          <div class="sw-menu-txt"><strong>إزالة الإعلانات (Pro)</strong><span id="setProDesc">اشترك لإيقاف جميع الإعلانات — خطط مرنة من 1$</span></div>
+          <span class="sw-menu-arrow">‹</span>
+        </div>
         <div class="sw-menu-row" onclick="watchSupportRewardedVideoAd()">
           <div class="sw-menu-ico">🎬</div>
           <div class="sw-menu-txt"><strong>مشاهدة إعلان فيديو لدعم التطبيق</strong><span>Unity Ads • إعلان بمكافأة قصير لدعم التحديثات المستمرة</span></div>
@@ -226,7 +231,12 @@
       <div class="sw-canvas-wrap">
         <div class="sw-phone-frame">
           <div class="sw-android-statusbar"><span id="statusFileName">index.html</span><span>📶 🔋 100%</span></div>
+          <div class="sw-canvas-toolbar" id="swCanvasToolbar">
+            <span class="sw-canvas-drawer-ico" id="swCanvasDrawerIco" style="display:none;">☰</span>
+            <span id="swCanvasToolbarTitle">MainView</span>
+          </div>
           <div id="canvasHost"></div>
+          <div class="sw-canvas-fab" id="swCanvasFab" style="display:none;">+</div>
         </div>
       </div>
 
@@ -405,11 +415,15 @@
     <input type="file" id="swAssetAnyFileInput" multiple style="display:none" onchange="handleDirectAnyAssetInput(this)">
   </section>
 
+  <section class="screen sw-vm-screen" id="swViewsManagerScreen"></section>
+  <section class="screen sw-ve-screen" id="swViewEditScreen"></section>
+
   <div class="drawer-backdrop" id="drawerBackdrop" onclick="closeAllDrawers()"></div>
   <aside class="sw-drawer right" id="homeDrawer">
     <div class="drawer-logo-head"><span style="font-size:1.5rem;">⚡</span><span class="drawer-logo-title">SketchWeb Pro</span></div>
     <div class="drawer-scroll">
       <div class="sw-menu-row" onclick="closeAllDrawers(); openAdsenseAccountModal();"><div class="sw-menu-ico">👤</div><div class="sw-menu-txt"><strong>حساب Google والإعلانات</strong><span id="hdAccSub">تسجيل الدخول</span></div></div>
+      <div class="sw-menu-row" onclick="closeAllDrawers(); openRemoveAdsModal();"><div class="sw-menu-ico">👑</div><div class="sw-menu-txt"><strong>إزالة الإعلانات (Pro)</strong><span>خطط من 1$ بدون إعلانات</span></div></div>
       <div class="sw-menu-row" onclick="closeAllDrawers(); manualRestoreFromSW();"><div class="sw-menu-ico">📂</div><div class="sw-menu-txt"><strong>استعادة المشاريع من مجلد SW</strong><span>جلب المشاريع من /Download/SW/</span></div></div>
       <div class="sw-menu-row" onclick="closeAllDrawers(); openSettingsScreen();"><div class="sw-menu-ico">⚙️</div><div class="sw-menu-txt"><strong>الإعدادات</strong><span>التحديثات، المظهر، ومجلد العمل</span></div></div>
       <div class="sw-menu-row" onclick="closeAllDrawers(); openAboutModal();"><div class="sw-menu-ico">ℹ️</div><div class="sw-menu-txt"><strong>حول التطبيق</strong><span>معلومات النسخة وطريقة العمل</span></div></div>

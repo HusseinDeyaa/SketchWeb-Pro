@@ -130,6 +130,103 @@
       }
     }
 
+    const AD_FREE_PLANS = [
+      { id: 'remove_ads_1d', title: 'يوم واحد فقط', price: '1$', sub: 'إزالة الإعلانات لمدة 24 ساعة', badge: '' },
+      { id: 'remove_ads_7d', title: 'أسبوع كامل', price: '7$', sub: 'إزالة الإعلانات لمدة 7 أيام', badge: '' },
+      { id: 'remove_ads_30d', title: 'شهر كامل', price: '15$', sub: 'إزالة الإعلانات لمدة 30 يوماً', badge: 'شائع' },
+      { id: 'remove_ads_365d', title: 'سنة كاملة', price: '20$', sub: 'إزالة الإعلانات لمدة 365 يوماً', badge: 'الأفضل توفيراً', featured: true }
+    ];
+    let _selectedAdFreePlanId = 'remove_ads_365d';
+    let _adFreeStatusState = { active: false, planId: '', expiresAtMs: 0 };
+
+    function formatExpiryEn(ms) {
+      if (!ms || ms <= 0) return '';
+      try {
+        const d = new Date(ms);
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      } catch (_) { return ''; }
+    }
+
+    function openRemoveAdsModal() {
+      if (window.SketchWebBridge && typeof window.SketchWebBridge.getAdFreeStatus === 'function') {
+        try { window.SketchWebBridge.getAdFreeStatus(); } catch (_) {}
+      }
+      renderRemoveAdsModalContent();
+    }
+
+    function renderRemoveAdsModalContent(statusNote = '') {
+      const selPlan = AD_FREE_PLANS.find(p => p.id === _selectedAdFreePlanId) || AD_FREE_PLANS[3];
+      const activeHtml = _adFreeStatusState.active
+        ? `<div class="sw-pro-active-banner">✅ حسابك خالٍ من الإعلانات حالياً${_adFreeStatusState.expiresAtMs ? ` حتى ${formatExpiryEn(_adFreeStatusState.expiresAtMs)}` : ''}</div>`
+        : '';
+      const cardsHtml = AD_FREE_PLANS.map(p => `
+        <button type="button" class="sw-pro-card${_selectedAdFreePlanId === p.id ? ' selected' : ''}${p.featured ? ' featured' : ''}" onclick="_selectedAdFreePlanId='${p.id}'; renderRemoveAdsModalContent();">
+          ${p.badge ? `<span class="sw-pro-badge${p.featured ? ' gold' : ''}">${escapeHtml(p.badge)}</span>` : ''}
+          <div class="sw-pro-price" dir="ltr">${escapeHtml(p.price)}</div>
+          <div class="sw-pro-plan-title">${escapeHtml(p.title)}</div>
+          <div class="sw-pro-plan-sub">${escapeHtml(p.sub)}</div>
+        </button>
+      `).join('');
+
+      openModal('👑 إزالة الإعلانات — SketchWeb Pro', `
+        <div class="sw-pro-wrap">
+          <div class="sw-pro-hero">
+            <div class="sw-pro-crown">👑</div>
+            <div class="sw-pro-hero-title">اعمل بهدوء بدون أي إعلانات</div>
+            <div class="sw-pro-hero-sub">أوقف إعلانات البانر، الإعلانات البينية، وإعلانات الفيديو عند البناء والاستخراج.</div>
+          </div>
+          ${activeHtml}
+          <div class="sw-pro-perks">
+            <div>✔ إخفاء شريط البانر في كل الشاشات</div>
+            <div>✔ فتح وحفظ المشاريع بدون إعلانات بينية</div>
+            <div>✔ بناء واستخراج فوري بدون إعلان فيديو</div>
+          </div>
+          <div class="sw-pro-grid">${cardsHtml}</div>
+          <button type="button" class="sw-pro-buy-btn" onclick="requestPurchaseAdFreePlan('${selPlan.id}')">
+            متابعة الشراء — ${escapeHtml(selPlan.title)} (${escapeHtml(selPlan.price)})
+          </button>
+          <div class="sw-pro-footer-row">
+            <button type="button" class="sw-btn" style="flex:1;" onclick="requestRestoreAdFreePurchases()">🔄 استعادة المشتريات</button>
+            <button type="button" class="sw-btn" onclick="closeModal()">لاحقاً</button>
+          </div>
+          <div class="sw-pro-note" id="swProBillingNote">${escapeHtml(statusNote || 'الدفع الرسمي يتم عبر Google Play Billing. سيتم تفعيل الشراء الفعلي بمجرد ربط معرّفات المنتجات (Product IDs) في Google Play Console.')}</div>
+        </div>
+      `);
+    }
+
+    function requestPurchaseAdFreePlan(productId) {
+      if (window.SketchWebBridge && typeof window.SketchWebBridge.purchaseAdFreePlan === 'function') {
+        window.SketchWebBridge.purchaseAdFreePlan(productId);
+      } else {
+        renderRemoveAdsModalContent('⚠️ نظام الدفع غير متاح في المعاينة المحلية؛ يتطلب تفعيل Google Play Billing داخل التطبيق.');
+      }
+    }
+
+    function requestRestoreAdFreePurchases() {
+      if (window.SketchWebBridge && typeof window.SketchWebBridge.restoreAdFreePurchases === 'function') {
+        window.SketchWebBridge.restoreAdFreePurchases();
+      } else {
+        showToast('استعادة المشتريات متاحة داخل تطبيق Android');
+      }
+    }
+
+    window.onBillingResult = function(success, message, activePlanId, expiresAtMs) {
+      _adFreeStatusState = {
+        active: Boolean(success && expiresAtMs > Date.now()),
+        planId: activePlanId || '',
+        expiresAtMs: Number(expiresAtMs) || 0
+      };
+      const proDesc = document.getElementById('setProDesc');
+      if (proDesc) {
+        proDesc.textContent = _adFreeStatusState.active
+          ? `مفعّل بدون إعلانات حتى ${formatExpiryEn(_adFreeStatusState.expiresAtMs)}`
+          : 'اشترك لإيقاف جميع الإعلانات — خطط مرنة من 1$';
+      }
+      const noteEl = document.getElementById('swProBillingNote');
+      if (noteEl && message) noteEl.textContent = message;
+      if (message) showToast(message);
+    };
+
     async function fetchNotificationsInBackground() {
       try {
         const repo = normalizeGithubRepo((typeof GITHUB_UPDATE_REPO === 'string' && GITHUB_UPDATE_REPO) ? GITHUB_UPDATE_REPO : (appPrefs.githubRepo || ''));

@@ -722,7 +722,7 @@
       else if (node.type === 'otpview') { el = document.createElement('div'); for (let i = 0; i < 4; i++) el.innerHTML += `<input maxlength="1" readonly style="width:38px;height:42px;text-align:center;font-size:18px;border:1px solid #cbd5e1;border-radius:8px;">`; }
       else if (node.type === 'countdown') { el = document.createElement('div'); el.textContent = '⏳ ' + (node.props.text || '02:14:55'); }
       else if (node.type === 'analogclock') { el = document.createElement('div'); el.innerHTML = `<div style="position:absolute;left:50%;top:22%;width:2px;height:28%;background:#1e293b;transform:translateX(-50%);"></div><div style="position:absolute;left:50%;top:50%;width:24%;height:2px;background:#ef4444;"></div>`; }
-      else if (node.type === 'digitalclock') { el = document.createElement('div'); el.textContent = new Date().toLocaleTimeString(); }
+      else if (node.type === 'digitalclock') { el = document.createElement('div'); el.textContent = new Date().toLocaleTimeString('en-US', { hour12: false }); }
       else if (node.type === 'timepicker') { el = document.createElement('input'); el.type = 'time'; }
       else if (node.type === 'datepicker') { el = document.createElement('input'); el.type = 'date'; }
       else if (node.type === 'calendar') { el = document.createElement('div'); el.innerHTML = `<div style="text-align:center;font-weight:bold;margin-bottom:6px;">التقويم</div><div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center;">${Array.from({length:30},(_,i)=>`<span style="padding:3px;background:#f1f5f9;border-radius:4px;">${i+1}</span>`).join('')}</div>`; }
@@ -1423,7 +1423,7 @@
         <div style="direction:ltr;display:flex;flex-direction:column;gap:10px;">
           <div id="swPmAllWrap" style="display:${parsed.uniform ? 'block' : 'none'};">
             <div class="sw-dp-box">
-              <input id="swPmAll" type="number" value="${parsed.top}" oninput="liveUpdatePaddingMargin('${id}','${key}')" placeholder="0">
+              <input id="swPmAll" type="text" inputmode="numeric" lang="en" dir="ltr" data-en-num="1" value="${toAsciiDigits(parsed.top)}" oninput="liveUpdatePaddingMargin('${id}','${key}')" placeholder="0">
               <span>dp</span>
             </div>
           </div>
@@ -1432,10 +1432,10 @@
             <span>${allLabel}</span>
           </label>
           <div id="swPmFourWrap" style="display:${parsed.uniform ? 'none' : 'grid'};grid-template-columns:1fr 1fr;gap:8px;">
-            <div><small style="color:var(--sw-muted);">Left</small><div class="sw-dp-box"><input id="swPmLeft" type="number" value="${parsed.left}" oninput="liveUpdatePaddingMargin('${id}','${key}')"><span>dp</span></div></div>
-            <div><small style="color:var(--sw-muted);">Top</small><div class="sw-dp-box"><input id="swPmTop" type="number" value="${parsed.top}" oninput="liveUpdatePaddingMargin('${id}','${key}')"><span>dp</span></div></div>
-            <div><small style="color:var(--sw-muted);">Right</small><div class="sw-dp-box"><input id="swPmRight" type="number" value="${parsed.right}" oninput="liveUpdatePaddingMargin('${id}','${key}')"><span>dp</span></div></div>
-            <div><small style="color:var(--sw-muted);">Bottom</small><div class="sw-dp-box"><input id="swPmBottom" type="number" value="${parsed.bottom}" oninput="liveUpdatePaddingMargin('${id}','${key}')"><span>dp</span></div></div>
+            <div><small style="color:var(--sw-muted);">Left</small><div class="sw-dp-box"><input id="swPmLeft" type="text" inputmode="numeric" lang="en" dir="ltr" data-en-num="1" value="${toAsciiDigits(parsed.left)}" oninput="liveUpdatePaddingMargin('${id}','${key}')"><span>dp</span></div></div>
+            <div><small style="color:var(--sw-muted);">Top</small><div class="sw-dp-box"><input id="swPmTop" type="text" inputmode="numeric" lang="en" dir="ltr" data-en-num="1" value="${toAsciiDigits(parsed.top)}" oninput="liveUpdatePaddingMargin('${id}','${key}')"><span>dp</span></div></div>
+            <div><small style="color:var(--sw-muted);">Right</small><div class="sw-dp-box"><input id="swPmRight" type="text" inputmode="numeric" lang="en" dir="ltr" data-en-num="1" value="${toAsciiDigits(parsed.right)}" oninput="liveUpdatePaddingMargin('${id}','${key}')"><span>dp</span></div></div>
+            <div><small style="color:var(--sw-muted);">Bottom</small><div class="sw-dp-box"><input id="swPmBottom" type="text" inputmode="numeric" lang="en" dir="ltr" data-en-num="1" value="${toAsciiDigits(parsed.bottom)}" oninput="liveUpdatePaddingMargin('${id}','${key}')"><span>dp</span></div></div>
           </div>
           <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:6px;">
             <button type="button" class="sw-btn" onclick="cancelLiveEditModal()">Cancel</button>
@@ -1451,7 +1451,7 @@
       if (allW) allW.style.display = uniform ? 'block' : 'none';
       if (fourW) fourW.style.display = uniform ? 'none' : 'grid';
       if (!uniform) {
-        const v = document.getElementById('swPmAll')?.value || '0';
+        const v = toAsciiDigits(document.getElementById('swPmAll')?.value || '0');
         ['swPmLeft','swPmTop','swPmRight','swPmBottom'].forEach(elId => { const el = document.getElementById(elId); if (el) el.value = v; });
       }
       liveUpdatePaddingMargin(id, key);
@@ -1460,13 +1460,13 @@
       const uniform = Boolean(document.getElementById('swPmUniformChk')?.checked);
       let cssVal = '0px';
       if (uniform) {
-        const v = parseInt(document.getElementById('swPmAll')?.value || '0', 10) || 0;
+        const v = parseInt(toAsciiDigits(document.getElementById('swPmAll')?.value || '0'), 10) || 0;
         cssVal = `${v}px`;
       } else {
-        const l = parseInt(document.getElementById('swPmLeft')?.value || '0', 10) || 0;
-        const t = parseInt(document.getElementById('swPmTop')?.value || '0', 10) || 0;
-        const r = parseInt(document.getElementById('swPmRight')?.value || '0', 10) || 0;
-        const b = parseInt(document.getElementById('swPmBottom')?.value || '0', 10) || 0;
+        const l = parseInt(toAsciiDigits(document.getElementById('swPmLeft')?.value || '0'), 10) || 0;
+        const t = parseInt(toAsciiDigits(document.getElementById('swPmTop')?.value || '0'), 10) || 0;
+        const r = parseInt(toAsciiDigits(document.getElementById('swPmRight')?.value || '0'), 10) || 0;
+        const b = parseInt(toAsciiDigits(document.getElementById('swPmBottom')?.value || '0'), 10) || 0;
         cssVal = `${t}px ${r}px ${b}px ${l}px`;
       }
       applyNodeStyleLive(id, key, cssVal);
@@ -1481,7 +1481,7 @@
           <div style="text-align:center;font-size:2rem;font-weight:800;color:var(--sw-accent);" id="swWeightReadout">${cur}</div>
           <input id="swWeightSlider" type="range" min="0" max="10" step="1" value="${Math.min(10, Math.max(0, Math.round(cur)))}" style="width:100%;accent-color:var(--sw-accent);" oninput="updateWeightLive('${id}', this.value)">
           <div id="swWeightCustomWrap" style="display:none;">
-            <input id="swWeightCustomInp" type="number" step="0.5" min="0" class="sw-input" value="${cur}" placeholder="Enter custom weight..." oninput="updateWeightLive('${id}', this.value)">
+            <input id="swWeightCustomInp" type="text" inputmode="decimal" lang="en" dir="ltr" data-en-num="1" class="sw-input" value="${toAsciiDigits(cur)}" placeholder="Enter custom weight..." oninput="updateWeightLive('${id}', this.value)">
           </div>
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:4px;">
             <button type="button" class="sw-btn" onclick="const w=document.getElementById('swWeightCustomWrap'); if(w) w.style.display=w.style.display==='none'?'block':'none';">Custom</button>
@@ -1494,7 +1494,7 @@
       `, false, true);
     }
     function updateWeightLive(id, rawVal) {
-      const num = Math.max(0, parseFloat(rawVal) || 0);
+      const num = Math.max(0, parseFloat(toAsciiDigits(rawVal)) || 0);
       const out = document.getElementById('swWeightReadout');
       if (out) out.textContent = String(num);
       const sl = document.getElementById('swWeightSlider');
@@ -1507,7 +1507,7 @@
       const cur = f.node.style.weightSum || '0';
       openModal('Weight sum', `
         <div style="direction:ltr;">
-          <input id="swWeightSumInp" type="number" min="0" step="1" class="sw-input" value="${escapeAttr(cur)}" placeholder="0">
+          <input id="swWeightSumInp" type="text" inputmode="numeric" lang="en" dir="ltr" data-en-num="1" class="sw-input" value="${escapeAttr(toAsciiDigits(cur))}" placeholder="0">
           <div style="font-size:0.72rem;color:var(--sw-muted);margin-top:6px;">مجموع الأوزان الكلي لتوزيع العناصر داخل Linear</div>
           <div style="margin-top:12px;display:flex;justify-content:flex-end;gap:8px;">
             <button type="button" class="sw-btn" onclick="closeModal()">Cancel</button>
@@ -1518,7 +1518,7 @@
     }
     function saveWeightSum(id) {
       const f = findNodeAndParent(id); if (!f) return;
-      const val = document.getElementById('swWeightSumInp')?.value.trim() || '';
+      const val = toAsciiDigits(document.getElementById('swWeightSumInp')?.value.trim() || '');
       saveHistory();
       if (!val || val === '0') delete f.node.style.weightSum;
       else f.node.style.weightSum = val;
@@ -1674,7 +1674,7 @@
       openModal(title, `
         <div style="direction:ltr;display:flex;flex-direction:column;gap:12px;">
           <div style="display:flex;align-items:center;justify-content:center;gap:8px;">
-            <input id="swTfNumInput" type="number" step="${step}" value="${curNum}" class="sw-input" style="max-width:180px;text-align:center;font-size:1.25rem;font-weight:700;color:var(--sw-accent);margin:0;direction:ltr;" oninput="updateTransformLive('${id}','${key}',this.value,'${unit}')">
+            <input id="swTfNumInput" type="text" inputmode="decimal" lang="en" dir="ltr" data-en-num="1" value="${toAsciiDigits(curNum)}" class="sw-input" style="max-width:180px;text-align:center;font-size:1.25rem;font-weight:700;color:var(--sw-accent);margin:0;direction:ltr;" oninput="updateTransformLive('${id}','${key}',this.value,'${unit}')">
             ${unit ? `<span style="font-size:0.95rem;font-weight:700;color:var(--sw-muted);">${unit}</span>` : ''}
           </div>
           <div style="font-size:0.74rem;color:var(--sw-muted);text-align:center;">القيمة الافتراضية: ${defVal}${unit}</div>
@@ -1690,10 +1690,11 @@
       setTimeout(() => { const inp = document.getElementById('swTfNumInput'); if (inp) { inp.focus(); inp.select(); } }, 60);
     }
     function updateTransformLive(id, key, val, unit) {
+      const cleanVal = toAsciiDigits(val);
       const inp = document.getElementById('swTfNumInput');
-      if (inp && String(inp.value) !== String(val)) inp.value = val;
-      if (val === '' || val === '-' || val === '.' || val === '-.') return;
-      const num = parseFloat(val);
+      if (inp && String(inp.value) !== String(cleanVal)) inp.value = cleanVal;
+      if (cleanVal === '' || cleanVal === '-' || cleanVal === '.' || cleanVal === '-.') return;
+      const num = parseFloat(cleanVal);
       if (isNaN(num)) return;
       applyNodeStyleLive(id, key, unit ? (num + unit) : String(num));
     }
@@ -1845,31 +1846,46 @@
       showToast('تم حذف المكون المخصص 🗑️');
     }
 
-    // ===== مدير الصفحات والعروض (View / Custom View) المطابق لـ Sketchware Pro =====
+    // ===== مدير الصفحات والعروض (View / Custom View) + تعديل الصفحة المطابق لـ Sketchware Pro =====
+    function getNormalizedPageProps(pg) {
+      return {
+        statusBar: pg.statusBar !== false,
+        toolbar: pg.toolbar !== false,
+        drawer: Boolean(pg.drawer),
+        fab: Boolean(pg.fab),
+        orientation: pg.orientation || 'portrait',
+        keyboard: pg.keyboard || 'unspecified'
+      };
+    }
+
     function ensureProjectPages(proj = currentProject) {
       if (!proj) return;
       if (!Array.isArray(proj.pages) || !proj.pages.length) {
-        proj.pages = [{ id: 'main', name: 'index.html', title: 'MainView', tree: proj.tree || [] }];
+        proj.pages = [{ id: 'main', name: 'index.html', title: 'MainView', tree: proj.tree || [], statusBar: true, toolbar: true, drawer: false, fab: false, orientation: 'portrait', keyboard: 'unspecified' }];
       }
+      proj.pages.forEach(p => Object.assign(p, getNormalizedPageProps(p)));
       if (!Array.isArray(proj.customViews)) proj.customViews = [];
       if (!proj.activePageId) proj.activePageId = proj.pages[0].id;
     }
 
-    function syncActivePageToStore() {
-      if (!currentProject) return;
+    function getActivePageObj() {
+      if (!currentProject) return null;
       ensureProjectPages(currentProject);
       const isCustom = Boolean(currentProject.activeIsCustomView);
       const list = isCustom ? currentProject.customViews : currentProject.pages;
-      const cur = list.find(p => p.id === currentProject.activePageId) || currentProject.pages[0];
+      return list.find(p => p.id === currentProject.activePageId) || currentProject.pages[0] || null;
+    }
+
+    function syncActivePageToStore() {
+      if (!currentProject) return;
+      const cur = getActivePageObj();
       if (cur) cur.tree = currentProject.tree;
     }
 
     function updateActiveViewPill() {
       if (!currentProject) return;
-      ensureProjectPages(currentProject);
       const isCustom = Boolean(currentProject.activeIsCustomView);
-      const list = isCustom ? currentProject.customViews : currentProject.pages;
-      const cur = list.find(p => p.id === currentProject.activePageId) || currentProject.pages[0];
+      const cur = getActivePageObj();
       const name = cur ? cur.name : 'index.html';
       const pill = document.getElementById('activeViewPillLabel');
       const status = document.getElementById('statusFileName');
@@ -1877,43 +1893,255 @@
       if (pill) pill.textContent = name;
       if (status) status.textContent = name;
       if (sub) sub.textContent = isCustom ? `Custom View • ${name}` : name;
+
+      // مزامنة شاشة الهاتف الحية (StatusBar, Toolbar, Drawer, FAB) مع خصائص الصفحة
+      const props = cur ? getNormalizedPageProps(cur) : { statusBar: true, toolbar: true, drawer: false, fab: false };
+      const statusBarEl = document.querySelector('.sw-android-statusbar');
+      const toolbarEl = document.getElementById('swCanvasToolbar');
+      const drawerIcoEl = document.getElementById('swCanvasDrawerIco');
+      const toolbarTitleEl = document.getElementById('swCanvasToolbarTitle');
+      const fabEl = document.getElementById('swCanvasFab');
+      if (statusBarEl) statusBarEl.style.display = (!isCustom && props.statusBar) ? 'flex' : 'none';
+      if (toolbarEl) toolbarEl.style.display = (!isCustom && props.toolbar) ? 'flex' : 'none';
+      if (drawerIcoEl) drawerIcoEl.style.display = (!isCustom && props.drawer) ? 'inline-flex' : 'none';
+      if (toolbarTitleEl) toolbarTitleEl.textContent = (cur && cur.title) ? cur.title : name;
+      if (fabEl) fabEl.style.display = (!isCustom && props.fab) ? 'flex' : 'none';
+    }
+
+    function pageDisplayBaseName(name) {
+      return String(name || 'main').replace(/\.(html|htm|xml)$/i, '');
+    }
+
+    function pageClassLabel(name, isCustom) {
+      const base = pageDisplayBaseName(name).replace(/[^a-zA-Z0-9]+/g, ' ').trim()
+        .split(/\s+/).map(w => w ? w[0].toUpperCase() + w.slice(1) : '').join('') || 'Main';
+      return isCustom ? `${base}.xml` : `${base}Activity.java`;
+    }
+
+    function buildMiniPhonePreviewHtml(props, count = 2, isCustom = false) {
+      if (isCustom) {
+        return `
+          <div class="sw-vm-phone custom">
+            <div class="sw-vm-phone-body" style="padding:10px 6px;">
+              ${Array.from({ length: Math.min(4, Math.max(2, count)) }).map(() => `<div class="sw-vm-skel"></div>`).join('')}
+            </div>
+          </div>`;
+      }
+      const p = getNormalizedPageProps(props || {});
+      return `
+        <div class="sw-vm-phone">
+          ${p.statusBar ? '<div class="sw-vm-ph-status"></div>' : ''}
+          ${p.toolbar ? `<div class="sw-vm-ph-toolbar">${p.drawer ? '<span class="sw-vm-ph-ham">≡</span>' : ''}<span class="sw-vm-ph-tbar-line"></span></div>` : ''}
+          <div class="sw-vm-phone-body">
+            ${p.drawer ? '<div class="sw-vm-ph-drawer"></div>' : ''}
+            <div style="flex:1;display:flex;flex-direction:column;gap:4px;">
+              ${Array.from({ length: Math.min(3, Math.max(1, count)) }).map(() => `<div class="sw-vm-skel"></div>`).join('')}
+            </div>
+            ${p.fab ? '<span class="sw-vm-ph-fab"></span>' : ''}
+          </div>
+          ${p.keyboard === 'visible' ? '<div class="sw-vm-ph-kb"></div>' : ''}
+        </div>`;
     }
 
     let _viewsModalTab = 'view';
+    let _editViewState = null;
+
+    function closeViewsManagerScreen() {
+      const scr = document.getElementById('swViewsManagerScreen');
+      if (scr) scr.classList.remove('active');
+    }
+
+    function closeViewEditScreen() {
+      const scr = document.getElementById('swViewEditScreen');
+      if (scr) scr.classList.remove('active');
+      _editViewState = null;
+    }
+
     function openViewsManagerModal(tab = null) {
       if (!currentProject) return;
       syncActivePageToStore();
       if (tab) _viewsModalTab = tab;
       const isCustom = _viewsModalTab === 'custom';
       const list = isCustom ? currentProject.customViews : currentProject.pages;
+      const scr = document.getElementById('swViewsManagerScreen');
+      if (!scr) return;
+
       const cardsHtml = list.length ? list.map(pg => {
         const isActive = currentProject.activePageId === pg.id && Boolean(currentProject.activeIsCustomView) === isCustom;
         const count = (pg.tree || []).length;
+        const xmlLabel = isCustom ? pg.name : (pageDisplayBaseName(pg.name) + '.xml');
+        const subLabel = isCustom ? `${count} widgets` : pageClassLabel(pg.name, false);
+        const canEdit = !isCustom;
+        const canDelete = pg.id !== 'main';
         return `
-          <div class="sw-view-card${isActive ? ' active' : ''}" onclick="switchActivePage('${escapeJs(pg.id)}', ${isCustom})">
-            <div class="sw-mini-phone">
-              <div class="sw-mini-phone-bar"></div>
-              <div style="padding:3px;display:flex;flex-direction:column;gap:2px;">
-                ${Array.from({length: Math.min(4, Math.max(1, count))}).map(() => `<div style="height:4px;background:#cbd5e1;border-radius:2px;"></div>`).join('')}
-              </div>
+          <div class="sw-vm-card${isActive ? ' active' : ''}" onclick="switchActivePage('${escapeJs(pg.id)}', ${isCustom})">
+            <div class="sw-vm-card-top">
+              ${canEdit ? `<button type="button" class="sw-vm-edit-btn" title="Edit view" onclick="event.stopPropagation(); openEditViewScreen('${escapeJs(pg.id)}', false)">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 20h9M16.5 3.5a2.121 2.121 0 113 3L7 19l-4 1 1-4 12.5-12.5z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>` : '<span></span>'}
+              ${canDelete ? `<button type="button" class="sw-vm-del-btn" title="Delete view" onclick="event.stopPropagation(); deleteProjectPage('${escapeJs(pg.id)}', ${isCustom})">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M3 6h18M8 6V4h8v2m2 0v14H6V6h12z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>` : ''}
             </div>
-            <div style="flex:1;min-width:0;">
-              <strong style="display:block;font-size:0.86rem;color:var(--sw-text);">${escapeHtml(pg.name)}</strong>
-              <span style="font-size:0.72rem;color:var(--sw-muted);">${count} عنصر${isActive ? ' • النشط الآن' : ''}</span>
-            </div>
-            ${pg.id !== 'main' ? `<button type="button" class="sw-btn danger" style="padding:4px 8px;font-size:0.72rem;" onclick="event.stopPropagation(); deleteProjectPage('${escapeJs(pg.id)}', ${isCustom})">🗑️</button>` : ''}
-          </div>
-        `;
-      }).join('') : `<div style="text-align:center;color:var(--sw-muted);padding:20px;font-size:0.8rem;">لا توجد عروض مخصصة بعد — اضغط "＋ Create new view" لإضافة واحد</div>`;
+            <div class="sw-vm-phone-wrap">${buildMiniPhonePreviewHtml(pg, count, isCustom)}</div>
+            <div class="sw-vm-card-title">${escapeHtml(xmlLabel)}</div>
+            <div class="sw-vm-card-sub">${escapeHtml(subLabel)}</div>
+          </div>`;
+      }).join('') : `<div class="sw-vm-empty">No ${isCustom ? 'custom views' : 'views'} yet.<br>Tap <b>+ Create new ${isCustom ? 'custom view' : 'view'}</b> below to add one.</div>`;
 
-      openModal('الصفحات والعروض (Views)', `
-        <div class="sw-seg-tabs" style="direction:ltr;">
-          <button type="button" class="sw-seg-tab${!isCustom?' active':''}" onclick="openViewsManagerModal('view')">View (${currentProject.pages.length})</button>
-          <button type="button" class="sw-seg-tab${isCustom?' active':''}" onclick="openViewsManagerModal('custom')">Custom View (${currentProject.customViews.length})</button>
+      scr.innerHTML = `
+        <header class="sw-vm-header">
+          <button type="button" class="sw-vm-back" onclick="closeViewsManagerScreen()" title="Back">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M19 12H5M12 19l-7-7 7-7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <div class="sw-vm-title">Views</div>
+          <span style="width:40px;"></span>
+        </header>
+        <div class="sw-vm-seg">
+          <button type="button" class="sw-vm-seg-btn${!isCustom ? ' active' : ''}" onclick="openViewsManagerModal('view')">View</button>
+          <button type="button" class="sw-vm-seg-btn${isCustom ? ' active' : ''}" onclick="openViewsManagerModal('custom')">Custom View</button>
         </div>
-        <div style="display:flex;flex-direction:column;gap:8px;max-height:46vh;overflow-y:auto;">${cardsHtml}</div>
-        <button type="button" class="sw-btn primary" style="width:100%;margin-top:12px;" onclick="openCreateNewViewModal(${isCustom})">＋ Create new ${isCustom ? 'custom view' : 'view'}</button>
-      `, false, true);
+        <div class="sw-vm-grid">${cardsHtml}</div>
+        <button type="button" class="sw-vm-fab" onclick="openCreateNewViewModal(${isCustom})">
+          <span style="font-size:1.25rem;line-height:1;">＋</span>
+          <span>Create new ${isCustom ? 'custom view' : 'view'}</span>
+        </button>
+      `;
+      scr.classList.add('active');
+    }
+
+    function openEditViewScreen(pageId, isCustom = false) {
+      if (!currentProject) return;
+      ensureProjectPages(currentProject);
+      const list = isCustom ? currentProject.customViews : currentProject.pages;
+      const pg = list.find(p => p.id === pageId);
+      if (!pg) return;
+      const props = getNormalizedPageProps(pg);
+      _editViewState = {
+        pageId,
+        isCustom,
+        isNew: false,
+        name: pageDisplayBaseName(pg.name),
+        statusBar: props.statusBar,
+        toolbar: props.toolbar,
+        drawer: props.drawer,
+        fab: props.fab,
+        orientation: props.orientation,
+        keyboard: props.keyboard
+      };
+      renderEditViewScreen();
+    }
+
+    function renderEditViewScreen() {
+      const scr = document.getElementById('swViewEditScreen');
+      const st = _editViewState;
+      if (!scr || !st) return;
+      const heading = st.isNew ? 'Create new view' : `Edit ${st.name}`;
+      const isMain = !st.isNew && st.pageId === 'main';
+      scr.innerHTML = `
+        <header class="sw-ve-header">
+          <button type="button" class="sw-vm-back" onclick="closeViewEditScreen()" title="Back">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M19 12H5M12 19l-7-7 7-7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <div class="sw-ve-title">${escapeHtml(heading)}</div>
+        </header>
+        <div class="sw-ve-body">
+          <div class="sw-ve-preview-box">
+            <div id="swVePhonePreview">${buildMiniPhonePreviewHtml(st, 3, false)}</div>
+            <div class="sw-ve-toggles">
+              <label class="sw-ve-chk"><input type="checkbox" ${st.statusBar ? 'checked' : ''} onchange="_editViewState.statusBar=this.checked; refreshEditViewPreview();"><span>StatusBar</span></label>
+              <label class="sw-ve-chk"><input type="checkbox" ${st.toolbar ? 'checked' : ''} onchange="_editViewState.toolbar=this.checked; refreshEditViewPreview();"><span>Toolbar</span></label>
+              <label class="sw-ve-chk"><input type="checkbox" ${st.drawer ? 'checked' : ''} onchange="_editViewState.drawer=this.checked; refreshEditViewPreview();"><span>Drawer</span></label>
+              <label class="sw-ve-chk"><input type="checkbox" ${st.fab ? 'checked' : ''} onchange="_editViewState.fab=this.checked; refreshEditViewPreview();"><span>FAB</span></label>
+            </div>
+          </div>
+
+          <div class="sw-ve-field">
+            <label>Enter name</label>
+            <input id="swVeNameInp" type="text" lang="en" dir="ltr" value="${escapeAttr(st.name)}" ${isMain ? 'readonly' : ''} placeholder="Enter view name" oninput="_editViewState.name=this.value">
+            <small>${isMain ? 'Main page name cannot be changed' : 'Only letters, numbers and underscore (a-z, 0-9, _)'}</small>
+          </div>
+
+          <div class="sw-ve-group">
+            <div class="sw-ve-group-title">Screen orientation</div>
+            <div class="sw-ve-seg">
+              ${['portrait','landscape','both'].map(opt => `<button type="button" class="sw-ve-seg-btn${st.orientation === opt ? ' active' : ''}" onclick="_editViewState.orientation='${opt}'; renderEditViewScreen();">${opt[0].toUpperCase() + opt.slice(1)}</button>`).join('')}
+            </div>
+          </div>
+
+          <div class="sw-ve-group">
+            <div class="sw-ve-group-title">Keyboard settings</div>
+            <div class="sw-ve-seg">
+              ${['unspecified','visible','hidden'].map(opt => `<button type="button" class="sw-ve-seg-btn${st.keyboard === opt ? ' active' : ''}" onclick="_editViewState.keyboard='${opt}'; renderEditViewScreen();">${opt[0].toUpperCase() + opt.slice(1)}</button>`).join('')}
+            </div>
+          </div>
+        </div>
+        <div class="sw-ve-footer">
+          <button type="button" class="sw-ve-cancel" onclick="closeViewEditScreen()">Cancel</button>
+          <button type="button" class="sw-ve-save" onclick="saveEditViewScreen()">Save</button>
+        </div>
+      `;
+      scr.classList.add('active');
+    }
+
+    function refreshEditViewPreview() {
+      const box = document.getElementById('swVePhonePreview');
+      if (box && _editViewState) box.innerHTML = buildMiniPhonePreviewHtml(_editViewState, 3, false);
+    }
+
+    function saveEditViewScreen() {
+      if (!currentProject || !_editViewState) return;
+      const st = _editViewState;
+      const rawName = (document.getElementById('swVeNameInp')?.value ?? st.name).trim();
+      const clean = rawName.replace(/[^a-zA-Z0-9_-]/g, '_').replace(/^_+|_+$/g, '');
+      if (!clean) return showToast('Enter a valid view name');
+      ensureProjectPages(currentProject);
+      const list = st.isCustom ? currentProject.customViews : currentProject.pages;
+      const fileName = st.isCustom ? (clean.endsWith('.xml') ? clean : clean + '.xml') : (clean.endsWith('.html') ? clean : clean + '.html');
+
+      if (st.isNew) {
+        if (list.some(p => p.name === fileName)) return showToast('هذا الاسم موجود بالفعل');
+        const newPg = {
+          id: (st.isCustom ? 'cv_' : 'pg_') + Date.now(),
+          name: fileName,
+          title: clean,
+          tree: [],
+          statusBar: st.statusBar,
+          toolbar: st.toolbar,
+          drawer: st.drawer,
+          fab: st.fab,
+          orientation: st.orientation,
+          keyboard: st.keyboard
+        };
+        list.push(newPg);
+        autoSaveCurrent();
+        closeViewEditScreen();
+        closeViewsManagerScreen();
+        switchActivePage(newPg.id, st.isCustom);
+        return;
+      }
+
+      const pg = list.find(p => p.id === st.pageId);
+      if (!pg) return closeViewEditScreen();
+      if (pg.id !== 'main' && fileName !== pg.name && list.some(p => p.id !== pg.id && p.name === fileName)) {
+        return showToast('هذا الاسم موجود بالفعل');
+      }
+      if (pg.id !== 'main') {
+        pg.name = fileName;
+        pg.title = clean;
+      }
+      pg.statusBar = Boolean(st.statusBar);
+      pg.toolbar = Boolean(st.toolbar);
+      pg.drawer = Boolean(st.drawer);
+      pg.fab = Boolean(st.fab);
+      pg.orientation = st.orientation;
+      pg.keyboard = st.keyboard;
+      autoSaveCurrent();
+      closeViewEditScreen();
+      updateActiveViewPill();
+      renderCanvas();
+      openViewsManagerModal(st.isCustom ? 'custom' : 'view');
+      showToast('View saved ✅');
     }
 
     function switchActivePage(pageId, isCustom) {
@@ -1927,23 +2155,41 @@
       currentProject.tree = Array.isArray(target.tree) ? target.tree : [];
       selectedId = null;
       closeModal();
+      closeViewEditScreen();
+      closeViewsManagerScreen();
       updateActiveViewPill();
       renderCanvas();
       showToast(`تم فتح ${target.name} 📱`);
     }
 
     function openCreateNewViewModal(isCustom) {
-      swPrompt(isCustom ? 'اسم العرض المخصص (Custom View):' : 'اسم الصفحة الجديدة (مثال: about أو second):', isCustom ? 'custom_item' : 'page2', (raw) => {
+      if (!isCustom) {
+        _editViewState = {
+          pageId: null,
+          isCustom: false,
+          isNew: true,
+          name: 'page' + ((currentProject.pages || []).length + 1),
+          statusBar: true,
+          toolbar: true,
+          drawer: false,
+          fab: false,
+          orientation: 'portrait',
+          keyboard: 'unspecified'
+        };
+        renderEditViewScreen();
+        return;
+      }
+      swPrompt('اسم العرض المخصص (Custom View):', 'custom_item', (raw) => {
         const clean = String(raw || '').trim().replace(/[^a-zA-Z0-9_-]/g, '_');
         if (!clean) return;
         ensureProjectPages(currentProject);
-        const fileName = isCustom ? (clean.endsWith('.xml') ? clean : clean + '.xml') : (clean.endsWith('.html') ? clean : clean + '.html');
-        const list = isCustom ? currentProject.customViews : currentProject.pages;
+        const fileName = clean.endsWith('.xml') ? clean : clean + '.xml';
+        const list = currentProject.customViews;
         if (list.some(p => p.name === fileName)) return showToast('هذا الاسم موجود بالفعل');
-        const newPg = { id: (isCustom ? 'cv_' : 'pg_') + Date.now(), name: fileName, title: clean, tree: [] };
+        const newPg = { id: 'cv_' + Date.now(), name: fileName, title: clean, tree: [] };
         list.push(newPg);
         autoSaveCurrent();
-        switchActivePage(newPg.id, isCustom);
+        switchActivePage(newPg.id, true);
       });
     }
 

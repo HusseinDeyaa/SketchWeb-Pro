@@ -1260,23 +1260,74 @@
       `);
     }
 
+    function getAllowedViewFilterForBlock(tpl) {
+      const t = String(tpl || '').trim();
+      const tl = t.toLowerCase();
+      if (tl.startsWith('webview ')) {
+        return { label: 'WebView', match: v => v.type === 'webview' };
+      }
+      if (tl.startsWith('adview ') || tl.includes('ad unit')) {
+        return { label: 'AdView', match: v => String(v.type || '').startsWith('ad_') };
+      }
+      if (tl.includes('setimage') || tl.startsWith('set image of')) {
+        return { label: 'ImageView', match: v => v.type === 'imageview' || v.type === 'avatar' };
+      }
+      if (tl.includes('setvideo') || tl.startsWith('set video of')) {
+        return { label: 'VideoView', match: v => v.type === 'video' };
+      }
+      if (tl.includes('setaudio') || tl.startsWith('set audio of')) {
+        return { label: 'AudioPlayer', match: v => v.type === 'audio' };
+      }
+      if (tl.includes('playmedia') || tl.includes('pausemedia') || tl.startsWith('play media') || tl.startsWith('pause media')) {
+        return { label: 'Video / Audio', match: v => v.type === 'video' || v.type === 'audio' };
+      }
+      if (tl.startsWith('show %l in ') || tl.startsWith('show list %l in ')) {
+        return { label: 'List / Grid / Spinner', match: v => ['listview', 'gridview', 'recyclerview', 'spinner', 'textview', 'linear_v'].includes(v.type) };
+      }
+      if (tl.includes('requestfocus') || tl.startsWith('focus view')) {
+        return { label: 'Input / Focusable View', match: v => ['edittext', 'textarea', 'autocomplete', 'searchview', 'button', 'outline_btn', 'checkbox', 'switch', 'radiobutton', 'spinner'].includes(v.type) };
+      }
+      if (tl.includes('settext') || tl.includes('appendtext') || tl.includes('append text') ||
+          tl.includes('sethtml') || tl.includes('settextcolor') || tl.includes('settextsize') ||
+          tl.startsWith('get text of') || tl.includes('into %v')) {
+        return {
+          label: 'Text / Display View',
+          match: v => !['webview', 'video', 'audio', 'imageview', 'avatar', 'spacer', 'divider', 'mapview', 'youtube'].includes(v.type) && !String(v.type || '').startsWith('ad_')
+        };
+      }
+      return { label: 'View', match: () => true };
+    }
+
+    function filterViewsForBlock(tpl, projViews) {
+      const rule = getAllowedViewFilterForBlock(tpl);
+      const matched = (projViews || []).filter(rule.match);
+      return { rule, matched };
+    }
+
     function buildDefaultSlots(t, presetValues, projViews) {
       const slots = [];
       const matches = t.match(/%([sbnvlm])/g) || [];
       const firstVar = (currentProject && currentProject.variables && currentProject.variables[0]) || 'myVar';
       const firstList = (currentProject && currentProject.lists && currentProject.lists[0]) || 'myList';
+      const { matched: filteredViews } = filterViewsForBlock(t, projViews);
       matches.forEach((m, idx) => {
         if (presetValues && presetValues[idx] !== undefined) {
           slots.push(presetValues[idx]);
           return;
         }
         const k = m.charAt(1);
-        if (k === 'v') slots.push(projViews[0] ? projViews[0].id : 'view1');
+        if (k === 'v') slots.push(filteredViews[0] ? filteredViews[0].id : (projViews[0] ? projViews[0].id : 'view1'));
         else if (k === 'm') slots.push(firstVar);
         else if (k === 'l') slots.push(firstList);
         else if (k === 'n') slots.push(t.includes('ms') ? '1000' : (t.includes('repeat') ? '5' : '1'));
         else if (k === 'b') slots.push('true');
         else if (t === 'add source directly %s') slots.push('// اكتب كود JavaScript هنا');
+        else if (t.toLowerCase().includes('loadurl') || t.toLowerCase().includes('load url') || t.toLowerCase().includes('openurl')) slots.push('https://example.com');
+        else if (t.toLowerCase().includes('loadhtml') || t.toLowerCase().includes('load html')) slots.push('<h1>Hello SketchWeb</h1>');
+        else if (t.toLowerCase().includes('loadasset') || t.toLowerCase().includes('load asset')) {
+          const firstHtml = ((currentProject && currentProject.files) || []).find(f => /\.html?$/i.test(f.name));
+          slots.push(firstHtml ? firstHtml.name : 'index.html');
+        }
         else slots.push(idx === 0 && (t.startsWith('set ') || t.startsWith('calc ') || t.startsWith('check ') || t.startsWith('logic ')) ? firstVar : 'hello');
       });
       return slots;
@@ -1299,7 +1350,11 @@
       if (t === 'break' && openLoop === 0) return showToast('⚠️ بلوك (break) يُستخدم داخل الحلقات فقط!');
 
       const projViews = collectProjectViews();
-      if (t.includes('%v') && !projViews.length) return showToast('⚠️ اسحب عنصراً إلى شاشة التصميم أولاً!');
+      if (t.includes('%v')) {
+        if (!projViews.length) return showToast('⚠️ اسحب عنصراً إلى شاشة التصميم أولاً!');
+        const { rule, matched } = filterViewsForBlock(t, projViews);
+        if (!matched.length) return showToast(`⚠️ أضف عنصر ${rule.label} في شاشة التصميم أولاً!`);
+      }
 
       const col = BLK_CATS[ci] ? BLK_CATS[ci][1] : '#EE7D16';
       const mk = (tpl, vals = null) => ({
@@ -1403,8 +1458,12 @@
       const curVal = blk.values[slotIdx] || '';
 
       if (slotType === 'v') {
-        const views = collectProjectViews();
-        openModal('Select View', `<div style="display:flex;flex-direction:column;gap:6px;">${views.map(v => `<div class="sw-menu-row" style="background:var(--sw-surface-2);border:1px solid var(--sw-border);border-radius:8px;padding:8px 10px;" onclick="saveBlockSlotVal(${blockIdx}, ${slotIdx}, '${escapeJs(v.id)}')"><div class="sw-menu-txt"><strong>${escapeHtml(v.id)}</strong><span>${escapeHtml(v.type)}${v.name ? ' • ' + escapeHtml(v.name) : ''}</span></div></div>`).join('')}</div>`);
+        const allViews = collectProjectViews();
+        const { rule, matched } = filterViewsForBlock(blk.t, allViews);
+        const listHtml = matched.length
+          ? matched.map(v => `<div class="sw-menu-row" style="background:var(--sw-surface-2);border:1px solid var(--sw-border);border-radius:8px;padding:8px 10px;" onclick="saveBlockSlotVal(${blockIdx}, ${slotIdx}, '${escapeJs(v.id)}')"><div class="sw-menu-txt"><strong>${escapeHtml(v.id)}</strong><span>${escapeHtml(v.type)}${v.name ? ' • ' + escapeHtml(v.name) : ''}</span></div></div>`).join('')
+          : `<div style="padding:14px;text-align:center;color:var(--sw-muted);font-size:0.82rem;border:1px dashed var(--sw-border);border-radius:8px;">لا يوجد عنصر <b>${escapeHtml(rule.label)}</b> في هذه الصفحة حالياً.<br>أضف عنصر ${escapeHtml(rule.label)} في شاشة التصميم أولاً.</div>`;
+        openModal(`Select ${rule.label}`, `<div style="display:flex;flex-direction:column;gap:6px;">${listHtml}</div>`);
       } else if (slotType === 'm') {
         const vars = currentProject.variables || [];
         openModal('Select Variable', `
@@ -1745,13 +1804,13 @@
         } else if (t === '%v scrollIntoView' || t === 'scroll to view %v') {
           js += `${indent}(function(){ var el=document.getElementById(${JSON.stringify(v[0]||'view1')}); if(el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); })();\n`;
         } else if (t === 'WebView %v loadUrl %s' || t === 'webview %v load url %s') {
-          js += `${indent}(function(){ var el=document.getElementById(${JSON.stringify(v[0]||'webview1')}); if(el){ el.removeAttribute('srcdoc'); el.src=${JSON.stringify(v[1]||'https://example.com')}; } })();\n`;
+          js += `${indent}window.__swWebLoad(${JSON.stringify(v[0]||'webview1')}, ${jsExprOrString(v[1]||'https://example.com')}, 'url');\n`;
         } else if (t === 'WebView %v loadAsset %s' || t === 'webview %v load asset %s') {
-          js += `${indent}(function(){ var el=document.getElementById(${JSON.stringify(v[0]||'webview1')}); if(el){ var c=window.__swResolveAssetText(${JSON.stringify(v[1]||'')}); if(c!==null){ el.srcdoc=c; } else { el.src=window.__swResolveAsset(${JSON.stringify(v[1]||'')}); } } })();\n`;
+          js += `${indent}window.__swWebLoad(${JSON.stringify(v[0]||'webview1')}, ${jsExprOrString(v[1]||'')}, 'asset');\n`;
         } else if (t === 'WebView %v loadHtml %s' || t === 'webview %v load html %s') {
-          js += `${indent}(function(){ var el=document.getElementById(${JSON.stringify(v[0]||'webview1')}); if(el) el.srcdoc=${JSON.stringify(v[1]||'<h1>Hello</h1>')}; })();\n`;
+          js += `${indent}window.__swWebLoad(${JSON.stringify(v[0]||'webview1')}, ${jsExprOrString(v[1]||'<h1>Hello</h1>')}, 'html');\n`;
         } else if (t === 'WebView %v getUrl into %m') {
-          js += `${indent}(function(){ var el=document.getElementById(${JSON.stringify(v[0]||'webview1')}); window.${sanitizeVarName(v[1],'url')} = el ? (el.src || '') : ''; })();\n`;
+          js += `${indent}(function(){ var el=document.getElementById(${JSON.stringify(v[0]||'webview1')}); window.${sanitizeVarName(v[1],'url')} = el ? (el.dataset.swUrl || el.src || '') : ''; })();\n`;
         } else if (t === 'WebView %v getProgress into %m') {
           js += `${indent}window.${sanitizeVarName(v[1],'progress')} = 100;\n`;
         } else if (t === 'WebView %v setCacheMode %s') {
@@ -1761,11 +1820,11 @@
         } else if (t === 'WebView %v canGoForward into %m') {
           js += `${indent}window.${sanitizeVarName(v[1],'canFwd')} = false;\n`;
         } else if (t === 'WebView %v goBack') {
-          js += `${indent}(function(){ var el=document.getElementById(${JSON.stringify(v[0]||'webview1')}); try{ if(el && el.contentWindow) el.contentWindow.history.back(); }catch(e){} })();\n`;
+          js += `${indent}(function(){ var el=document.getElementById(${JSON.stringify(v[0]||'webview1')}); if(!el) return; try{ el.contentWindow.history.back(); }catch(e){ var h=el._swHist||[]; if(h.length>1){ h.pop(); window.__swWebLoad(el.id, h[h.length-1], 'url', true); } } })();\n`;
         } else if (t === 'WebView %v goForward') {
           js += `${indent}(function(){ var el=document.getElementById(${JSON.stringify(v[0]||'webview1')}); try{ if(el && el.contentWindow) el.contentWindow.history.forward(); }catch(e){} })();\n`;
         } else if (t === 'WebView %v reload') {
-          js += `${indent}(function(){ var el=document.getElementById(${JSON.stringify(v[0]||'webview1')}); if(el && el.src){ el.src = el.src; } })();\n`;
+          js += `${indent}(function(){ var el=document.getElementById(${JSON.stringify(v[0]||'webview1')}); if(!el) return; if(el.srcdoc){ var d=el.srcdoc; el.srcdoc=''; el.srcdoc=d; } else if(el.src){ var s=el.src; el.src=''; el.src=s; } })();\n`;
         } else if (t === 'WebView %v stopLoading') {
           js += `${indent}(function(){ var el=document.getElementById(${JSON.stringify(v[0]||'webview1')}); try{ if(el && el.contentWindow) el.contentWindow.stop(); }catch(e){} })();\n`;
         } else if (t === 'WebView %v clearCache') {
@@ -1871,8 +1930,10 @@
       fullJs += `window.__swTextFiles = ${JSON.stringify(textFileMap)};\n`;
       fullJs += `window.__swStrings = window.__swStrings || { app_name: ${JSON.stringify(proj.name || 'App')} };\n`;
       fullJs += `window.__swFs = { _k: function(p){ return 'sw_fs_' + String(p || ''); }, read: function(p){ return localStorage.getItem(this._k(p)) || ''; }, write: function(p, s){ localStorage.setItem(this._k(p), String(s ?? '')); }, copy: function(a, b){ this.write(b, this.read(a)); }, copyDir: function(a, b){ var p1=this._k(a), p2=this._k(b); Object.keys(localStorage).forEach(function(k){ if(k.indexOf(p1)===0) localStorage.setItem(p2+k.slice(p1.length), localStorage.getItem(k)||''); }); }, move: function(a, b){ this.copy(a, b); this.del(a); }, del: function(p){ localStorage.removeItem(this._k(p)); }, exists: function(p){ return localStorage.getItem(this._k(p)) !== null; }, mkdir: function(p){ localStorage.setItem(this._k(p)+'/.dir', '1'); } };\n`;
-      fullJs += `window.__swResolveAsset = function(s){ return window.__swAssets[s] || s; };\n`;
-      fullJs += `window.__swResolveAssetText = function(s){ return (s in window.__swTextFiles) ? window.__swTextFiles[s] : null; };\n`;
+      fullJs += `window.__swResolveAsset = function(s){ var k=String(s||'').trim(); if(!k) return ''; if(k in window.__swAssets) return window.__swAssets[k]; var base=k.split('/').pop(); if(base in window.__swAssets) return window.__swAssets[base]; return k; };\n`;
+      fullJs += `window.__swResolveAssetText = function(s){ var k=String(s||'').trim(); if(!k) return null; if(k in window.__swTextFiles) return window.__swTextFiles[k]; var clean=k.replace(/^file:\\/\\/\\/android_asset\\//i,'').replace(/^\\.?\\//,''); if(clean in window.__swTextFiles) return window.__swTextFiles[clean]; var base=clean.split('/').pop(); if(base in window.__swTextFiles) return window.__swTextFiles[base]; return null; };\n`;
+      fullJs += `window.__swOnReady = function(fn){ if(typeof fn!=='function') return; if(document.readyState!=='loading'){ try{ fn(); }catch(e){ console.error(e); } } else { document.addEventListener('DOMContentLoaded', function(){ try{ fn(); }catch(e){ console.error(e); } }); } };\n`;
+      fullJs += `window.__swWebLoad = function(id, raw, mode, skipHist){ var el=document.getElementById(id); if(!el) return; var val=String(raw==null?'':raw).trim(); el.dataset.swUrl=val; if(mode==='html'){ el.removeAttribute('src'); el.srcdoc=val; return; } if(mode==='asset'){ var txt=window.__swResolveAssetText(val); if(txt!==null){ el.removeAttribute('src'); el.srcdoc=txt; return; } var aUrl=window.__swResolveAsset(val); el.removeAttribute('srcdoc'); el.src=aUrl; return; } var asText=window.__swResolveAssetText(val); if(asText!==null){ el.removeAttribute('src'); el.srcdoc=asText; return; } if(val in window.__swAssets){ el.removeAttribute('srcdoc'); el.src=window.__swAssets[val]; return; } if(val.charAt(0)==='<'){ el.removeAttribute('src'); el.srcdoc=val; return; } var finalUrl=val; if(/^(https?:|data:|blob:|about:|file:|\\/|\\.\\/)/i.test(val)){ finalUrl=val; } else if(/^[a-zA-Z0-9-]+(\\.[a-zA-Z0-9-]+)+([\\/?#].*)?$/.test(val)||/^localhost(:\\d+)?/i.test(val)){ finalUrl='https://'+val; } else if(val){ el.removeAttribute('src'); el.srcdoc='<div style="font-family:sans-serif;padding:24px;text-align:center;color:#334155;"><h3>Invalid URL</h3><p style="font-size:13px;color:#64748b;">"'+val.replace(/</g,'&lt;')+'" is not a valid URL or asset name.</p><p style="font-size:12px;">Example: <b>https://google.com</b></p></div>'; return; } el.removeAttribute('srcdoc'); el.src=finalUrl; el.dataset.swUrl=finalUrl; if(!skipHist){ el._swHist=el._swHist||[]; el._swHist.push(finalUrl); } };\n`;
       fullJs += `window.__swRuntimeToast = function(msg){ var t=document.createElement('div'); t.textContent=String(msg||''); t.style.cssText='position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 18px;border-radius:999px;font-size:13px;z-index:99999;box-shadow:0 6px 20px rgba(0,0,0,.35);'; document.body.appendChild(t); setTimeout(function(){ t.remove(); }, 2500); };\n`;
 
       (proj.variables || []).forEach(v => {
@@ -1886,25 +1947,36 @@
 
       fullJs += 'window.__swBlockEvents = window.__swBlockEvents || {};\n';
 
-      for (const [evKey, bList] of Object.entries(eb)) {
-        if (!bList || !bList.length) continue;
+      const lifecycleOrder = ['onCreate', 'initializeLogic', 'onPostCreate', 'onStart', 'onResume'];
+      lifecycleOrder.forEach(evKey => {
+        const bList = eb[evKey];
+        if (!Array.isArray(bList) || !bList.length) return;
         const code = compileBlocksToJS(bList);
-        if (evKey === 'onCreate') {
-          fullJs += `document.addEventListener("DOMContentLoaded", async function() {\n${code}});\n`;
-        } else if (evKey === 'onBackPressed') {
-          fullJs += `window.addEventListener("popstate", async function() {\n${code}});\n`;
+        fullJs += `window.__swBlockEvents[${JSON.stringify(evKey)}] = async function() {\n${code}};\n`;
+        fullJs += `window.__swOnReady(function() { window.__swBlockEvents[${JSON.stringify(evKey)}](); });\n`;
+      });
+
+      for (const [evKey, bList] of Object.entries(eb)) {
+        if (!bList || !bList.length || lifecycleOrder.includes(evKey)) continue;
+        const code = compileBlocksToJS(bList);
+        fullJs += `window.__swBlockEvents[${JSON.stringify(evKey)}] = async function() {\n${code}};\n`;
+        if (evKey === 'onBackPressed') {
+          fullJs += `window.addEventListener("popstate", function() { window.__swBlockEvents[${JSON.stringify(evKey)}](); });\n`;
         } else if (evKey.startsWith('onClick:')) {
           const vid = evKey.slice('onClick:'.length);
-          fullJs += `window.__swBlockEvents[${JSON.stringify(evKey)}] = async function() {\n${code}};\n`;
-          fullJs += `document.addEventListener("DOMContentLoaded", function() { var el = document.getElementById(${JSON.stringify(vid)}); if (el) el.addEventListener("click", function() { window.__swBlockEvents[${JSON.stringify(evKey)}](); }); });\n`;
+          fullJs += `window.__swOnReady(function() { var el = document.getElementById(${JSON.stringify(vid)}); if (el) el.addEventListener("click", function() { window.__swBlockEvents[${JSON.stringify(evKey)}](); }); });\n`;
         } else if (evKey.startsWith('onInput:')) {
           const vid = evKey.slice('onInput:'.length);
-          fullJs += `window.__swBlockEvents[${JSON.stringify(evKey)}] = async function() {\n${code}};\n`;
-          fullJs += `document.addEventListener("DOMContentLoaded", function() { var el = document.getElementById(${JSON.stringify(vid)}); if (el) el.addEventListener("input", function() { window.__swBlockEvents[${JSON.stringify(evKey)}](); }); });\n`;
+          fullJs += `window.__swOnReady(function() { var el = document.getElementById(${JSON.stringify(vid)}); if (el) el.addEventListener("input", function() { window.__swBlockEvents[${JSON.stringify(evKey)}](); }); });\n`;
         } else if (evKey.startsWith('onChange:')) {
           const vid = evKey.slice('onChange:'.length);
-          fullJs += `window.__swBlockEvents[${JSON.stringify(evKey)}] = async function() {\n${code}};\n`;
-          fullJs += `document.addEventListener("DOMContentLoaded", function() { var el = document.getElementById(${JSON.stringify(vid)}); if (el) el.addEventListener("change", function() { window.__swBlockEvents[${JSON.stringify(evKey)}](); }); });\n`;
+          fullJs += `window.__swOnReady(function() { var el = document.getElementById(${JSON.stringify(vid)}); if (el) el.addEventListener("change", function() { window.__swBlockEvents[${JSON.stringify(evKey)}](); }); });\n`;
+        } else if (evKey.startsWith('onLongClick:')) {
+          const vid = evKey.slice('onLongClick:'.length);
+          fullJs += `window.__swOnReady(function() { var el = document.getElementById(${JSON.stringify(vid)}); if (el) el.addEventListener("contextmenu", function(e) { e.preventDefault(); window.__swBlockEvents[${JSON.stringify(evKey)}](); }); });\n`;
+        } else if (evKey.startsWith('onFocus:')) {
+          const vid = evKey.slice('onFocus:'.length);
+          fullJs += `window.__swOnReady(function() { var el = document.getElementById(${JSON.stringify(vid)}); if (el) el.addEventListener("focus", function() { window.__swBlockEvents[${JSON.stringify(evKey)}](); }); });\n`;
         }
       }
       return fullJs;

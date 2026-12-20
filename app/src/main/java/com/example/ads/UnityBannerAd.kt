@@ -38,9 +38,10 @@ fun UnityBannerAd(
     val context = LocalContext.current
     val activity = remember(context) { context.findActivity() }
     val isInitialized by UnityAdsManager.isInitialized.collectAsStateWithLifecycle()
+    val isAdsRemoved by UnityAdsManager.isAdsRemoved.collectAsStateWithLifecycle()
     var isLoaded by remember { mutableStateOf(false) }
 
-    if (!isInitialized || activity == null) return
+    if (isAdsRemoved || !isInitialized || activity == null) return
 
     val bannerView = remember(activity, placementId) {
         BannerView(activity, placementId, UnityBannerSize(320, 50)).apply {
