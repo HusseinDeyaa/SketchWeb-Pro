@@ -90,14 +90,40 @@
       if (!currentProject.eventBlocks) currentProject.eventBlocks = {};
       if (!currentProject.variables) currentProject.variables = [];
       if (!currentProject.files || !currentProject.files.length) currentProject.files = [{ name: 'styles.css', content: '' }, { name: 'script.js', content: '' }];
-      if (!Array.isArray(currentProject.pages) || !currentProject.pages.length) {
-        currentProject.pages = [{ id: 'index.html', name: 'index.html', title: currentProject.title || currentProject.name || 'Main', tree: currentProject.tree || [], isCustom: false }];
-      } else {
-        const mainPage = currentProject.pages.find(pg => pg.id === (currentProject.activePageId || 'index.html')) || currentProject.pages[0];
-        if (mainPage) { mainPage.tree = currentProject.tree || mainPage.tree || []; currentProject.tree = mainPage.tree; }
-      }
-      currentProject.activePageId = currentProject.activePageId || currentProject.pages[0].id;
       if (!Array.isArray(currentProject.customViews)) currentProject.customViews = [];
+      if (!Array.isArray(currentProject.pages) || !currentProject.pages.length) {
+        currentProject.pages = [{ id: 'main', name: 'index.html', title: currentProject.title || currentProject.name || 'Main', tree: Array.isArray(currentProject.tree) && !currentProject.activeIsCustomView ? currentProject.tree : [], isCustom: false }];
+        currentProject.activePageId = currentProject.pages[0].id;
+        currentProject.activeIsCustomView = false;
+        currentProject.tree = currentProject.pages[0].tree;
+      } else {
+        const isCustomActive = Boolean(currentProject.activeIsCustomView);
+        if (isCustomActive) {
+          const cv = currentProject.customViews.find(x => x && x.id === currentProject.activePageId);
+          if (cv) {
+            if (!Array.isArray(cv.tree)) cv.tree = Array.isArray(currentProject.tree) ? currentProject.tree : [];
+            currentProject.tree = cv.tree;
+          } else {
+            currentProject.activeIsCustomView = false;
+            currentProject.activePageId = currentProject.pages[0].id;
+            if (!Array.isArray(currentProject.pages[0].tree)) currentProject.pages[0].tree = [];
+            currentProject.tree = currentProject.pages[0].tree;
+          }
+        } else {
+          const activePage = currentProject.pages.find(pg => pg && pg.id === (currentProject.activePageId || 'main')) || currentProject.pages[0];
+          if (activePage) {
+            currentProject.activePageId = activePage.id;
+            if (!Array.isArray(activePage.tree)) {
+              activePage.tree = Array.isArray(currentProject.tree) ? currentProject.tree : [];
+            } else if (!activePage.tree.length && Array.isArray(currentProject.tree) && currentProject.tree.length && activePage === currentProject.pages[0]) {
+              // فقط للمشاريع القديمة التي لم تكن تحفظ داخل pages[0].tree
+              activePage.tree = currentProject.tree;
+            }
+            currentProject.tree = activePage.tree;
+          }
+        }
+      }
+      if (typeof ensureProjectPages === 'function') ensureProjectPages(currentProject);
       if (typeof _buildTargetProjectId !== 'undefined') _buildTargetProjectId = currentProject.id;
       if (typeof ensureUniqueTreeIds === 'function') ensureUniqueTreeIds(currentProject);
       selectedId = null; historyStack = []; redoStack = []; currentCodeFile = 'index.html'; codeHistoryMap = {};
@@ -1993,15 +2019,16 @@
     let _autoSaveTimer = null;
     function autoSaveCurrent() {
       if (!currentProject) return;
+      if (typeof syncActivePageToStore === 'function') syncActivePageToStore();
       const idx = projectsList.findIndex(p => p.id === currentProject.id);
       if (idx >= 0) projectsList[idx] = currentProject;
       clearTimeout(_autoSaveTimer);
-      _autoSaveTimer = setTimeout(() => { if (currentProject) dbSaveProject(currentProject); }, 350);
+      _autoSaveTimer = setTimeout(() => { if (currentProject) { if (typeof syncActivePageToStore === 'function') syncActivePageToStore(); dbSaveProject(currentProject); } }, 350);
     }
     function updateEditorHeaderUI() { if (!currentProject) return; document.getElementById('edProjectName').textContent = currentProject.name; const pTag = currentProject.platform === 'mobile' ? '📱 هاتف' : currentProject.platform === 'desktop' ? '💻 كمبيوتر' : '📱💻 كلاهما'; document.getElementById('edProjectSub').textContent = `index.html • ${pTag}`; }
     function saveHistory() { if (!currentProject) return; historyStack.push(JSON.stringify(currentProject.tree)); if (historyStack.length > 30) historyStack.shift(); redoStack = []; updateUndoRedoUI(); }
-    function undo() { if (!historyStack.length || !currentProject) return; redoStack.push(JSON.stringify(currentProject.tree)); currentProject.tree = JSON.parse(historyStack.pop()); selectedId = null; updateUndoRedoUI(); renderCanvas(); }
-    function redo() { if (!redoStack.length || !currentProject) return; historyStack.push(JSON.stringify(currentProject.tree)); currentProject.tree = JSON.parse(redoStack.pop()); selectedId = null; updateUndoRedoUI(); renderCanvas(); }
+    function undo() { if (!historyStack.length || !currentProject) return; redoStack.push(JSON.stringify(currentProject.tree)); currentProject.tree = JSON.parse(historyStack.pop()); if (typeof syncActivePageToStore === 'function') syncActivePageToStore(); selectedId = null; updateUndoRedoUI(); renderCanvas(); }
+    function redo() { if (!redoStack.length || !currentProject) return; historyStack.push(JSON.stringify(currentProject.tree)); currentProject.tree = JSON.parse(redoStack.pop()); if (typeof syncActivePageToStore === 'function') syncActivePageToStore(); selectedId = null; updateUndoRedoUI(); renderCanvas(); }
     function updateUndoRedoUI() { document.getElementById('btnUndo').disabled = historyStack.length === 0; document.getElementById('btnRedo').disabled = redoStack.length === 0; }
     function showToast(msg) { const t = document.getElementById('toastMsg'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._tm); t._tm = setTimeout(() => t.classList.remove('show'), 2100); }
     function closeModal() {

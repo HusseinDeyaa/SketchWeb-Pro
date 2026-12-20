@@ -355,6 +355,7 @@
       if (typeof updateBlocksTabBadge === 'function') updateBlocksTabBadge();
       if (typeof refreshCodeFileSelector === 'function') refreshCodeFileSelector();
       if (document.getElementById('panelBlocks')?.classList.contains('active') && typeof renderBlocksTab === 'function') renderBlocksTab();
+      if (typeof syncActivePageToStore === 'function') syncActivePageToStore();
       autoSaveCurrent();
     }
 
@@ -783,10 +784,28 @@
       const badge = document.createElement('span'); badge.className = 'node-badge'; badge.textContent = node.name ? `${node.name} (${node.id})` : node.id; el.appendChild(badge);
       el.addEventListener('click', (e) => { e.stopPropagation(); selectedId = node.id; renderCanvas(); });
 
-      let lpTimer = null, sx = 0, sy = 0, movingActive = false, moveGhost = null, startLeft = 0, startTop = 0;
+      let sx = 0, sy = 0, touchDown = false, movingActive = false, moveGhost = null, startLeft = 0, startTop = 0;
+      function beginNodeMove(x, y) {
+        if (movingActive) return;
+        movingActive = true;
+        selectedId = node.id;
+        el.classList.add('dragging-src');
+        window._activeDragCleanup = cancelNodeMove;
+        if (node.style.position === 'absolute') {
+          startLeft = parseFloat(node.style.left) || el.offsetLeft || 0;
+          startTop = parseFloat(node.style.top) || el.offsetTop || 0;
+        } else {
+          document.querySelectorAll('.touch-ghost').forEach(g => g.remove());
+          moveGhost = document.createElement('div');
+          moveGhost.className = 'touch-ghost';
+          moveGhost.textContent = (node.name || node.id);
+          moveGhost.style.left = x + 'px';
+          moveGhost.style.top = y + 'px';
+          document.body.appendChild(moveGhost);
+        }
+      }
       function cancelNodeMove() {
-        clearTimeout(lpTimer);
-        lpTimer = null;
+        touchDown = false;
         movingActive = false;
         el.classList.remove('dragging-src');
         removeDropPlaceholder();
@@ -795,30 +814,40 @@
       }
       el.addEventListener('contextmenu', (e) => { e.preventDefault(); });
       el.addEventListener('touchstart', (e) => {
-        if (e.touches.length !== 1) return; e.stopPropagation(); const t = e.touches[0]; sx = t.clientX; sy = t.clientY; movingActive = false; clearTimeout(lpTimer);
-        lpTimer = setTimeout(() => {
-          movingActive = true; selectedId = node.id; el.classList.add('dragging-src');
-          window._activeDragCleanup = cancelNodeMove;
-          if (node.style.position === 'absolute') {
-            startLeft = parseFloat(node.style.left) || el.offsetLeft || 0; startTop = parseFloat(node.style.top) || el.offsetTop || 0; showToast('حرّك العنصر بحرية ✥');
-          } else {
-            document.querySelectorAll('.touch-ghost').forEach(g => g.remove());
-            moveGhost = document.createElement('div'); moveGhost.className = 'touch-ghost'; moveGhost.textContent = (node.name || node.id); moveGhost.style.left = sx + 'px'; moveGhost.style.top = sy + 'px'; document.body.appendChild(moveGhost);
-          }
-        }, 280);
+        if (e.touches.length !== 1) return;
+        e.stopPropagation();
+        const t = e.touches[0];
+        sx = t.clientX;
+        sy = t.clientY;
+        touchDown = true;
+        movingActive = false;
       }, { passive: true });
       el.addEventListener('touchmove', (e) => {
+        if (!touchDown || e.touches.length !== 1) return;
         const t = e.touches[0], dx = t.clientX - sx, dy = t.clientY - sy;
-        if (!movingActive) { if (Math.abs(dx) > 10 || Math.abs(dy) > 10) clearTimeout(lpTimer); return; }
-        e.stopPropagation(); e.preventDefault(); swTrashHot(t.clientX, t.clientY);
-        if (node.style.position === 'absolute') { node.style.left = Math.round(startLeft + dx) + 'px'; node.style.top = Math.round(startTop + dy) + 'px'; el.style.left = node.style.left; el.style.top = node.style.top; return; }
+        if (!movingActive) {
+          if (Math.abs(dx) <= 6 && Math.abs(dy) <= 6) return;
+          beginNodeMove(t.clientX, t.clientY);
+        }
+        e.stopPropagation();
+        e.preventDefault();
+        swTrashHot(t.clientX, t.clientY);
+        if (node.style.position === 'absolute') {
+          node.style.left = Math.round(startLeft + dx) + 'px';
+          node.style.top = Math.round(startTop + dy) + 'px';
+          el.style.left = node.style.left;
+          el.style.top = node.style.top;
+          return;
+        }
         if (moveGhost) { moveGhost.style.left = t.clientX + 'px'; moveGhost.style.top = t.clientY + 'px'; }
         const plan = findDropPlanAt(t.clientX, t.clientY, node.type, node.id);
         showDropPlaceholderForPlan(plan);
       }, { passive: false });
-      el.addEventListener('touchcancel', () => { cancelNodeMove(); });
+      el.addEventListener('touchcancel', () => { cancelNodeMove(); window._activeDragCleanup = null; });
       el.addEventListener('touchend', (e) => {
-        clearTimeout(lpTimer); if (!movingActive) return; e.stopPropagation();
+        if (!touchDown) return;
+        if (!movingActive) { touchDown = false; return; }
+        e.stopPropagation();
         const tt = e.changedTouches[0], hot = swOverTrash(tt.clientX, tt.clientY);
         const wasAbs = node.style.position === 'absolute';
         const finalPlan = _activeDropPlan || findDropPlanAt(tt.clientX, tt.clientY, node.type, node.id);
@@ -1893,14 +1922,26 @@
     }
 
     // ===== مدير الصفحات والعروض (View / Custom View) + تعديل الصفحة المطابق لـ Sketchware Pro =====
+    function getDefaultSideForProject(proj = currentProject) {
+      return (proj && proj.dir === 'ltr') ? 'left' : 'right';
+    }
+
     function getNormalizedPageProps(pg) {
+      const defSide = getDefaultSideForProject();
       return {
         statusBar: pg.statusBar !== false,
         toolbar: pg.toolbar !== false,
         drawer: Boolean(pg.drawer),
         fab: Boolean(pg.fab),
         orientation: pg.orientation || 'portrait',
-        keyboard: pg.keyboard || 'unspecified'
+        keyboard: pg.keyboard || 'unspecified',
+        toolbarTitle: (pg.toolbarTitle !== undefined && pg.toolbarTitle !== null) ? String(pg.toolbarTitle) : '',
+        toolbarBg: pg.toolbarBg || '#1e3a8a',
+        toolbarColor: pg.toolbarColor || '#ffffff',
+        toolbarHeight: pg.toolbarHeight || '52px',
+        toolbarIcon: pg.toolbarIcon || '☰',
+        toolbarIconColor: pg.toolbarIconColor || pg.toolbarColor || '#ffffff',
+        drawerIconSide: (pg.drawerIconSide === 'left' || pg.drawerIconSide === 'right') ? pg.drawerIconSide : defSide
       };
     }
 
@@ -1910,7 +1951,8 @@
       const drawerId = 'drawer_' + pg.id;
       const base = pageDisplayBaseName(pg.name);
       const expectedName = `_drawer_${base}.xml`;
-      let dv = proj.customViews.find(cv => cv && (cv.id === drawerId || (cv.isDrawer && cv.forPageId === pg.id)));
+      const defSide = getDefaultSideForProject(proj);
+      let dv = proj.customViews.find(cv => cv && (cv.id === drawerId || (cv.isDrawer && (cv.forPageId === pg.id || String(cv.name || '').toLowerCase() === expectedName.toLowerCase()))));
       if (!dv) {
         dv = {
           id: drawerId,
@@ -1919,6 +1961,9 @@
           isDrawer: true,
           forPageId: pg.id,
           drawerWidth: '80%',
+          drawerHeight: '100%',
+          drawerSide: defSide,
+          drawerIconSide: (pg.drawerIconSide === 'left' || pg.drawerIconSide === 'right') ? pg.drawerIconSide : defSide,
           drawerBg: '#f3f4f6',
           tree: []
         };
@@ -1929,6 +1974,9 @@
         dv.name = expectedName;
         dv.title = `Drawer (${base})`;
         if (!dv.drawerWidth) dv.drawerWidth = '80%';
+        if (!dv.drawerHeight) dv.drawerHeight = '100%';
+        if (dv.drawerSide !== 'left' && dv.drawerSide !== 'right') dv.drawerSide = defSide;
+        if (dv.drawerIconSide !== 'left' && dv.drawerIconSide !== 'right') dv.drawerIconSide = (pg.drawerIconSide === 'left' || pg.drawerIconSide === 'right') ? pg.drawerIconSide : defSide;
         if (!dv.drawerBg) dv.drawerBg = '#f3f4f6';
         if (!Array.isArray(dv.tree)) dv.tree = [];
       }
@@ -1939,18 +1987,30 @@
       if (!proj || !pg) return null;
       if (!Array.isArray(proj.customViews)) return null;
       const drawerId = 'drawer_' + pg.id;
-      return proj.customViews.find(cv => cv && (cv.id === drawerId || (cv.isDrawer && cv.forPageId === pg.id))) || null;
+      const base = pageDisplayBaseName(pg.name).toLowerCase();
+      const expectedLower = `_drawer_${base}.xml`;
+      return proj.customViews.find(cv => cv && (
+        cv.id === drawerId ||
+        (cv.isDrawer && cv.forPageId === pg.id) ||
+        (cv.isDrawer && String(cv.name || '').toLowerCase() === expectedLower)
+      )) || null;
     }
 
     function ensureProjectPages(proj = currentProject) {
       if (!proj) return;
       if (!Array.isArray(proj.pages) || !proj.pages.length) {
-        proj.pages = [{ id: 'main', name: 'index.html', title: 'MainView', tree: proj.tree || [], statusBar: true, toolbar: true, drawer: false, fab: false, orientation: 'portrait', keyboard: 'unspecified' }];
+        proj.pages = [{ id: 'main', name: 'index.html', title: 'MainView', tree: Array.isArray(proj.tree) && !proj.activeIsCustomView ? proj.tree : [], statusBar: true, toolbar: true, drawer: false, fab: false, orientation: 'portrait', keyboard: 'unspecified' }];
       }
       if (!Array.isArray(proj.customViews)) proj.customViews = [];
       proj.pages.forEach(p => {
+        if (!p) return;
+        if (!Array.isArray(p.tree)) p.tree = [];
         Object.assign(p, getNormalizedPageProps(p));
         if (p.drawer) ensureDrawerViewForPage(proj, p);
+      });
+      proj.customViews.forEach(cv => {
+        if (!cv) return;
+        if (!Array.isArray(cv.tree)) cv.tree = [];
       });
       if (!proj.activePageId) proj.activePageId = proj.pages[0].id;
     }
@@ -1959,14 +2019,22 @@
       if (!currentProject) return null;
       ensureProjectPages(currentProject);
       const isCustom = Boolean(currentProject.activeIsCustomView);
-      const list = isCustom ? currentProject.customViews : currentProject.pages;
-      return list.find(p => p.id === currentProject.activePageId) || currentProject.pages[0] || null;
+      if (isCustom) {
+        return currentProject.customViews.find(p => p && p.id === currentProject.activePageId) || null;
+      }
+      return currentProject.pages.find(p => p && p.id === currentProject.activePageId) || currentProject.pages[0] || null;
     }
 
     function syncActivePageToStore() {
       if (!currentProject) return;
-      const cur = getActivePageObj();
-      if (cur) cur.tree = currentProject.tree;
+      const isCustom = Boolean(currentProject.activeIsCustomView);
+      if (isCustom) {
+        const cv = (currentProject.customViews || []).find(p => p && p.id === currentProject.activePageId);
+        if (cv) cv.tree = Array.isArray(currentProject.tree) ? currentProject.tree : [];
+        return;
+      }
+      const pg = (currentProject.pages || []).find(p => p && p.id === currentProject.activePageId);
+      if (pg) pg.tree = Array.isArray(currentProject.tree) ? currentProject.tree : [];
     }
 
     function closeCanvasDrawerPreview() {
@@ -1979,16 +2047,19 @@
       const panel = document.getElementById('swCanvasDrawerPanel');
       if (!box || !panel || !currentProject) return;
       const isRtl = (currentProject.dir || 'rtl') === 'rtl';
-      panel.classList.toggle('ltr', !isRtl);
+      const side = (drawerView?.drawerSide === 'left' || drawerView?.drawerSide === 'right') ? drawerView.drawerSide : (isRtl ? 'right' : 'left');
+      panel.classList.toggle('ltr', side === 'left');
       panel.style.width = drawerView?.drawerWidth || '80%';
+      panel.style.height = drawerView?.drawerHeight || '100%';
+      panel.style.bottom = (drawerView?.drawerHeight && drawerView.drawerHeight !== '100%') ? 'auto' : '0';
       panel.style.background = drawerView?.drawerBg || '#f3f4f6';
       const nodes = Array.isArray(drawerView?.tree) ? drawerView.tree : [];
       if (!nodes.length) {
-        box.innerHTML = '';
+        box.innerHTML = '<div style="margin:auto;text-align:center;color:#64748b;font-size:12px;padding:18px 12px;">القائمة الجانبية فارغة<br>اضغط <b>تعديل المحتوى</b> بالأسفل لإضافة عناصر</div>';
         return;
       }
       if (typeof generateNodeHTML === 'function') {
-        box.innerHTML = `<div style="width:100%;min-height:100%;direction:${isRtl ? 'rtl' : 'ltr'};display:flex;flex-direction:column;padding:4px;">${nodes.map(n => generateNodeHTML(n, '', true)).join('')}</div>`;
+        box.innerHTML = `<div style="width:100%;min-height:100%;box-sizing:border-box;direction:${isRtl ? 'rtl' : 'ltr'};display:flex;flex-direction:column;padding:4px 4px 54px 4px;">${nodes.map(n => generateNodeHTML(n, '', true)).join('')}</div>`;
       }
     }
 
@@ -2018,12 +2089,40 @@
       if (dv) switchActivePage(dv.id, true);
     }
 
+    function openActiveDrawerSettings() {
+      if (!currentProject) return;
+      const cur = getActivePageObj();
+      if (!cur) return;
+      if (currentProject.activeIsCustomView && cur.isDrawer) {
+        openDrawerSettingsModal(cur.id);
+        return;
+      }
+      if (!currentProject.activeIsCustomView && cur.drawer) {
+        const dv = ensureDrawerViewForPage(currentProject, cur);
+        if (dv) openDrawerSettingsModal(dv.id);
+      }
+    }
+
+    function openActiveToolbarSettings() {
+      if (!currentProject) return;
+      const cur = getActivePageObj();
+      if (!cur || currentProject.activeIsCustomView) return;
+      openToolbarSettingsModal(cur.id);
+    }
+
     function openDrawerSettingsModal(drawerId) {
       if (!currentProject) return;
       ensureProjectPages(currentProject);
-      const dv = (currentProject.customViews || []).find(cv => cv.id === drawerId && cv.isDrawer);
+      const dv = (currentProject.customViews || []).find(cv => cv && cv.id === drawerId && cv.isDrawer);
       if (!dv) return;
+      const parentPg = (currentProject.pages || []).find(p => p && p.id === dv.forPageId) || null;
+      const defSide = getDefaultSideForProject(currentProject);
       const wVal = dv.drawerWidth || '80%';
+      const hVal = dv.drawerHeight || '100%';
+      const sideVal = (dv.drawerSide === 'left' || dv.drawerSide === 'right') ? dv.drawerSide : defSide;
+      const iconSideVal = (parentPg?.drawerIconSide === 'left' || parentPg?.drawerIconSide === 'right')
+        ? parentPg.drawerIconSide
+        : ((dv.drawerIconSide === 'left' || dv.drawerIconSide === 'right') ? dv.drawerIconSide : defSide);
       const bgVal = dv.drawerBg || '#f3f4f6';
       openModal(`إعدادات القائمة الجانبية (${dv.name})`, `
         <div style="display:flex;flex-direction:column;gap:12px;">
@@ -2031,8 +2130,29 @@
             <label style="font-size:0.8rem;color:var(--sw-muted);display:block;margin-bottom:4px;">عرض القائمة الجانبية (مثال: 80% أو 280px):</label>
             <input id="swDrawerWidthInp" class="sw-input" type="text" lang="en" dir="ltr" value="${escapeAttr(wVal)}">
             <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
-              ${['65%','75%','80%','85%','280px','320px'].map(p => `<button type="button" class="sw-btn" style="padding:5px 10px;font-size:0.74rem;" onclick="document.getElementById('swDrawerWidthInp').value='${p}'">${p}</button>`).join('')}
+              ${['60%','70%','80%','85%','260px','300px'].map(p => `<button type="button" class="sw-btn" style="padding:5px 10px;font-size:0.74rem;" onclick="document.getElementById('swDrawerWidthInp').value='${p}'">${p}</button>`).join('')}
             </div>
+          </div>
+          <div>
+            <label style="font-size:0.8rem;color:var(--sw-muted);display:block;margin-bottom:4px;">ارتفاع القائمة الجانبية (مثال: 100% أو 80% أو 500px):</label>
+            <input id="swDrawerHeightInp" class="sw-input" type="text" lang="en" dir="ltr" value="${escapeAttr(hVal)}">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
+              ${['100%','90%','80%','65%','500px'].map(p => `<button type="button" class="sw-btn" style="padding:5px 10px;font-size:0.74rem;" onclick="document.getElementById('swDrawerHeightInp').value='${p}'">${p}</button>`).join('')}
+            </div>
+          </div>
+          <div>
+            <label style="font-size:0.8rem;color:var(--sw-muted);display:block;margin-bottom:4px;">جهة فتح القائمة الجانبية:</label>
+            <select id="swDrawerSideSel" class="sw-input">
+              <option value="right"${sideVal === 'right' ? ' selected' : ''}>من اليمين (Right)</option>
+              <option value="left"${sideVal === 'left' ? ' selected' : ''}>من اليسار (Left)</option>
+            </select>
+          </div>
+          <div>
+            <label style="font-size:0.8rem;color:var(--sw-muted);display:block;margin-bottom:4px;">مكان أيقونة فتح القائمة في التول بار (☰):</label>
+            <select id="swDrawerIconSideSel" class="sw-input">
+              <option value="right"${iconSideVal === 'right' ? ' selected' : ''}>يمين التول بار (Right)</option>
+              <option value="left"${iconSideVal === 'left' ? ' selected' : ''}>يسار التول بار (Left)</option>
+            </select>
           </div>
           <div>
             <label style="font-size:0.8rem;color:var(--sw-muted);display:block;margin-bottom:4px;">لون الخلفية:</label>
@@ -2051,19 +2171,112 @@
 
     function saveDrawerSettingsModal(drawerId) {
       if (!currentProject) return;
-      const dv = (currentProject.customViews || []).find(cv => cv.id === drawerId && cv.isDrawer);
+      const dv = (currentProject.customViews || []).find(cv => cv && cv.id === drawerId && cv.isDrawer);
       if (!dv) return closeModal();
       const rawW = (document.getElementById('swDrawerWidthInp')?.value || '80%').trim();
+      const rawH = (document.getElementById('swDrawerHeightInp')?.value || '100%').trim();
+      const side = document.getElementById('swDrawerSideSel')?.value === 'left' ? 'left' : 'right';
+      const iconSide = document.getElementById('swDrawerIconSideSel')?.value === 'left' ? 'left' : 'right';
       const rawBg = (document.getElementById('swDrawerBgHex')?.value || document.getElementById('swDrawerBgColor')?.value || '#f3f4f6').trim();
       dv.drawerWidth = rawW || '80%';
+      dv.drawerHeight = rawH || '100%';
+      dv.drawerSide = side;
+      dv.drawerIconSide = iconSide;
       dv.drawerBg = rawBg || '#f3f4f6';
+      const parentPg = (currentProject.pages || []).find(p => p && p.id === dv.forPageId);
+      if (parentPg) parentPg.drawerIconSide = iconSide;
       autoSaveCurrent();
       closeModal();
+      updateActiveViewPill();
+      if (document.getElementById('swCanvasDrawerPanel')?.classList.contains('open')) {
+        renderCanvasDrawerContent(dv);
+      }
       if (document.getElementById('swViewsManagerScreen')?.classList.contains('active')) {
         openViewsManagerModal('drawer');
       }
       renderCanvas();
       showToast('تم حفظ إعدادات القائمة الجانبية ✅');
+    }
+
+    function openToolbarSettingsModal(pageId) {
+      if (!currentProject) return;
+      ensureProjectPages(currentProject);
+      const pg = (currentProject.pages || []).find(p => p && p.id === pageId);
+      if (!pg) return;
+      const props = getNormalizedPageProps(pg);
+      const titleVal = props.toolbarTitle || pg.title || pg.name;
+      openModal(`تعديل التول بار (${pg.name})`, `
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div>
+            <label style="font-size:0.8rem;color:var(--sw-muted);display:block;margin-bottom:4px;">عنوان التول بار:</label>
+            <input id="swTbTitleInp" class="sw-input" type="text" value="${escapeAttr(titleVal)}">
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <div>
+              <label style="font-size:0.8rem;color:var(--sw-muted);display:block;margin-bottom:4px;">لون الخلفية:</label>
+              <div style="display:flex;align-items:center;gap:6px;">
+                <input id="swTbBgColor" type="color" value="${escapeAttr(/^#[0-9a-f]{6}$/i.test(props.toolbarBg) ? props.toolbarBg : '#1e3a8a')}" style="width:40px;height:36px;border:none;background:none;cursor:pointer;" oninput="document.getElementById('swTbBgHex').value=this.value">
+                <input id="swTbBgHex" class="sw-input" type="text" lang="en" dir="ltr" value="${escapeAttr(props.toolbarBg)}" oninput="if(/^#[0-9a-f]{6}$/i.test(this.value)) document.getElementById('swTbBgColor').value=this.value">
+              </div>
+            </div>
+            <div>
+              <label style="font-size:0.8rem;color:var(--sw-muted);display:block;margin-bottom:4px;">لون النص:</label>
+              <div style="display:flex;align-items:center;gap:6px;">
+                <input id="swTbTxtColor" type="color" value="${escapeAttr(/^#[0-9a-f]{6}$/i.test(props.toolbarColor) ? props.toolbarColor : '#ffffff')}" style="width:40px;height:36px;border:none;background:none;cursor:pointer;" oninput="document.getElementById('swTbTxtHex').value=this.value">
+                <input id="swTbTxtHex" class="sw-input" type="text" lang="en" dir="ltr" value="${escapeAttr(props.toolbarColor)}" oninput="if(/^#[0-9a-f]{6}$/i.test(this.value)) document.getElementById('swTbTxtColor').value=this.value">
+              </div>
+            </div>
+          </div>
+          <div>
+            <label style="font-size:0.8rem;color:var(--sw-muted);display:block;margin-bottom:4px;">ارتفاع التول بار (مثال: 52px أو 60px):</label>
+            <input id="swTbHeightInp" class="sw-input" type="text" lang="en" dir="ltr" value="${escapeAttr(props.toolbarHeight)}">
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <div>
+              <label style="font-size:0.8rem;color:var(--sw-muted);display:block;margin-bottom:4px;">رمز أيقونة القائمة:</label>
+              <input id="swTbIconInp" class="sw-input" type="text" lang="en" dir="ltr" value="${escapeAttr(props.toolbarIcon)}" placeholder="☰">
+            </div>
+            <div>
+              <label style="font-size:0.8rem;color:var(--sw-muted);display:block;margin-bottom:4px;">لون الأيقونة:</label>
+              <div style="display:flex;align-items:center;gap:6px;">
+                <input id="swTbIcoColor" type="color" value="${escapeAttr(/^#[0-9a-f]{6}$/i.test(props.toolbarIconColor) ? props.toolbarIconColor : '#ffffff')}" style="width:40px;height:36px;border:none;background:none;cursor:pointer;" oninput="document.getElementById('swTbIcoHex').value=this.value">
+                <input id="swTbIcoHex" class="sw-input" type="text" lang="en" dir="ltr" value="${escapeAttr(props.toolbarIconColor)}" oninput="if(/^#[0-9a-f]{6}$/i.test(this.value)) document.getElementById('swTbIcoColor').value=this.value">
+              </div>
+            </div>
+          </div>
+          <div>
+            <label style="font-size:0.8rem;color:var(--sw-muted);display:block;margin-bottom:4px;">مكان أيقونة القائمة في التول بار:</label>
+            <select id="swTbIconSideSel" class="sw-input">
+              <option value="right"${props.drawerIconSide === 'right' ? ' selected' : ''}>يمين (Right)</option>
+              <option value="left"${props.drawerIconSide === 'left' ? ' selected' : ''}>يسار (Left)</option>
+            </select>
+          </div>
+          <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px;">
+            <button type="button" class="sw-btn" onclick="closeModal()">إلغاء</button>
+            <button type="button" class="sw-btn primary" onclick="saveToolbarSettingsModal('${escapeJs(pg.id)}')">حفظ</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function saveToolbarSettingsModal(pageId) {
+      if (!currentProject) return;
+      const pg = (currentProject.pages || []).find(p => p && p.id === pageId);
+      if (!pg) return closeModal();
+      pg.toolbarTitle = (document.getElementById('swTbTitleInp')?.value ?? '').trim();
+      pg.toolbarBg = (document.getElementById('swTbBgHex')?.value || document.getElementById('swTbBgColor')?.value || '#1e3a8a').trim();
+      pg.toolbarColor = (document.getElementById('swTbTxtHex')?.value || document.getElementById('swTbTxtColor')?.value || '#ffffff').trim();
+      pg.toolbarHeight = (document.getElementById('swTbHeightInp')?.value || '52px').trim() || '52px';
+      pg.toolbarIcon = (document.getElementById('swTbIconInp')?.value || '☰').trim() || '☰';
+      pg.toolbarIconColor = (document.getElementById('swTbIcoHex')?.value || document.getElementById('swTbIcoColor')?.value || '#ffffff').trim();
+      pg.drawerIconSide = document.getElementById('swTbIconSideSel')?.value === 'left' ? 'left' : 'right';
+      const dv = getDrawerViewForPage(currentProject, pg);
+      if (dv) dv.drawerIconSide = pg.drawerIconSide;
+      autoSaveCurrent();
+      closeModal();
+      updateActiveViewPill();
+      renderCanvas();
+      showToast('تم حفظ إعدادات التول بار ✅');
     }
 
     function updateActiveViewPill() {
@@ -2080,16 +2293,30 @@
       if (sub) sub.textContent = isDrawerView ? `Drawer • ${name}` : (isCustom ? `Custom View • ${name}` : name);
 
       // مزامنة شاشة الهاتف الحية (StatusBar, Toolbar, Drawer, FAB) مع خصائص الصفحة
-      const props = cur ? getNormalizedPageProps(cur) : { statusBar: true, toolbar: true, drawer: false, fab: false };
+      const props = cur ? getNormalizedPageProps(cur) : getNormalizedPageProps({});
       const statusBarEl = document.querySelector('.sw-android-statusbar');
       const toolbarEl = document.getElementById('swCanvasToolbar');
       const drawerIcoEl = document.getElementById('swCanvasDrawerIco');
       const toolbarTitleEl = document.getElementById('swCanvasToolbarTitle');
       const fabEl = document.getElementById('swCanvasFab');
       if (statusBarEl) statusBarEl.style.display = (!isCustom && props.statusBar) ? 'flex' : 'none';
-      if (toolbarEl) toolbarEl.style.display = (!isCustom && props.toolbar) ? 'flex' : 'none';
-      if (drawerIcoEl) drawerIcoEl.style.display = (!isCustom && props.drawer) ? 'inline-flex' : 'none';
-      if (toolbarTitleEl) toolbarTitleEl.textContent = (cur && cur.title) ? cur.title : name;
+      if (toolbarEl) {
+        toolbarEl.style.display = (!isCustom && props.toolbar) ? 'flex' : 'none';
+        toolbarEl.style.background = props.toolbarBg;
+        toolbarEl.style.color = props.toolbarColor;
+        const parsedH = parseFloat(props.toolbarHeight);
+        toolbarEl.style.height = (Number.isFinite(parsedH) && parsedH >= 28 ? Math.min(72, Math.round(parsedH * 0.82)) : 42) + 'px';
+        toolbarEl.classList.toggle('icon-right', props.drawerIconSide === 'right');
+      }
+      if (drawerIcoEl) {
+        drawerIcoEl.style.display = (!isCustom && props.drawer) ? 'inline-flex' : 'none';
+        drawerIcoEl.textContent = props.toolbarIcon || '☰';
+        drawerIcoEl.style.color = props.toolbarIconColor || props.toolbarColor;
+      }
+      if (toolbarTitleEl) {
+        toolbarTitleEl.textContent = props.toolbarTitle || (cur && cur.title) || name;
+        toolbarTitleEl.style.color = props.toolbarColor;
+      }
       if (fabEl) fabEl.style.display = (!isCustom && props.fab) ? 'flex' : 'none';
       if (isCustom || !props.drawer) closeCanvasDrawerPreview();
     }
@@ -2106,12 +2333,16 @@
 
     function buildMiniPhonePreviewHtml(props, count = 2, isCustom = false, drawerMeta = null) {
       if (drawerMeta) {
+        const dSide = drawerMeta.drawerSide === 'left' ? 'left' : 'right';
+        const dJustify = dSide === 'right' ? 'flex-end' : 'flex-start';
+        const dHeight = drawerMeta.drawerHeight || '100%';
+        const dShadow = dSide === 'right' ? '-2px 0 6px rgba(0,0,0,0.18)' : '2px 0 6px rgba(0,0,0,0.18)';
         return `
           <div class="sw-vm-phone">
             <div class="sw-vm-ph-status"></div>
-            <div class="sw-vm-phone-body" style="padding:0;background:rgba(0,0,0,0.28);">
-              <div style="width:${escapeAttr(drawerMeta.drawerWidth || '80%')};height:100%;background:${escapeAttr(drawerMeta.drawerBg || '#f3f4f6')};box-shadow:2px 0 6px rgba(0,0,0,0.18);padding:8px 5px;display:flex;flex-direction:column;gap:4px;">
-                ${count > 0 ? Array.from({ length: Math.min(4, count) }).map(() => `<div class="sw-vm-skel"></div>`).join('') : '<div style="font-size:8px;color:#94a3b8;text-align:center;margin-top:34px;">Empty</div>'}
+            <div class="sw-vm-phone-body" style="padding:0;background:rgba(0,0,0,0.28);display:flex;justify-content:${dJustify};align-items:flex-start;">
+              <div style="width:${escapeAttr(drawerMeta.drawerWidth || '80%')};height:${escapeAttr(dHeight)};max-height:100%;background:${escapeAttr(drawerMeta.drawerBg || '#f3f4f6')};box-shadow:${dShadow};padding:8px 5px;display:flex;flex-direction:column;gap:4px;box-sizing:border-box;">
+                ${count > 0 ? Array.from({ length: Math.min(4, count) }).map(() => `<div class="sw-vm-skel"></div>`).join('') : '<div style="font-size:8px;color:#94a3b8;text-align:center;margin-top:26px;">Empty</div>'}
               </div>
             </div>
           </div>`;
@@ -2128,7 +2359,7 @@
       return `
         <div class="sw-vm-phone">
           ${p.statusBar ? '<div class="sw-vm-ph-status"></div>' : ''}
-          ${p.toolbar ? `<div class="sw-vm-ph-toolbar">${p.drawer ? '<span class="sw-vm-ph-ham">≡</span>' : ''}<span class="sw-vm-ph-tbar-line"></span></div>` : ''}
+          ${p.toolbar ? `<div class="sw-vm-ph-toolbar" style="background:${escapeAttr(p.toolbarBg)};flex-direction:${p.drawerIconSide === 'right' ? 'row-reverse' : 'row'};">${p.drawer ? `<span class="sw-vm-ph-ham" style="color:${escapeAttr(p.toolbarIconColor)};">${escapeHtml(p.toolbarIcon || '☰')}</span>` : ''}<span class="sw-vm-ph-tbar-line"></span></div>` : ''}
           <div class="sw-vm-phone-body">
             ${p.drawer ? '<div class="sw-vm-ph-drawer"></div>' : ''}
             <div style="flex:1;display:flex;flex-direction:column;gap:4px;">
@@ -2172,7 +2403,7 @@
         const count = (pg.tree || []).length;
         const xmlLabel = (isCustom || isDrawerTab) ? pg.name : (pageDisplayBaseName(pg.name) + '.xml');
         const subLabel = isDrawerTab
-          ? `${pg.drawerWidth || '80%'} • ${count} widgets`
+          ? `${pg.drawerWidth || '80%'} × ${pg.drawerHeight || '100%'} • ${(pg.drawerSide || getDefaultSideForProject()) === 'left' ? 'Left' : 'Right'} • ${count} widgets`
           : (isCustom ? `${count} widgets` : pageClassLabel(pg.name, false));
         const canEdit = !isCustom;
         const canDelete = !isDrawerTab && pg.id !== 'main';
@@ -2259,8 +2490,8 @@
             <div id="swVePhonePreview">${buildMiniPhonePreviewHtml(st, 3, false)}</div>
             <div class="sw-ve-toggles">
               <label class="sw-ve-chk"><input type="checkbox" ${st.statusBar ? 'checked' : ''} onchange="_editViewState.statusBar=this.checked; refreshEditViewPreview();"><span>StatusBar</span></label>
-              <label class="sw-ve-chk"><input type="checkbox" ${st.toolbar ? 'checked' : ''} onchange="_editViewState.toolbar=this.checked; refreshEditViewPreview();"><span>Toolbar</span></label>
-              <label class="sw-ve-chk"><input type="checkbox" ${st.drawer ? 'checked' : ''} onchange="_editViewState.drawer=this.checked; refreshEditViewPreview();"><span>Drawer</span></label>
+              <label class="sw-ve-chk"><input type="checkbox" ${st.toolbar ? 'checked' : ''} onchange="_editViewState.toolbar=this.checked; renderEditViewScreen();"><span>Toolbar</span></label>
+              <label class="sw-ve-chk"><input type="checkbox" ${st.drawer ? 'checked' : ''} onchange="_editViewState.drawer=this.checked; renderEditViewScreen();"><span>Drawer</span></label>
               <label class="sw-ve-chk"><input type="checkbox" ${st.fab ? 'checked' : ''} onchange="_editViewState.fab=this.checked; refreshEditViewPreview();"><span>FAB</span></label>
             </div>
           </div>
@@ -2284,6 +2515,10 @@
               ${['unspecified','visible','hidden'].map(opt => `<button type="button" class="sw-ve-seg-btn${st.keyboard === opt ? ' active' : ''}" onclick="_editViewState.keyboard='${opt}'; renderEditViewScreen();">${opt[0].toUpperCase() + opt.slice(1)}</button>`).join('')}
             </div>
           </div>
+          ${(!st.isNew && !st.isCustom) ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">
+            ${st.toolbar ? `<button type="button" class="sw-btn" style="flex:1;min-width:140px;font-size:0.78rem;" onclick="openToolbarSettingsModal('${escapeJs(st.pageId)}')">✏️ تعديل التول بار</button>` : ''}
+            ${st.drawer ? `<button type="button" class="sw-btn" style="flex:1;min-width:140px;font-size:0.78rem;" onclick="const p=(currentProject.pages||[]).find(x=>x.id==='${escapeJs(st.pageId)}');if(p){const d=ensureDrawerViewForPage(currentProject,p);if(d)openDrawerSettingsModal(d.id);}">⚙️ إعدادات القائمة الجانبية</button>` : ''}
+          </div>` : ''}
         </div>
         <div class="sw-ve-footer">
           <button type="button" class="sw-ve-cancel" onclick="closeViewEditScreen()">Cancel</button>
@@ -2359,12 +2594,16 @@
       if (!currentProject) return;
       syncActivePageToStore();
       const list = isCustom ? currentProject.customViews : currentProject.pages;
-      const target = list.find(p => p.id === pageId);
+      const target = list.find(p => p && p.id === pageId);
       if (!target) return;
+      if (!Array.isArray(target.tree)) target.tree = [];
       currentProject.activePageId = target.id;
       currentProject.activeIsCustomView = Boolean(isCustom);
-      currentProject.tree = Array.isArray(target.tree) ? target.tree : [];
+      currentProject.tree = target.tree;
       selectedId = null;
+      historyStack = [];
+      redoStack = [];
+      if (typeof updateUndoRedoUI === 'function') updateUndoRedoUI();
       closeModal();
       closeViewEditScreen();
       closeViewsManagerScreen();
@@ -2409,10 +2648,14 @@
       if (!currentProject || pageId === 'main') return;
       swConfirm('حذف هذه الصفحة نهائياً؟', () => {
         const list = isCustom ? currentProject.customViews : currentProject.pages;
-        const idx = list.findIndex(p => p.id === pageId);
-        if (idx >= 0) list.splice(idx, 1);
+        const idx = list.findIndex(p => p && p.id === pageId);
+        const removed = idx >= 0 ? list.splice(idx, 1)[0] : null;
+        if (!isCustom && removed && Array.isArray(currentProject.customViews)) {
+          const base = pageDisplayBaseName(removed.name).toLowerCase();
+          currentProject.customViews = currentProject.customViews.filter(cv => !(cv && cv.isDrawer && (cv.forPageId === pageId || cv.id === 'drawer_' + pageId || String(cv.name || '').toLowerCase() === `_drawer_${base}.xml`)));
+        }
         if (currentProject.activePageId === pageId && Boolean(currentProject.activeIsCustomView) === isCustom) {
-          switchActivePage('main', false);
+          switchActivePage((currentProject.pages[0] && currentProject.pages[0].id) || 'main', false);
         } else {
           autoSaveCurrent();
           openViewsManagerModal(isCustom ? 'custom' : 'view');

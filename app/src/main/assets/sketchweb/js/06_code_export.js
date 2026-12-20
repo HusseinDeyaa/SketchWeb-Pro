@@ -1010,10 +1010,25 @@
 
     function generateFullHTML(inlineForPreview = false, targetProj = currentProject, overrideTree = null, overrideTitle = null, explicitPage = null) {
       if (!targetProj) return '';
-      const activeTree = overrideTree || targetProj.tree || [];
-      const activePg = explicitPage || (targetProj.pages || []).find(p => p.id === (targetProj.activePageId || 'main')) || (targetProj.pages || [])[0] || {};
-      const drawerView = (activePg && activePg.drawer === true && !activePg.isDrawer && !targetProj.activeIsCustomView)
-        ? (typeof getDrawerViewForPage === 'function' ? getDrawerViewForPage(targetProj, activePg) : (targetProj.customViews || []).find(cv => cv && (cv.id === 'drawer_' + activePg.id || (cv.isDrawer && cv.forPageId === activePg.id))))
+      const pages = Array.isArray(targetProj.pages) ? targetProj.pages : [];
+      const fallbackMainPage = pages.find(p => p && (p.id === 'main' || p.id === 'index.html')) || pages[0] || {};
+      const activePg = explicitPage
+        || (targetProj.activeIsCustomView ? fallbackMainPage : (pages.find(p => p && p.id === (targetProj.activePageId || 'main')) || fallbackMainPage));
+      const activeTree = overrideTree !== null
+        ? (Array.isArray(overrideTree) ? overrideTree : [])
+        : ((targetProj.activeIsCustomView && !explicitPage)
+            ? (Array.isArray(activePg?.tree) ? activePg.tree : [])
+            : (Array.isArray(targetProj.tree) ? targetProj.tree : (Array.isArray(activePg?.tree) ? activePg.tree : [])));
+
+      const activeBase = String(activePg?.name || 'main').replace(/\.(html|htm|xml)$/i, '').toLowerCase();
+      const drawerView = (activePg && activePg.drawer === true && !activePg.isDrawer)
+        ? (typeof getDrawerViewForPage === 'function'
+            ? getDrawerViewForPage(targetProj, activePg)
+            : (targetProj.customViews || []).find(cv => cv && (
+                cv.id === 'drawer_' + activePg.id ||
+                (cv.isDrawer && cv.forPageId === activePg.id) ||
+                (cv.isDrawer && String(cv.name || '').toLowerCase() === `_drawer_${activeBase}.xml`)
+              )))
         : null;
       const drawerTree = Array.isArray(drawerView?.tree) ? drawerView.tree : [];
 
@@ -1099,14 +1114,32 @@
       // إظهار شريط الأدوات أو القائمة الجانبية القابلة للتخصيص أو زر FAB إذا كانت مفعّلة في إعدادات الصفحة
       const hasDrawer = Boolean(activePg.drawer === true && !activePg.isDrawer);
       const isRtl = targetProj.dir === 'rtl';
-      const drawerSideStyle = isRtl ? 'right:0;transform:translateX(104%);box-shadow:-4px 0 22px rgba(0,0,0,.28);' : 'left:0;transform:translateX(-104%);box-shadow:4px 0 22px rgba(0,0,0,.28);';
+      const defaultSide = isRtl ? 'right' : 'left';
+      const drawerSide = (drawerView?.drawerSide === 'left' || drawerView?.drawerSide === 'right') ? drawerView.drawerSide : defaultSide;
+      const iconSide = (activePg.drawerIconSide === 'left' || activePg.drawerIconSide === 'right')
+        ? activePg.drawerIconSide
+        : ((drawerView?.drawerIconSide === 'left' || drawerView?.drawerIconSide === 'right') ? drawerView.drawerIconSide : defaultSide);
+      const drawerClosedTransform = drawerSide === 'right' ? 'translateX(104%)' : 'translateX(-104%)';
+      const drawerSideStyle = drawerSide === 'right'
+        ? `right:0;left:auto;transform:${drawerClosedTransform};box-shadow:-4px 0 22px rgba(0,0,0,.28);`
+        : `left:0;right:auto;transform:${drawerClosedTransform};box-shadow:4px 0 22px rgba(0,0,0,.28);`;
       const drawerWidth = drawerView?.drawerWidth || '80%';
+      const drawerHeight = drawerView?.drawerHeight || '100%';
+      const drawerBottom = drawerHeight === '100%' ? 'bottom:0;' : 'bottom:auto;';
       const drawerBg = drawerView?.drawerBg || '#f3f4f6';
+      const tbBg = activePg.toolbarBg || '#1e3a8a';
+      const tbColor = activePg.toolbarColor || '#ffffff';
+      const tbHeight = activePg.toolbarHeight || '52px';
+      const tbIcon = activePg.toolbarIcon || '☰';
+      const tbIconColor = activePg.toolbarIconColor || tbColor;
+      const tbTitle = overrideTitle || activePg.toolbarTitle || activePg.title || targetProj.title;
+      const tbFlexDir = iconSide === 'right' ? 'row-reverse' : 'row';
+      const tbTitleAlign = iconSide === 'right' ? 'right' : 'left';
       const pageChromeToolbar = activePg.toolbar === true
-        ? `  <header data-sw-toolbar="1" style="width:100%;height:52px;background:#1e3a8a;color:#fff;display:flex;align-items:center;gap:12px;padding:0 10px 0 14px;font-weight:600;font-size:16px;box-shadow:0 2px 6px rgba(0,0,0,.18);flex-shrink:0;">${hasDrawer ? '<button type="button" id="swDrawerToggleBtn" aria-label="Menu" onclick="window.__swToggleDrawer()" style="background:transparent;border:none;color:#fff;font-size:22px;line-height:1;width:40px;height:40px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0;">☰</button>' : ''}<span>${escapeHtml(overrideTitle || activePg.title || targetProj.title)}</span></header>\n`
+        ? `  <header data-sw-toolbar="1" style="width:100%;height:${escapeAttr(tbHeight)};background:${escapeAttr(tbBg)};color:${escapeAttr(tbColor)};display:flex;flex-direction:${tbFlexDir};align-items:center;gap:12px;padding:0 12px;font-weight:600;font-size:16px;box-shadow:0 2px 6px rgba(0,0,0,.18);flex-shrink:0;direction:ltr;user-select:none;-webkit-user-select:none;">${hasDrawer ? `<button type="button" id="swDrawerToggleBtn" aria-label="Menu" onclick="window.__swToggleDrawer()" style="background:transparent;border:none;color:${escapeAttr(tbIconColor)};font-size:22px;line-height:1;width:40px;height:40px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0;flex-shrink:0;">${escapeHtml(tbIcon)}</button>` : ''}<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:${tbTitleAlign};direction:${isRtl ? 'rtl' : 'ltr'};">${escapeHtml(tbTitle)}</span></header>\n`
         : '';
       const pageChromeDrawer = hasDrawer
-        ? `\n  <div id="swAppDrawerBackdrop" onclick="window.__swCloseDrawer()" style="position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9990;opacity:0;pointer-events:none;transition:opacity .22s ease;"></div>\n  <aside id="swAppDrawer" style="position:fixed;top:0;bottom:0;${drawerSideStyle}width:${escapeAttr(drawerWidth)};max-width:92vw;background:${escapeAttr(drawerBg)};z-index:9991;transition:transform .24s cubic-bezier(.22,1,.36,1);display:flex;flex-direction:column;overflow-y:auto;">\n${drawerInnerHtml}\n  </aside>\n  <script>(function(){window.__swOpenDrawer=function(){var b=document.getElementById('swAppDrawerBackdrop'),d=document.getElementById('swAppDrawer');if(!b||!d)return;b.style.opacity='1';b.style.pointerEvents='auto';d.style.transform='translateX(0)';try{if(window.__swBlockEvents&&window.__swBlockEvents.onDrawerOpened)window.__swBlockEvents.onDrawerOpened();}catch(e){}};window.__swCloseDrawer=function(){var b=document.getElementById('swAppDrawerBackdrop'),d=document.getElementById('swAppDrawer');if(!b||!d)return;b.style.opacity='0';b.style.pointerEvents='none';d.style.transform='${isRtl ? 'translateX(104%)' : 'translateX(-104%)'}';try{if(window.__swBlockEvents&&window.__swBlockEvents.onDrawerClosed)window.__swBlockEvents.onDrawerClosed();}catch(e){}};window.__swToggleDrawer=function(){var d=document.getElementById('swAppDrawer');if(!d)return;if(d.style.transform==='translateX(0px)'||d.style.transform==='translateX(0)')window.__swCloseDrawer();else window.__swOpenDrawer();};document.addEventListener('keydown',function(e){if(e.key==='Escape')window.__swCloseDrawer();});})();<\/script>`
+        ? `\n  <div id="swAppDrawerBackdrop" onclick="window.__swCloseDrawer()" style="position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9990;opacity:0;pointer-events:none;transition:opacity .22s ease;"></div>\n  <aside id="swAppDrawer" style="position:fixed;top:0;${drawerBottom}${drawerSideStyle}width:${escapeAttr(drawerWidth)};height:${escapeAttr(drawerHeight)};max-width:92vw;max-height:100vh;background:${escapeAttr(drawerBg)};z-index:9991;transition:transform .24s cubic-bezier(.22,1,.36,1);display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden;box-sizing:border-box;padding:4px;">\n${drawerInnerHtml}\n  </aside>\n  <script>(function(){window.__swOpenDrawer=function(){var b=document.getElementById('swAppDrawerBackdrop'),d=document.getElementById('swAppDrawer');if(!b||!d)return;b.style.opacity='1';b.style.pointerEvents='auto';d.style.transform='translateX(0)';try{if(window.__swBlockEvents&&window.__swBlockEvents.onDrawerOpened)window.__swBlockEvents.onDrawerOpened();}catch(e){}};window.__swCloseDrawer=function(){var b=document.getElementById('swAppDrawerBackdrop'),d=document.getElementById('swAppDrawer');if(!b||!d)return;b.style.opacity='0';b.style.pointerEvents='none';d.style.transform='${drawerClosedTransform}';try{if(window.__swBlockEvents&&window.__swBlockEvents.onDrawerClosed)window.__swBlockEvents.onDrawerClosed();}catch(e){}};window.__swToggleDrawer=function(){var d=document.getElementById('swAppDrawer');if(!d)return;if(d.style.transform==='translateX(0px)'||d.style.transform==='translateX(0)')window.__swCloseDrawer();else window.__swOpenDrawer();};document.addEventListener('keydown',function(e){if(e.key==='Escape')window.__swCloseDrawer();});})();<\/script>`
         : '';
       const pageChromeFab = activePg.fab === true
         ? `\n  <button type="button" data-sw-fab="1" style="position:fixed;bottom:20px;${isRtl ? 'left' : 'right'}:20px;width:54px;height:54px;border-radius:16px;border:none;background:#2563eb;color:#fff;font-size:24px;box-shadow:0 6px 18px rgba(37,99,235,.4);z-index:999;cursor:pointer;">+</button>`
@@ -1470,8 +1503,9 @@
 
       // تضمين جميع الصفحات الإضافية في المشروع (Multi-Page Views)
       const allFiles = (target.files || []).map(f => ({ name: f.name, content: f.content || '' }));
-      const mainPage = (target.pages || []).find(pg => pg.id === 'main' || pg.id === 'index.html');
-      const mainIndexHtml = generateFullHTML(false, target, mainPage ? mainPage.tree : target.tree, mainPage ? mainPage.title : target.title, mainPage || null);
+      const mainPage = (target.pages || []).find(pg => pg && (pg.id === 'main' || pg.id === 'index.html')) || (target.pages || [])[0] || null;
+      const mainTree = mainPage ? (Array.isArray(mainPage.tree) ? mainPage.tree : []) : (target.activeIsCustomView ? [] : (target.tree || []));
+      const mainIndexHtml = generateFullHTML(false, target, mainTree, mainPage ? (mainPage.toolbarTitle || mainPage.title) : target.title, mainPage);
       (target.pages || []).forEach(pg => {
         if (pg.id && pg.id !== 'main' && pg.id !== 'index.html' && !pg.isCustom) {
           const fname = pg.name ? (pg.name.endsWith('.html') ? pg.name : pg.name + '.html') : (pg.id.endsWith('.html') ? pg.id : pg.id + '.html');

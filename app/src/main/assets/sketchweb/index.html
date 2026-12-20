@@ -233,14 +233,18 @@
           <div class="sw-android-statusbar"><span id="statusFileName">index.html</span><span>📶 🔋 100%</span></div>
           <div class="sw-canvas-toolbar" id="swCanvasToolbar">
             <button type="button" class="sw-canvas-drawer-ico" id="swCanvasDrawerIco" style="display:none;" title="فتح القائمة الجانبية" onclick="toggleCanvasDrawerPreview()">☰</button>
-            <span id="swCanvasToolbarTitle">MainView</span>
+            <span class="sw-canvas-toolbar-title" id="swCanvasToolbarTitle" onclick="openActiveToolbarSettings()" title="تعديل التول بار">MainView</span>
+            <button type="button" class="sw-canvas-toolbar-edit-btn" id="swCanvasToolbarEditBtn" title="تعديل التول بار" onclick="event.stopPropagation(); openActiveToolbarSettings();">✎</button>
           </div>
           <div id="canvasHost"></div>
           <div class="sw-canvas-fab" id="swCanvasFab" style="display:none;">+</div>
           <div class="sw-canvas-drawer-backdrop" id="swCanvasDrawerBackdrop" onclick="closeCanvasDrawerPreview()"></div>
           <aside class="sw-canvas-drawer-panel" id="swCanvasDrawerPanel">
             <div class="sw-canvas-drawer-content" id="swCanvasDrawerContent"></div>
-            <button type="button" class="sw-canvas-drawer-edit-chip" onclick="editActivePageDrawer()">✏️ تعديل القائمة</button>
+            <div class="sw-canvas-drawer-actions">
+              <button type="button" class="sw-canvas-drawer-edit-chip" onclick="editActivePageDrawer()">✏️ تعديل المحتوى</button>
+              <button type="button" class="sw-canvas-drawer-edit-chip settings" onclick="openActiveDrawerSettings()">⚙️ الحجم والجهة</button>
+            </div>
           </aside>
         </div>
       </div>
