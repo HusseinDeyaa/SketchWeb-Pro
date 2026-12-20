@@ -315,10 +315,14 @@
         `@font-face { font-family: "${String(fn.family || fn.name || 'CustomFont').replace(/"/g, '')}"; src: url("${fn.dataUrl}"); }`
       ).join('\n');
       const activeObjForBg = typeof getActivePageObj === 'function' ? getActivePageObj() : null;
-      const rootBgColor = (currentProject.activeIsCustomView && activeObjForBg?.isDrawer) ? (activeObjForBg.drawerBg || '#f3f4f6') : (currentProject.bgColor || '#ffffff');
+      const isDrawerCanvas = Boolean(currentProject.activeIsCustomView && activeObjForBg?.isDrawer);
+      const hasFullBleedRoot = Array.isArray(currentProject.tree) && currentProject.tree.some(n => n && n.style && n.style.width === '100%' && n.style.height === '100%');
+      const rootPadding = (isDrawerCanvas || hasFullBleedRoot) ? '0px' : (currentProject.padding || '0px');
+      const rootGap = (isDrawerCanvas || hasFullBleedRoot) ? '0px' : '4px';
+      const rootBgColor = isDrawerCanvas ? (activeObjForBg.drawerBg || '#f3f4f6') : (currentProject.bgColor || '#ffffff');
       styleTag.textContent = `${fontFacesCss}
         * { box-sizing: border-box; -webkit-user-select: none !important; user-select: none !important; -webkit-touch-callout: none !important; }
-        .sw-canvas-root { flex: 1 0 auto; width: 100%; height: 100%; min-height: 100%; position: relative; padding: ${currentProject.padding || '4px'}; background-color: ${rootBgColor}; direction: ${currentProject.dir || 'rtl'}; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; font-family: system-ui, -apple-system, sans-serif; }
+        .sw-canvas-root { flex: 1 0 auto; width: 100%; height: 100%; min-height: 100%; position: relative; padding: ${rootPadding}; margin: 0; background-color: ${rootBgColor}; direction: ${currentProject.dir || 'rtl'}; display: flex; flex-direction: column; align-items: stretch; gap: ${rootGap}; font-family: system-ui, -apple-system, sans-serif; }
         ${projectCss}
         .builder-node { position: relative; cursor: pointer; touch-action: pan-y; transition: transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1), outline-color 0.14s ease, background-color 0.14s ease; }
         .builder-node.sw-just-dropped { animation: swNodeDropIn 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.05); }
@@ -342,7 +346,7 @@
         .ad-marker-box { background: repeating-linear-gradient(45deg, #fef3c7, #fef3c7 10px, #fde68a 10px, #fde68a 20px); border: 2px dashed #d97706; color: #92400e; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; font-weight: bold; font-size: 12px; border-radius: 6px; }
         .sw-empty-hint { margin: auto; text-align: center; color: #9ca3af; font-size: 0.78rem; padding: 16px 10px; border: 1.5px dashed #d1d5db; border-radius: 8px; width: 90%; pointer-events: none; }
         .sw-container-empty-lbl { font-size: 10px; color: #64748b; text-align: center; padding: 4px 8px; pointer-events: none; margin: auto; white-space: nowrap; }
-        .sw-toolbar-dropzone { flex-shrink: 0 !important; width: 100% !important; min-height: 44px !important; box-shadow: 0 2px 6px rgba(0,0,0,0.2); z-index: 6; display: flex !important; flex-direction: row; align-items: center; overflow: hidden; }
+        .sw-toolbar-dropzone { position: relative !important; flex-shrink: 0 !important; width: 100% !important; min-height: 44px !important; box-shadow: 0 2px 6px rgba(0,0,0,0.2); z-index: 6; display: flex !important; align-items: center; overflow: hidden; }
         .sw-tb-drawer-btn { background: transparent; border: none; color: inherit; font-size: 20px; line-height: 1; width: 36px; height: 36px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; cursor: pointer; padding: 0; touch-action: none; }
         .sw-tb-drawer-btn:active { background: rgba(255,255,255,0.2); }
         .sw-tb-title-lbl { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; pointer-events: none; }
@@ -824,67 +828,14 @@
       if (node.id === '__toolbar__' || node.isToolbar) {
         el.classList.add('sw-toolbar-dropzone');
         el.style.direction = 'ltr';
-        const curPg = getActivePageObj();
-        const pgProps = curPg ? getNormalizedPageProps(curPg) : getNormalizedPageProps({});
-        el.style.flexDirection = pgProps.drawerIconSide === 'right' ? 'row-reverse' : 'row';
-        el.addEventListener('click', (e) => { e.stopPropagation(); selectedId = node.id; renderCanvas(); });
+        if (!node.style.position) el.style.position = 'relative';
         el.addEventListener('contextmenu', (e) => { e.preventDefault(); });
-        if (pgProps.drawer) {
-          const ham = document.createElement('button');
-          ham.type = 'button';
-          ham.className = 'sw-tb-drawer-btn';
-          ham.textContent = pgProps.toolbarIcon || '☰';
-          ham.style.color = pgProps.toolbarIconColor || node.style.color || '#ffffff';
-          let hsx = 0, hMoved = false;
-          ham.addEventListener('touchstart', (e) => {
-            if (e.touches.length !== 1) return;
-            e.stopPropagation();
-            hsx = e.touches[0].clientX;
-            hMoved = false;
-          }, { passive: true });
-          ham.addEventListener('touchmove', (e) => {
-            if (e.touches.length !== 1) return;
-            const dx = e.touches[0].clientX - hsx;
-            if (Math.abs(dx) > 18) {
-              hMoved = true;
-              e.stopPropagation();
-              e.preventDefault();
-            }
-          }, { passive: false });
-          ham.addEventListener('touchend', (e) => {
-            e.stopPropagation();
-            if (!hMoved) return;
-            const dx = e.changedTouches[0].clientX - hsx;
-            if (curPg && Math.abs(dx) > 22) {
-              const newSide = dx > 0 ? 'right' : 'left';
-              if (curPg.drawerIconSide !== newSide) {
-                curPg.drawerIconSide = newSide;
-                const dv = getDrawerViewForPage(currentProject, curPg);
-                if (dv) dv.drawerIconSide = newSide;
-                autoSaveCurrent();
-                renderCanvas();
-                showToast(newSide === 'right' ? 'أيقونة القائمة: يمين' : 'أيقونة القائمة: يسار');
-              }
-            }
-          });
-          ham.addEventListener('click', (e) => {
-            e.stopPropagation();
-            if (hMoved) { hMoved = false; return; }
-            toggleCanvasDrawerPreview();
-          });
-          el.appendChild(ham);
-        }
         if (!hasKids) {
-          const ttl = document.createElement('span');
-          ttl.className = 'sw-tb-title-lbl';
-          ttl.textContent = (node.props && node.props.text !== undefined && node.props.text !== '')
-            ? node.props.text
-            : (pgProps.toolbarTitle || (curPg && curPg.title) || 'Toolbar');
-          ttl.style.color = node.style.color || pgProps.toolbarColor || '#ffffff';
-          ttl.style.fontSize = node.style.fontSize || '15px';
-          ttl.style.textAlign = pgProps.drawerIconSide === 'right' ? 'right' : 'left';
-          ttl.style.direction = (currentProject?.dir || 'rtl') === 'rtl' ? 'rtl' : 'ltr';
-          el.appendChild(ttl);
+          const hint = document.createElement('div');
+          hint.className = 'sw-container-empty-lbl';
+          hint.style.color = 'rgba(255,255,255,0.65)';
+          hint.textContent = 'Toolbar • اسحب أي مكون هنا';
+          el.appendChild(hint);
         } else {
           node.children.forEach(c => el.appendChild(createBuilderDom(c, node)));
         }
@@ -1366,38 +1317,28 @@
         list.push({ key: 'backgroundColor', ico: '🎨', lbl: 'Background color', val: n.style.backgroundColor || '#1e3a8a', accent: true, fn: wrapTb('backgroundColor', () => editColorModal(n.id, 'backgroundColor', 'لون خلفية التول بار')) });
         list.push({ key: 'height', ico: '↕', lbl: 'Height', val: formatSizeChipLabel('height', n.style.height || '52px'), fn: wrapTb('height', () => editSizeModal(n.id, 'height', 'ارتفاع التول بار')) });
         list.push({ key: 'padding', ico: '⤢', lbl: 'Padding', val: normalizeCssUnit('padding', n.style.padding || '0px 10px') || '0px', fn: wrapTb('padding', () => editPaddingMarginModal(n.id, 'padding', 'Padding')) });
+        list.push({ key: 'margin', ico: '|↔|', lbl: 'Margin', val: normalizeCssUnit('margin', n.style.margin || '0px') || '0px', fn: wrapTb('margin', () => editPaddingMarginModal(n.id, 'margin', 'Margin')) });
         list.push({ key: 'gap', ico: '⇳', lbl: 'Gap', val: normalizeCssUnit('gap', n.style.gap || '8px') || '8px', fn: wrapTb('gap', () => editStylePrompt(n.id, 'gap', 'المسافة بين العناصر (Gap)')) });
+        list.push({ key: 'orientation', ico: '▤', lbl: 'Orientation', val: getOrientationLabel(n), fn: wrapTb('orientation', () => editOrientationModal(n.id)) });
         list.push({ key: 'gravity', ico: '⌖', lbl: 'Gravity', val: getGravitySummary(n, false), fn: wrapTb('gravity', () => editGravityModal(n.id, false)) });
-        list.push({ key: 'text', ico: 'T', lbl: 'Title', val: n.props.text || pgProps.toolbarTitle || '', accent: true, fn: wrapTb('text', () => editPropPrompt(n.id, 'text', 'عنوان التول بار')) });
-        list.push({ key: 'fontSize', ico: 'Aa', lbl: 'Text size', val: normalizeCssUnit('fontSize', n.style.fontSize || '15px') || '15px', fn: wrapTb('fontSize', () => editStylePrompt(n.id, 'fontSize', 'حجم العنوان')) });
-        list.push({ key: 'color', ico: '🖍️', lbl: 'Text color', val: n.style.color || '#ffffff', fn: wrapTb('color', () => editColorModal(n.id, 'color', 'لون النص')) });
-        if (pgProps.drawer) {
-          list.push({ key: 'drawerIconSide', ico: '⇄', lbl: 'Icon side', val: pgProps.drawerIconSide === 'right' ? 'right' : 'left', accent: true, fn: wrapTb('drawerIconSide', () => {
-            if (!curPg) return;
-            const next = pgProps.drawerIconSide === 'right' ? 'left' : 'right';
-            curPg.drawerIconSide = next;
-            const dv = getDrawerViewForPage(currentProject, curPg);
-            if (dv) dv.drawerIconSide = next;
-            autoSaveCurrent();
-            renderCanvas();
-          }) });
-          list.push({ key: 'toolbarIcon', ico: pgProps.toolbarIcon || '☰', lbl: 'Menu icon', val: pgProps.toolbarIcon || '☰', fn: wrapTb('toolbarIcon', () => {
-            if (!curPg) return;
-            swPrompt('رمز أيقونة القائمة:', pgProps.toolbarIcon || '☰', (val) => {
-              curPg.toolbarIcon = String(val || '☰').trim() || '☰';
-              autoSaveCurrent();
-              renderCanvas();
-            });
-          }) });
-          list.push({ key: 'toolbarIconColor', ico: '🎨', lbl: 'Icon color', val: pgProps.toolbarIconColor || '#ffffff', fn: wrapTb('toolbarIconColor', () => {
-            if (!curPg) return;
-            swPrompt('لون أيقونة القائمة (Hex):', pgProps.toolbarIconColor || '#ffffff', (val) => {
-              if (val) { curPg.toolbarIconColor = String(val).trim(); autoSaveCurrent(); renderCanvas(); }
-            });
-          }) });
-        }
         list.push({ key: 'borderRadius', ico: '▢', lbl: 'Corner radius', val: normalizeCssUnit('borderRadius', n.style.borderRadius || '0px') || '0px', fn: wrapTb('borderRadius', () => editStylePrompt(n.id, 'borderRadius', 'Corner radius')) });
+        if (pgProps.drawer) {
+          list.push({ key: 'previewDrawer', ico: '📂', lbl: 'Preview Drawer', val: 'فتح', accent: true, fn: () => toggleCanvasDrawerPreview() });
+          const hasToggle = Array.isArray(n.children) && n.children.some(c => c && (c.isDrawerToggle || c.id === 'tb_menu_btn'));
+          if (!hasToggle) {
+            list.push({ key: 'addDrawerBtn', ico: '☰', lbl: 'Add Menu Button', val: 'إضافة', accent: true, fn: () => { if (curPg) { ensureDrawerToggleInToolbar(curPg); autoSaveCurrent(); renderCanvas(); } } });
+          }
+        }
         return list;
+      }
+
+      const canFreePosInToolbar = Boolean(found.parent && (found.parent.id === '__toolbar__' || found.parent.isToolbar));
+      if (canFreePosInToolbar) {
+        const isAbs = n.style.position === 'absolute';
+        list.push({ key: 'freePos', ico: '✥', lbl: 'تحريك حر', val: isAbs ? 'مفعّل' : 'تفعيل', accent: true, fn: () => toggleFreePosition(n.id) });
+      }
+      if (n.isDrawerToggle || n.id === 'tb_menu_btn') {
+        list.push({ key: 'previewDrawer', ico: '📂', lbl: 'معاينة القائمة', val: 'فتح', accent: true, fn: () => toggleCanvasDrawerPreview() });
       }
 
       const swWidthChipIco = '<svg width="20" height="16" viewBox="0 0 24 20" fill="none" style="display:block;"><rect x="2" y="3" width="20" height="14" rx="2.5" stroke="currentColor" stroke-width="1.9"/><polygon points="8.5,7.2 5.2,10 8.5,12.8" fill="currentColor"/><polygon points="15.5,7.2 18.8,10 15.5,12.8" fill="currentColor"/></svg>';
@@ -1468,7 +1409,7 @@
       if (isContainer) {
         list.push({ key: 'fullscreen', ico: '⛶', lbl: 'Match screen', val: '100%', fn: wrap('fullscreen', () => makeNodeFullScreen(n.id)) });
       }
-      if (canFreePos) {
+      if (canFreePos && !canFreePosInToolbar) {
         const isFree = n.style.position === 'absolute';
         list.push({ key: 'freePos', ico: '📍', lbl: 'Free position', val: isFree ? 'ON' : 'AUTO', accent: isFree, fn: wrap('freePos', () => toggleFreePosition(n.id)) });
       }
@@ -2074,6 +2015,50 @@
       return (proj && proj.dir === 'ltr') ? 'left' : 'right';
     }
 
+    function createToolbarMenuBtnNode(pg, color = '#ffffff') {
+      return {
+        id: 'tb_menu_btn',
+        type: 'button',
+        name: 'Menu',
+        isDrawerToggle: true,
+        tag: null,
+        className: '',
+        attrs: {},
+        customAttrs: {},
+        props: { text: pg?.toolbarIcon || '☰' },
+        style: {
+          width: '40px',
+          height: '40px',
+          backgroundColor: 'transparent',
+          color: pg?.toolbarIconColor || color || '#ffffff',
+          fontSize: '22px',
+          fontWeight: 'bold',
+          padding: '0px',
+          margin: '0px',
+          border: 'none',
+          borderRadius: '999px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          flexShrink: '0'
+        },
+        event: { type: 'none', value: '' },
+        children: []
+      };
+    }
+
+    function ensureDrawerToggleInToolbar(pg) {
+      if (!pg || !pg.toolbarNode || !Array.isArray(pg.toolbarNode.children)) return;
+      const exists = pg.toolbarNode.children.some(c => c && (c.isDrawerToggle || c.id === 'tb_menu_btn'));
+      if (!exists) {
+        const defSide = getDefaultSideForProject();
+        const side = (pg.drawerIconSide === 'left' || pg.drawerIconSide === 'right') ? pg.drawerIconSide : defSide;
+        const btn = createToolbarMenuBtnNode(pg, pg.toolbarNode.style?.color || pg.toolbarColor || '#ffffff');
+        if (side === 'right') pg.toolbarNode.children.push(btn);
+        else pg.toolbarNode.children.unshift(btn);
+      }
+    }
+
     function ensureToolbarNodeForPage(pg) {
       if (!pg) return null;
       const defSide = getDefaultSideForProject();
@@ -2081,23 +2066,26 @@
       const tbColor = pg.toolbarColor || '#ffffff';
       const tbHeight = pg.toolbarHeight || '52px';
       const tbTitle = (pg.toolbarTitle !== undefined && pg.toolbarTitle !== null && pg.toolbarTitle !== '') ? String(pg.toolbarTitle) : (pg.title || pg.name || 'Toolbar');
+      const side = (pg.drawerIconSide === 'left' || pg.drawerIconSide === 'right') ? pg.drawerIconSide : defSide;
       if (!pg.toolbarNode || typeof pg.toolbarNode !== 'object') {
         pg.toolbarNode = {
           id: '__toolbar__',
           type: 'linear_h',
           name: 'Toolbar',
           isToolbar: true,
-          props: { text: tbTitle },
+          _seeded: true,
+          props: { text: '' },
           style: {
             width: '100%',
             height: tbHeight,
             backgroundColor: tbBg,
             color: tbColor,
-            fontSize: '15px',
-            padding: '0px 10px',
+            fontSize: '16px',
+            padding: '0px 8px',
             margin: '0px',
-            gap: '8px',
+            gap: '6px',
             display: 'flex',
+            position: 'relative',
             flexDirection: 'row',
             alignItems: 'center',
             justifyContent: 'flex-start',
@@ -2105,19 +2093,83 @@
           },
           children: []
         };
+        const titleNode = {
+          id: 'tb_title_txt',
+          type: 'textview',
+          name: 'Title',
+          tag: null,
+          className: '',
+          attrs: {},
+          customAttrs: {},
+          props: { text: tbTitle },
+          style: {
+            width: 'auto',
+            height: 'auto',
+            color: tbColor,
+            fontSize: '17px',
+            fontWeight: 'bold',
+            padding: '4px 8px',
+            margin: '0px',
+            backgroundColor: 'transparent',
+            flexGrow: '1',
+            textAlign: side === 'right' ? 'right' : 'left'
+          },
+          event: { type: 'none', value: '' },
+          children: []
+        };
+        if (pg.drawer) {
+          const btn = createToolbarMenuBtnNode(pg, tbColor);
+          pg.toolbarNode.children = side === 'right' ? [titleNode, btn] : [btn, titleNode];
+        } else {
+          pg.toolbarNode.children = [titleNode];
+        }
       } else {
         pg.toolbarNode.id = '__toolbar__';
         pg.toolbarNode.type = 'linear_h';
         pg.toolbarNode.isToolbar = true;
-        if (!pg.toolbarNode.props || typeof pg.toolbarNode.props !== 'object') pg.toolbarNode.props = { text: tbTitle };
+        if (!pg.toolbarNode.props || typeof pg.toolbarNode.props !== 'object') pg.toolbarNode.props = { text: '' };
         if (!pg.toolbarNode.style || typeof pg.toolbarNode.style !== 'object') pg.toolbarNode.style = {};
         if (!Array.isArray(pg.toolbarNode.children)) pg.toolbarNode.children = [];
         pg.toolbarNode.style.width = '100%';
+        pg.toolbarNode.style.position = 'relative';
         if (!pg.toolbarNode.style.height) pg.toolbarNode.style.height = tbHeight;
         if (!pg.toolbarNode.style.backgroundColor) pg.toolbarNode.style.backgroundColor = tbBg;
         if (!pg.toolbarNode.style.color) pg.toolbarNode.style.color = tbColor;
         if (!pg.toolbarNode.style.display) pg.toolbarNode.style.display = 'flex';
         if (!pg.toolbarNode.style.alignItems) pg.toolbarNode.style.alignItems = 'center';
+        if (!pg.toolbarNode._seeded && pg.toolbarNode.children.length === 0) {
+          pg.toolbarNode._seeded = true;
+          const titleNode = {
+            id: 'tb_title_txt',
+            type: 'textview',
+            name: 'Title',
+            tag: null,
+            className: '',
+            attrs: {},
+            customAttrs: {},
+            props: { text: pg.toolbarNode.props?.text || tbTitle },
+            style: {
+              width: 'auto',
+              height: 'auto',
+              color: pg.toolbarNode.style.color || tbColor,
+              fontSize: '17px',
+              fontWeight: 'bold',
+              padding: '4px 8px',
+              margin: '0px',
+              backgroundColor: 'transparent',
+              flexGrow: '1',
+              textAlign: side === 'right' ? 'right' : 'left'
+            },
+            event: { type: 'none', value: '' },
+            children: []
+          };
+          if (pg.drawer) {
+            const btn = createToolbarMenuBtnNode(pg, pg.toolbarNode.style.color || tbColor);
+            pg.toolbarNode.children = side === 'right' ? [titleNode, btn] : [btn, titleNode];
+          } else {
+            pg.toolbarNode.children = [titleNode];
+          }
+        }
       }
       if (pg.drawerIconSide !== 'left' && pg.drawerIconSide !== 'right') pg.drawerIconSide = defSide;
       return pg.toolbarNode;
@@ -2263,7 +2315,7 @@
         return;
       }
       if (typeof generateNodeHTML === 'function') {
-        box.innerHTML = `<div style="width:100%;min-height:100%;box-sizing:border-box;direction:${isRtl ? 'rtl' : 'ltr'};display:flex;flex-direction:column;padding:4px 4px 54px 4px;">${nodes.map(n => generateNodeHTML(n, '', true)).join('')}</div>`;
+        box.innerHTML = `<div style="width:100%;height:100%;min-height:100%;box-sizing:border-box;direction:${isRtl ? 'rtl' : 'ltr'};display:flex;flex-direction:column;align-items:stretch;padding:0;margin:0;">${nodes.map(n => generateNodeHTML(n, '', true)).join('')}</div>`;
       }
     }
 
@@ -2767,7 +2819,13 @@
       pg.fab = Boolean(st.fab);
       pg.orientation = st.orientation;
       pg.keyboard = st.keyboard;
-      if (!st.isCustom && pg.drawer) ensureDrawerViewForPage(currentProject, pg);
+      if (!st.isCustom && pg.drawer) {
+        ensureDrawerViewForPage(currentProject, pg);
+        if (pg.toolbar !== false) {
+          ensureToolbarNodeForPage(pg);
+          ensureDrawerToggleInToolbar(pg);
+        }
+      }
       autoSaveCurrent();
       closeViewEditScreen();
       updateActiveViewPill();

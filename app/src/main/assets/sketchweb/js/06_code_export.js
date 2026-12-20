@@ -794,7 +794,8 @@
         obj[k] = typeof normalizeCssUnit === 'function' ? normalizeCssUnit(k, rawV) : rawV;
       }
       if (txParts.length) obj.transform = txParts.join(' ');
-      if (obj.height === '100%') { obj.flex = '1 1 0%'; obj.minHeight = '100%'; }
+      if (obj.width === '100%') { obj.width = '100%'; obj.alignSelf = obj.alignSelf || 'stretch'; }
+      if (obj.height === '100%') { obj.flex = '1 1 0%'; obj.minHeight = '100%'; obj.height = '100%'; }
       if (nodeType === 'linear_v') { obj.display = 'flex'; obj.flexDirection = obj.flexDirection || 'column'; obj.overflow = 'hidden'; }
       else if (nodeType === 'linear_h') { obj.display = 'flex'; obj.flexDirection = obj.flexDirection || 'row'; obj.overflow = 'hidden'; }
       else if (nodeType === 'scroll_v') { obj.display = 'flex'; obj.flexDirection = 'column'; obj.overflowY = 'auto'; obj.overflowX = 'hidden'; }
@@ -886,7 +887,10 @@
         case 'spacer': return `${indent}<div ${idAttr}${stAttr}></div>`;
         case 'textview': return `${indent}<p ${idAttr}${stAttr}${ev}>${escapeHtml(node.props.text || '')}</p>`;
         case 'heading': return `${indent}<h1 ${idAttr}${stAttr}${ev}>${escapeHtml(node.props.text || '')}</h1>`;
-        case 'button': case 'outline_btn': return `${indent}<button ${idAttr} type="button"${stAttr}${ev}>${escapeHtml(node.props.text || '')}</button>`;
+        case 'button': case 'outline_btn': {
+          const btnEv = (node.isDrawerToggle || node.id === 'tb_menu_btn') ? ' onclick="window.__swToggleDrawer()"' : ev;
+          return `${indent}<button ${idAttr} type="button"${stAttr}${btnEv}>${escapeHtml(node.props.text || '')}</button>`;
+        }
         case 'link': return `${indent}<a ${idAttr} href="${escapeAttr(getSrc(node.props.href || '#'))}"${stAttr}${ev}>${escapeHtml(node.props.text || '')}</a>`;
         case 'divider': return `${indent}<hr ${idAttr}${stAttr} />`;
         case 'edittext': return `${indent}<input ${idAttr} type="${escapeAttr(node.props.inputType || 'text')}" placeholder="${escapeAttr(node.props.placeholder || '')}"${stAttr}${ev} />`;
@@ -1132,8 +1136,8 @@
       const tbBg = tbSt.backgroundColor || activePg.toolbarBg || '#1e3a8a';
       const tbColor = tbSt.color || activePg.toolbarColor || '#ffffff';
       const tbHeight = tbSt.height || activePg.toolbarHeight || '52px';
-      const tbPadding = tbSt.padding || '0px 12px';
-      const tbGap = tbSt.gap || '10px';
+      const tbPadding = tbSt.padding || '0px 8px';
+      const tbGap = tbSt.gap || '6px';
       const tbRadius = tbSt.borderRadius || '0px';
       const tbJustify = tbSt.justifyContent || 'flex-start';
       const tbAlign = tbSt.alignItems || 'center';
@@ -1141,30 +1145,37 @@
       const tbIcon = activePg.toolbarIcon || '☰';
       const tbIconColor = activePg.toolbarIconColor || tbColor;
       const tbTitle = overrideTitle || (tbNode?.props?.text) || activePg.toolbarTitle || activePg.title || targetProj.title;
-      const tbFlexDir = iconSide === 'right' ? 'row-reverse' : 'row';
-      const tbTitleAlign = iconSide === 'right' ? 'right' : 'left';
       const tbChildren = Array.isArray(tbNode?.children) ? tbNode.children : [];
+      const tbHasRealChildren = tbChildren.length > 0 || Boolean(tbNode?._seeded);
+      const tbFlexDir = tbHasRealChildren ? (tbSt.flexDirection || 'row') : (iconSide === 'right' ? 'row-reverse' : 'row');
+      const tbTitleAlign = iconSide === 'right' ? 'right' : 'left';
+      const tbHasToggleChild = tbChildren.some(c => c && (c.isDrawerToggle || c.id === 'tb_menu_btn'));
       let tbInnerHtml = '';
       if (tbChildren.length > 0) {
         const prevTbProj = currentProject;
         currentProject = targetProj;
         tbInnerHtml = tbChildren.map(ch => generateNodeHTML(ch, '    ', inlineForPreview)).join('');
         currentProject = prevTbProj;
-      } else {
+      } else if (!tbNode?._seeded) {
         tbInnerHtml = `<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:${tbTitleAlign};font-size:${escapeAttr(tbFontSize)};color:${escapeAttr(tbColor)};direction:${isRtl ? 'rtl' : 'ltr'};">${escapeHtml(tbTitle)}</span>`;
       }
+      const tbFallbackToggle = (hasDrawer && !tbHasToggleChild && !tbNode?._seeded)
+        ? `<button type="button" id="swDrawerToggleBtn" aria-label="Menu" onclick="window.__swToggleDrawer()" style="background:transparent;border:none;color:${escapeAttr(tbIconColor)};font-size:22px;line-height:1;width:40px;height:40px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0;flex-shrink:0;">${escapeHtml(tbIcon)}</button>`
+        : '';
       const pageChromeToolbar = activePg.toolbar === true
-        ? `  <header data-sw-toolbar="1" style="width:100%;height:${escapeAttr(tbHeight)};background:${escapeAttr(tbBg)};color:${escapeAttr(tbColor)};display:flex;flex-direction:${tbFlexDir};align-items:${escapeAttr(tbAlign)};justify-content:${escapeAttr(tbJustify)};gap:${escapeAttr(tbGap)};padding:${escapeAttr(tbPadding)};border-radius:${escapeAttr(tbRadius)};font-weight:600;font-size:${escapeAttr(tbFontSize)};box-shadow:0 2px 6px rgba(0,0,0,.18);flex-shrink:0;direction:ltr;user-select:none;-webkit-user-select:none;box-sizing:border-box;">${hasDrawer ? `<button type="button" id="swDrawerToggleBtn" aria-label="Menu" onclick="window.__swToggleDrawer()" style="background:transparent;border:none;color:${escapeAttr(tbIconColor)};font-size:22px;line-height:1;width:40px;height:40px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0;flex-shrink:0;">${escapeHtml(tbIcon)}</button>` : ''}${tbInnerHtml}</header>\n`
+        ? `  <header data-sw-toolbar="1" style="position:relative;width:100%;height:${escapeAttr(tbHeight)};background:${escapeAttr(tbBg)};color:${escapeAttr(tbColor)};display:flex;flex-direction:${tbFlexDir};align-items:${escapeAttr(tbAlign)};justify-content:${escapeAttr(tbJustify)};gap:${escapeAttr(tbGap)};padding:${escapeAttr(tbPadding)};margin:0;border-radius:${escapeAttr(tbRadius)};font-weight:600;font-size:${escapeAttr(tbFontSize)};box-shadow:0 2px 6px rgba(0,0,0,.18);flex-shrink:0;direction:ltr;user-select:none;-webkit-user-select:none;box-sizing:border-box;overflow:hidden;">${tbFallbackToggle}${tbInnerHtml}</header>\n`
         : '';
       const pageChromeDrawer = hasDrawer
-        ? `\n  <div id="swAppDrawerBackdrop" onclick="window.__swCloseDrawer()" style="position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9990;opacity:0;pointer-events:none;transition:opacity .22s ease;"></div>\n  <aside id="swAppDrawer" style="position:fixed;top:0;${drawerBottom}${drawerSideStyle}width:${escapeAttr(drawerWidth)};height:${escapeAttr(drawerHeight)};max-width:92vw;max-height:100vh;background:${escapeAttr(drawerBg)};z-index:9991;transition:transform .24s cubic-bezier(.22,1,.36,1);display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden;box-sizing:border-box;padding:4px;">\n${drawerInnerHtml}\n  </aside>\n  <script>(function(){window.__swOpenDrawer=function(){var b=document.getElementById('swAppDrawerBackdrop'),d=document.getElementById('swAppDrawer');if(!b||!d)return;b.style.opacity='1';b.style.pointerEvents='auto';d.style.transform='translateX(0)';try{if(window.__swBlockEvents&&window.__swBlockEvents.onDrawerOpened)window.__swBlockEvents.onDrawerOpened();}catch(e){}};window.__swCloseDrawer=function(){var b=document.getElementById('swAppDrawerBackdrop'),d=document.getElementById('swAppDrawer');if(!b||!d)return;b.style.opacity='0';b.style.pointerEvents='none';d.style.transform='${drawerClosedTransform}';try{if(window.__swBlockEvents&&window.__swBlockEvents.onDrawerClosed)window.__swBlockEvents.onDrawerClosed();}catch(e){}};window.__swToggleDrawer=function(){var d=document.getElementById('swAppDrawer');if(!d)return;if(d.style.transform==='translateX(0px)'||d.style.transform==='translateX(0)')window.__swCloseDrawer();else window.__swOpenDrawer();};document.addEventListener('keydown',function(e){if(e.key==='Escape')window.__swCloseDrawer();});})();<\/script>`
+        ? `\n  <div id="swAppDrawerBackdrop" onclick="window.__swCloseDrawer()" style="position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9990;opacity:0;pointer-events:none;transition:opacity .22s ease;"></div>\n  <aside id="swAppDrawer" style="position:fixed;top:0;${drawerBottom}${drawerSideStyle}width:${escapeAttr(drawerWidth)};height:${escapeAttr(drawerHeight)};max-width:92vw;max-height:100vh;background:${escapeAttr(drawerBg)};z-index:9991;transition:transform .24s cubic-bezier(.22,1,.36,1);display:flex;flex-direction:column;align-items:stretch;overflow-y:auto;overflow-x:hidden;box-sizing:border-box;padding:0;margin:0;">\n${drawerInnerHtml}\n  </aside>\n  <script>(function(){window.__swOpenDrawer=function(){var b=document.getElementById('swAppDrawerBackdrop'),d=document.getElementById('swAppDrawer');if(!b||!d)return;b.style.opacity='1';b.style.pointerEvents='auto';d.style.transform='translateX(0)';try{if(window.__swBlockEvents&&window.__swBlockEvents.onDrawerOpened)window.__swBlockEvents.onDrawerOpened();}catch(e){}};window.__swCloseDrawer=function(){var b=document.getElementById('swAppDrawerBackdrop'),d=document.getElementById('swAppDrawer');if(!b||!d)return;b.style.opacity='0';b.style.pointerEvents='none';d.style.transform='${drawerClosedTransform}';try{if(window.__swBlockEvents&&window.__swBlockEvents.onDrawerClosed)window.__swBlockEvents.onDrawerClosed();}catch(e){}};window.__swToggleDrawer=function(){var d=document.getElementById('swAppDrawer');if(!d)return;if(d.style.transform==='translateX(0px)'||d.style.transform==='translateX(0)')window.__swCloseDrawer();else window.__swOpenDrawer();};document.addEventListener('keydown',function(e){if(e.key==='Escape')window.__swCloseDrawer();});})();<\/script>`
         : '';
       const pageChromeFab = activePg.fab === true
         ? `\n  <button type="button" data-sw-fab="1" style="position:fixed;bottom:20px;${isRtl ? 'left' : 'right'}:20px;width:54px;height:54px;border-radius:16px;border:none;background:#2563eb;color:#fff;font-size:24px;box-shadow:0 6px 18px rgba(37,99,235,.4);z-index:999;cursor:pointer;">+</button>`
         : '';
       const webviewGuardScript = `\n  <script>(function(){window.__swIsEmbedBlocked=window.__swIsEmbedBlocked||function(u){try{var x=new URL(u,location.href),h=x.hostname.toLowerCase().replace(/^www\\./,''),p=x.pathname.toLowerCase();if(h==='google.com'||/^google\\.[a-z.]{2,6}$/.test(h)){if(p.indexOf('/maps')===0&&x.search.indexOf('output=embed')>=0)return false;if(p.indexOf('/search')===0&&x.search.indexOf('igu=1')>=0)return false;return true;}if(h==='youtube.com'||h==='m.youtube.com'||h==='youtu.be')return p.indexOf('/embed/')!==0;return ['facebook.com','m.facebook.com','instagram.com','twitter.com','x.com','tiktok.com','github.com','reddit.com','linkedin.com','web.whatsapp.com','telegram.org','netflix.com'].some(function(b){return h===b||h.endsWith('.'+b);});}catch(e){return false;}};window.__swOpenExternalUrl=window.__swOpenExternalUrl||function(url){var t=String(url||'').trim();if(!t)return;if(window.SketchWebNative&&typeof window.SketchWebNative.openInApp==='function'){window.SketchWebNative.openInApp(t);return;}if(window.SketchWebNative&&typeof window.SketchWebNative.openUrl==='function'){window.SketchWebNative.openUrl(t);return;}try{var w=window.open(t,'_blank','noopener,noreferrer');if(!w)window.top.location.href=t;}catch(e){window.location.href=t;}};document.addEventListener('DOMContentLoaded',function(){document.querySelectorAll('iframe[data-sw-webview]').forEach(function(el){var s=el.getAttribute('src')||'';if(/^https?:/i.test(s)&&window.__swIsEmbedBlocked(s)){if(window.SketchWebNative&&typeof window.SketchWebNative.openInApp==='function'){window.SketchWebNative.openInApp(s);return;}var safe=s.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'),js=JSON.stringify(s).replace(/"/g,'&quot;'),hostLbl=s.replace(/^https?:\\/\\//i,'').split('/')[0];el.removeAttribute('src');el.srcdoc='<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;font-family:system-ui,sans-serif;background:#f8fafc;color:#0f172a;display:flex;align-items:center;justify-content:center;height:100vh;padding:12px;box-sizing:border-box;overflow:hidden;"><div style="width:100%;max-width:320px;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:14px;text-align:center;box-sizing:border-box;"><div style="font-weight:700;font-size:14px;margin-bottom:4px;">'+hostLbl.replace(/</g,'&lt;')+'</div><div style="font-size:11.5px;color:#64748b;margin-bottom:12px;line-height:1.45;">هذا الموقع لا يدعم العرض المصغّر داخل الصفحة، اضغط لفتحه مباشرة.</div><a href="'+safe+'" target="_top" rel="noopener noreferrer" onclick="try{if(parent&&parent.__swOpenExternalUrl){parent.__swOpenExternalUrl('+js+');return false;}}catch(e){}" style="display:inline-block;background:#2563eb;color:#fff;text-decoration:none;font-size:13px;font-weight:700;padding:10px 22px;border-radius:10px;">فتح الموقع ↗</a></div></body></html>';}});});})();<\/script>`;
 
-      return `<!DOCTYPE html>\n<html lang="${isRtl ? 'ar' : 'en'}" dir="${targetProj.dir}">\n<head>\n  <meta charset="UTF-8" />\n  <meta name="viewport" content="width=device-width, initial-scale=1.0" />\n  <title>${escapeHtml(overrideTitle || activePg.title || targetProj.title)}</title>${adsHeadScript}${lottieHeadScript}${fbHeadScript}\n  <style>${customFontsCss}*{box-sizing:border-box;font-family:${defaultFontFamily};}html,body{margin:0;padding:${targetProj.padding||'0px'};width:100%;min-height:100vh;background-color:${targetProj.bgColor||'#ffffff'};display:flex;flex-direction:column;}@keyframes swSpin{0%{transform:rotate(0deg);}100%{transform:rotate(360deg);}}</style>\n  ${extraCss}\n</head>\n<body>\n${pageChromeToolbar}${bodyHtml}${autoMergedAdsHtml}${pageChromeDrawer}${pageChromeFab}${webviewGuardScript}${runtimeWidgetsScript}${blocksScript}${extraJs}\n</body>\n</html>`;
+      const hasFullBleedRoot = Array.isArray(activePg.tree) && activePg.tree.some(n => n && n.style && n.style.width === '100%' && n.style.height === '100%');
+      const exportBodyPad = hasFullBleedRoot ? '0px' : (targetProj.padding || '0px');
+      return `<!DOCTYPE html>\n<html lang="${isRtl ? 'ar' : 'en'}" dir="${targetProj.dir}">\n<head>\n  <meta charset="UTF-8" />\n  <meta name="viewport" content="width=device-width, initial-scale=1.0" />\n  <title>${escapeHtml(overrideTitle || activePg.title || targetProj.title)}</title>${adsHeadScript}${lottieHeadScript}${fbHeadScript}\n  <style>${customFontsCss}*{box-sizing:border-box;font-family:${defaultFontFamily};}html,body{margin:0;padding:${exportBodyPad};width:100%;min-height:100vh;background-color:${targetProj.bgColor||'#ffffff'};display:flex;flex-direction:column;align-items:stretch;}@keyframes swSpin{0%{transform:rotate(0deg);}100%{transform:rotate(360deg);}}</style>\n  ${extraCss}\n</head>\n<body>\n${pageChromeToolbar}${bodyHtml}${autoMergedAdsHtml}${pageChromeDrawer}${pageChromeFab}${webviewGuardScript}${runtimeWidgetsScript}${blocksScript}${extraJs}\n</body>\n</html>`;
     }
 
     // ===== نافذة الاستخراج (Android Studio / APK / AAB) + بناء التطبيق =====
