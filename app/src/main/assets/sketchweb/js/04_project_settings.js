@@ -162,8 +162,6 @@
         <div class="sw-menu-row" onclick="closeAllDrawers(); openSwManager('resource_mgr');"><div class="sw-menu-ico">📁</div><div class="sw-menu-txt"><strong>Resource Manager</strong><span>anim, drawable, layout, menu, values</span></div><span class="sw-menu-arrow">‹</span></div>
         <div class="sw-menu-row" onclick="closeAllDrawers(); openSwManager('manifest');"><div class="sw-menu-ico">📜</div><div class="sw-menu-txt"><strong>AndroidManifest Manager</strong><span>Application, Permissions, Activities</span></div><span class="sw-menu-arrow">‹</span></div>
         <div class="drawer-sec-title">Services &amp; Project</div>
-        <div class="sw-menu-row" onclick="closeAllDrawers(); openAdsenseAccountModal();"><div class="sw-menu-ico">📢</div><div class="sw-menu-txt"><strong>حساب Google وإعلانات AdSense</strong><span>${acc.loggedIn ? escapeHtml(acc.email) + (adsOk ? ' • مدمج ✅' : '') : (adsOk ? 'AdSense مفعّل ✅' : 'ربط ودمج تلقائي')}</span></div><span class="sw-menu-arrow">‹</span></div>
-        <div class="sw-menu-row" onclick="closeAllDrawers(); openFirebaseModal();"><div class="sw-menu-ico">🔥</div><div class="sw-menu-txt"><strong>مدير خدمة Firebase</strong><span>${hasFbConfig ? (isFbEnabled ? 'متصل (' + escapeHtml(fb.projectId) + ') ✅' : 'جاهز للتفعيل') : 'ربط google-services.json'}</span></div>${hasFbConfig ? `<label class="sw-switch-toggle" onclick="event.stopPropagation()"><input type="checkbox" ${isFbEnabled ? 'checked' : ''} onchange="toggleProjectFirebase(this.checked)"><span class="sw-switch-slider"></span></label>` : `<span class="sw-menu-arrow">‹</span>`}</div>
         <div class="sw-menu-row" onclick="renderDrawerFilesView()"><div class="sw-menu-ico">📄</div><div class="sw-menu-txt"><strong>ملفات الويب والأكواد</strong><span>HTML, layout.xml, CSS, JS (${(currentProject.files||[]).length + 2})</span></div><span class="sw-menu-arrow">‹</span></div>
         <div class="sw-menu-row" onclick="closeAllDrawers(); openSwManager('project_settings');"><div class="sw-menu-ico">🛠️</div><div class="sw-menu-txt"><strong>Project Settings</strong><span>الاسم، الحزمة، الألوان، النسخة</span></div><span class="sw-menu-arrow">‹</span></div>
         <div class="sw-menu-row" onclick="closeAllDrawers(); openSwManager('build_config');"><div class="sw-menu-ico">⚙️</div><div class="sw-menu-txt"><strong>Build Config</strong><span>Min SDK, Target SDK, MaterialComponents</span></div><span class="sw-menu-arrow">‹</span></div>
@@ -1188,8 +1186,12 @@
       const targetProj = getFirebaseTargetProject();
       if (targetProj) {
         targetProj.firebase = { ...cfg };
+        if (!targetProj.libraries || typeof targetProj.libraries !== 'object') targetProj.libraries = {};
+        targetProj.libraries.firebase = Boolean(cfg.enabled);
         if (currentProject && currentProject.id === targetProj.id) {
           currentProject.firebase = { ...cfg };
+          if (!currentProject.libraries || typeof currentProject.libraries !== 'object') currentProject.libraries = {};
+          currentProject.libraries.firebase = Boolean(cfg.enabled);
           autoSaveCurrent();
           refreshCodeFileSelector();
         } else {
@@ -1204,6 +1206,7 @@
       }
       syncBackupToSWFolder();
       renderHomeProjects();
+      if (typeof _swMgrType !== 'undefined' && _swMgrType === 'library' && typeof renderSwManagerBody === 'function') renderSwManagerBody();
       showToast(targetProj ? `تم حفظ Firebase لمشروع "${targetProj.name}" ✅` : 'تم حفظ ومزامنة إعدادات Firebase ✅');
     }
 
@@ -1558,23 +1561,31 @@
           ['firebase', 'Firebase', 'Realtime Database, Auth, Firestore & Storage'],
           ['admob', 'Google AdSense', 'دمج الإعلانات التلقائية والوحدات الإعلانية']
         ];
-        bodyEl.innerHTML = rows.map(([k, name, desc]) => `
+        bodyEl.innerHTML = rows.map(([k, name, desc]) => {
+          const isChecked = k === 'firebase'
+            ? Boolean((currentProject.firebase && currentProject.firebase.enabled) || libs.firebase)
+            : (k === 'admob' ? Boolean(currentProject.adsEnabled || libs.admob) : Boolean(libs[k]));
+          const editFn = k === 'firebase'
+            ? `openFirebaseModal();`
+            : (k === 'admob' ? `openAdsenseAccountModal();` : '');
+          const editTitle = k === 'firebase' ? 'إعدادات Firebase' : 'إعدادات Google AdSense';
+          return `
           <div class="sw-mgr-card" style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
             <div style="flex:1;min-width:0;">
               <div style="font-weight:700;font-size:0.9rem;">${name}</div>
               <div style="font-size:0.73rem;color:var(--sw-muted);margin-top:2px;">${desc}</div>
             </div>
             <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
-              ${k === 'admob' ? `<button type="button" class="sw-lib-edit-btn" title="إعدادات Google AdSense" onclick="event.stopPropagation(); openAdsenseAccountModal();">
+              ${editFn ? `<button type="button" class="sw-lib-edit-btn" title="${editTitle}" onclick="event.stopPropagation(); ${editFn}">
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M12 20h9M16.5 3.5a2.121 2.121 0 113 3L7 19l-4 1 1-4 12.5-12.5z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
               </button>` : ''}
               <label class="sw-switch-toggle">
-                <input type="checkbox" ${libs[k] ? 'checked' : ''} onchange="toggleSwLibrary('${k}', this.checked)">
+                <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleSwLibrary('${k}', this.checked)">
                 <span class="sw-switch-slider"></span>
               </label>
             </div>
-          </div>
-        `).join('');
+          </div>`;
+        }).join('');
         return;
       }
 
@@ -1843,11 +1854,23 @@
     }
     function toggleSwLibrary(key, checked) {
       ensureSwProjectMeta();
+      if (key === 'firebase' && checked) {
+        const fb = currentProject.firebase || appPrefs.defaultFirebase || {};
+        if (!fb.apiKey || !fb.projectId) {
+          showToast('أضف بيانات Firebase أولاً من أيقونة القلم');
+          openFirebaseModal();
+          if (_swMgrType === 'library') renderSwManagerBody();
+          return;
+        }
+        currentProject.firebase = { ...fb, enabled: true };
+      } else if (key === 'firebase' && currentProject.firebase) {
+        currentProject.firebase.enabled = false;
+      }
       currentProject.libraries[key] = checked;
-      if (key === 'firebase' && currentProject.firebase) currentProject.firebase.enabled = checked;
       if (key === 'admob') currentProject.adsEnabled = checked;
       autoSaveCurrent();
-      showToast(`${key}: ${checked ? 'مفعّل ✅' : 'متوقف'}`);
+      if (typeof refreshCodeFileSelector === 'function') refreshCodeFileSelector();
+      showToast(`${key === 'admob' ? 'Google AdSense' : 'Firebase'}: ${checked ? 'مفعّل ✅' : 'متوقف'}`);
     }
     function saveSwManifestConfig() {
       ensureSwProjectMeta();

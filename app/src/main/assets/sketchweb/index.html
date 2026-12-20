@@ -231,10 +231,9 @@
       <div class="sw-canvas-wrap">
         <div class="sw-phone-frame">
           <div class="sw-android-statusbar"><span id="statusFileName">index.html</span><span>📶 🔋 100%</span></div>
-          <div class="sw-canvas-toolbar" id="swCanvasToolbar">
+          <div class="sw-canvas-toolbar" id="swCanvasToolbar" style="display:none;">
             <button type="button" class="sw-canvas-drawer-ico" id="swCanvasDrawerIco" style="display:none;" title="فتح القائمة الجانبية" onclick="toggleCanvasDrawerPreview()">☰</button>
-            <span class="sw-canvas-toolbar-title" id="swCanvasToolbarTitle" onclick="openActiveToolbarSettings()" title="تعديل التول بار">MainView</span>
-            <button type="button" class="sw-canvas-toolbar-edit-btn" id="swCanvasToolbarEditBtn" title="تعديل التول بار" onclick="event.stopPropagation(); openActiveToolbarSettings();">✎</button>
+            <span class="sw-canvas-toolbar-title" id="swCanvasToolbarTitle">MainView</span>
           </div>
           <div id="canvasHost"></div>
           <div class="sw-canvas-fab" id="swCanvasFab" style="display:none;">+</div>
@@ -431,7 +430,6 @@
   <aside class="sw-drawer right" id="homeDrawer">
     <div class="drawer-logo-head"><span style="font-size:1.5rem;">⚡</span><span class="drawer-logo-title">SketchWeb Pro</span></div>
     <div class="drawer-scroll">
-      <div class="sw-menu-row" onclick="closeAllDrawers(); openAdsenseAccountModal();"><div class="sw-menu-ico">👤</div><div class="sw-menu-txt"><strong>حساب Google والإعلانات</strong><span id="hdAccSub">تسجيل الدخول</span></div></div>
       <div class="sw-menu-row" onclick="closeAllDrawers(); openRemoveAdsModal();"><div class="sw-menu-ico">👑</div><div class="sw-menu-txt"><strong>إزالة الإعلانات (Pro)</strong><span>خطط من 1$ بدون إعلانات</span></div></div>
       <div class="sw-menu-row" onclick="closeAllDrawers(); manualRestoreFromSW();"><div class="sw-menu-ico">📂</div><div class="sw-menu-txt"><strong>استعادة المشاريع من مجلد SW</strong><span>جلب المشاريع من /Download/SW/</span></div></div>
       <div class="sw-menu-row" onclick="closeAllDrawers(); openSettingsScreen();"><div class="sw-menu-ico">⚙️</div><div class="sw-menu-txt"><strong>الإعدادات</strong><span>التحديثات، المظهر، ومجلد العمل</span></div></div>
