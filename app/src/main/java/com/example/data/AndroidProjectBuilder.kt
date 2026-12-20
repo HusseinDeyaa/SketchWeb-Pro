@@ -455,6 +455,18 @@ class AndroidProjectBuilder(
                     settings.allowFileAccess = false
                     settings.allowContentAccess = false
 
+                    addJavascriptInterface(object {
+                        @android.webkit.JavascriptInterface
+                        fun openUrl(rawUrl: String?) {
+                            val target = rawUrl?.trim().orEmpty()
+                            if (target.startsWith("http://") || target.startsWith("https://")) {
+                                runOnUiThread {
+                                    runCatching { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(target))) }
+                                }
+                            }
+                        }
+                    }, "SketchWebNative")
+
                     webChromeClient = WebChromeClient()
                     webViewClient = object : WebViewClient() {
                         override fun shouldInterceptRequest(

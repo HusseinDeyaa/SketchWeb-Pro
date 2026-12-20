@@ -843,7 +843,7 @@
       const getSrc = (s) => inlineAssets ? resolveAssetUrl(s) : s;
 
       if (isAdType(node.type)) {
-        const pub = resolveEffectiveAdsensePub(currentProject);
+        const pub = normalizeAdsensePubId(node.props?.pubId || '') || resolveEffectiveAdsensePub(currentProject);
         let slot = (node.props.slotId || '').trim();
         if (!slot && typeof pickDefaultAdSlotForType === 'function') {
           slot = pickDefaultAdSlotForType(node.type);
@@ -851,23 +851,23 @@
         const unitType = node.type === 'ad_inarticle' ? 'ARTICLE' : node.type === 'ad_infeed' ? 'FEED' : node.type === 'ad_multiplex' ? 'MATCHED_CONTENT' : 'DISPLAY';
         const matchedUnit = resolveEffectiveAdUnits(currentProject).find(u => normalizeAdUnitType(u.type) === unitType);
         if (!slot && matchedUnit) slot = matchedUnit.slotId;
+        const lKey = (node.props.layoutKey || matchedUnit?.layoutKey || '').trim();
         if (inlineAssets) {
           return `${indent}<div ${idAttr} style="${escapeAttr(st)};width:100%;max-width:100%;box-sizing:border-box;margin:6px 0;background:#fef3c7;border:2px dashed #d97706;color:#92400e;border-radius:8px;padding:12px 10px;text-align:center;font-size:12px;">📢 ${escapeHtml(node.props.adLabel || 'Google AdSense')}<br><small style="direction:ltr;display:inline-block;margin-top:3px;">${pub ? escapeHtml(pub + (slot ? ' • Slot: ' + slot : '')) : 'أضف معرّف ناشر AdSense صالح (pub-... أو ca-pub-...)'}</small><div style="font-size:10.5px;opacity:0.8;margin-top:4px;">معاينة الإعلان — يظهر الإعلان الحقيقي تلقائياً عند النشر على نطاق HTTPS معتمد في AdSense</div></div>`;
         }
-        if (!pub) {
-          return `${indent}<!-- وحدة AdSense (${escapeHtml(node.id)}): أضف معرّف ناشر pub-... من إعدادات الإعلانات -->\n${indent}<div ${idAttr}${stAttr}></div>`;
-        }
+        const clientVal = pub || 'ca-pub-XXXXXXXXXXXXXXXX';
+        const slotAttr = slot ? ` data-ad-slot="${escapeAttr(slot)}"` : '';
+        const pendingNote = pub ? '' : `${indent}<!-- ⚠️ تم حقن كود ${escapeHtml(node.props.adLabel || 'Google AdSense')} تلقائياً — استبدل ca-pub-XXXXXXXXXXXXXXXX بمعرّفك من إعدادات Google AdSense -->\n`;
         if (unitType === 'ARTICLE') {
-          return `${indent}<div ${idAttr}${customA}${stAttr}>\n${indent}  <ins class="adsbygoogle" style="display:block; text-align:center;" data-ad-layout="in-article" data-ad-format="fluid" data-ad-client="${escapeAttr(pub)}"${slot ? ` data-ad-slot="${escapeAttr(slot)}"` : ''}></ins>\n${indent}  <script>(adsbygoogle = window.adsbygoogle || []).push({});<\/script>\n${indent}</div>`;
+          return `${pendingNote}${indent}<div ${idAttr}${customA}${stAttr}>\n${indent}  <ins class="adsbygoogle" style="display:block; text-align:center;" data-ad-layout="in-article" data-ad-format="fluid" data-ad-client="${escapeAttr(clientVal)}"${slotAttr}></ins>\n${indent}  <script>(adsbygoogle = window.adsbygoogle || []).push({});<\/script>\n${indent}</div>`;
         }
         if (unitType === 'FEED') {
-          const lKey = (node.props.layoutKey || matchedUnit?.layoutKey || '').trim();
-          return `${indent}<div ${idAttr}${customA}${stAttr}>\n${indent}  <ins class="adsbygoogle" style="display:block" data-ad-format="fluid"${lKey ? ` data-ad-layout-key="${escapeAttr(lKey)}"` : ''} data-ad-client="${escapeAttr(pub)}"${slot ? ` data-ad-slot="${escapeAttr(slot)}"` : ''}></ins>\n${indent}  <script>(adsbygoogle = window.adsbygoogle || []).push({});<\/script>\n${indent}</div>`;
+          return `${pendingNote}${indent}<div ${idAttr}${customA}${stAttr}>\n${indent}  <ins class="adsbygoogle" style="display:block" data-ad-format="fluid"${lKey ? ` data-ad-layout-key="${escapeAttr(lKey)}"` : ''} data-ad-client="${escapeAttr(clientVal)}"${slotAttr}></ins>\n${indent}  <script>(adsbygoogle = window.adsbygoogle || []).push({});<\/script>\n${indent}</div>`;
         }
         if (unitType === 'MATCHED_CONTENT') {
-          return `${indent}<div ${idAttr}${customA}${stAttr}>\n${indent}  <ins class="adsbygoogle" style="display:block" data-ad-format="autorelaxed" data-ad-client="${escapeAttr(pub)}"${slot ? ` data-ad-slot="${escapeAttr(slot)}"` : ''}></ins>\n${indent}  <script>(adsbygoogle = window.adsbygoogle || []).push({});<\/script>\n${indent}</div>`;
+          return `${pendingNote}${indent}<div ${idAttr}${customA}${stAttr}>\n${indent}  <ins class="adsbygoogle" style="display:block" data-ad-format="autorelaxed" data-ad-client="${escapeAttr(clientVal)}"${slotAttr}></ins>\n${indent}  <script>(adsbygoogle = window.adsbygoogle || []).push({});<\/script>\n${indent}</div>`;
         }
-        return `${indent}<div ${idAttr}${customA}${stAttr}>\n${indent}  <ins class="adsbygoogle" style="display:block" data-ad-client="${escapeAttr(pub)}"${slot ? ` data-ad-slot="${escapeAttr(slot)}"` : ''} data-ad-format="auto" data-full-width-responsive="true"></ins>\n${indent}  <script>(adsbygoogle = window.adsbygoogle || []).push({});<\/script>\n${indent}</div>`;
+        return `${pendingNote}${indent}<div ${idAttr}${customA}${stAttr}>\n${indent}  <ins class="adsbygoogle" style="display:block" data-ad-client="${escapeAttr(clientVal)}"${slotAttr} data-ad-format="auto" data-full-width-responsive="true"></ins>\n${indent}  <script>(adsbygoogle = window.adsbygoogle || []).push({});<\/script>\n${indent}</div>`;
       }
 
       if (node.tag) {
@@ -894,7 +894,7 @@
         case 'imageview': case 'avatar': return `${indent}<img ${idAttr} src="${escapeAttr(getSrc(node.props.src || ''))}" alt="${escapeAttr(node.name || node.id)}"${stAttr}${ev} />`;
         case 'video': return `${indent}<video ${idAttr} src="${escapeAttr(getSrc(node.props.src || ''))}" controls playsinline${stAttr}></video>`;
         case 'audio': return `${indent}<audio ${idAttr} src="${escapeAttr(getSrc(node.props.src || ''))}" controls${stAttr}></audio>`;
-        case 'webview': return `${indent}<iframe ${idAttr} src="${escapeAttr(node.props.src || 'about:blank')}" allow="autoplay; fullscreen; camera; microphone; geolocation" referrerpolicy="no-referrer-when-downgrade" allowfullscreen${stAttr}></iframe>`;
+        case 'webview': return `${indent}<iframe ${idAttr} data-sw-webview="1" src="${escapeAttr(node.props.src || 'about:blank')}" allow="autoplay; fullscreen; camera; microphone; geolocation" referrerpolicy="no-referrer-when-downgrade" allowfullscreen${stAttr}></iframe>`;
         case 'mapview': case 'youtube': return `${indent}<iframe ${idAttr} src="${escapeAttr(node.props.src || '')}" allowfullscreen${stAttr}></iframe>`;
         case 'navbarpro': {
           const links = (node.props.items || '').split(',').map(s => `<a href="#" style="color:inherit;text-decoration:none;font-size:13px;">${escapeHtml(s.trim())}</a>`).join('');
@@ -1008,16 +1008,23 @@
       }
     }
 
-    function generateFullHTML(inlineForPreview = false, targetProj = currentProject, overrideTree = null, overrideTitle = null) {
+    function generateFullHTML(inlineForPreview = false, targetProj = currentProject, overrideTree = null, overrideTitle = null, explicitPage = null) {
       if (!targetProj) return '';
       const activeTree = overrideTree || targetProj.tree || [];
+      const activePg = explicitPage || (targetProj.pages || []).find(p => p.id === (targetProj.activePageId || 'main')) || (targetProj.pages || [])[0] || {};
+      const drawerView = (activePg && activePg.drawer === true && !activePg.isDrawer && !targetProj.activeIsCustomView)
+        ? (typeof getDrawerViewForPage === 'function' ? getDrawerViewForPage(targetProj, activePg) : (targetProj.customViews || []).find(cv => cv && (cv.id === 'drawer_' + activePg.id || (cv.isDrawer && cv.forPageId === activePg.id))))
+        : null;
+      const drawerTree = Array.isArray(drawerView?.tree) ? drawerView.tree : [];
+
       const prev = currentProject;
       currentProject = targetProj;
       const bodyHtml = activeTree.map(n => generateNodeHTML(n, '  ', inlineForPreview)).join('\n');
+      const drawerInnerHtml = drawerTree.map(n => generateNodeHTML(n, '    ', inlineForPreview)).join('\n');
       currentProject = prev;
 
       const effectivePubId = resolveEffectiveAdsensePub(targetProj);
-      const hasAdWidgets = treeHasType(activeTree, n => isAdType(n.type));
+      const hasAdWidgets = treeHasType(activeTree, n => isAdType(n.type)) || treeHasType(drawerTree, n => isAdType(n.type));
       const allowAutoScript = Boolean(targetProj.adsEnabled) && targetProj.adsManualOnly !== true;
       const hasAds = Boolean(effectivePubId) && (hasAdWidgets || allowAutoScript);
       const adsHeadScript = (!inlineForPreview && hasAds)
@@ -1089,16 +1096,24 @@
         ? `'${String(targetProj.fonts[0].name).replace(/'/g, '')}',system-ui,-apple-system,sans-serif`
         : 'system-ui,-apple-system,sans-serif';
 
-      // إظهار شريط الأدوات أو زر FAB إذا كانت مفعّلة في إعدادات الصفحة (View Settings)
-      const activePg = (targetProj.pages || []).find(p => p.id === (targetProj.activePageId || 'main')) || (targetProj.pages || [])[0] || {};
+      // إظهار شريط الأدوات أو القائمة الجانبية القابلة للتخصيص أو زر FAB إذا كانت مفعّلة في إعدادات الصفحة
+      const hasDrawer = Boolean(activePg.drawer === true && !activePg.isDrawer);
+      const isRtl = targetProj.dir === 'rtl';
+      const drawerSideStyle = isRtl ? 'right:0;transform:translateX(104%);box-shadow:-4px 0 22px rgba(0,0,0,.28);' : 'left:0;transform:translateX(-104%);box-shadow:4px 0 22px rgba(0,0,0,.28);';
+      const drawerWidth = drawerView?.drawerWidth || '80%';
+      const drawerBg = drawerView?.drawerBg || '#f3f4f6';
       const pageChromeToolbar = activePg.toolbar === true
-        ? `  <header data-sw-toolbar="1" style="width:100%;height:52px;background:#1e3a8a;color:#fff;display:flex;align-items:center;gap:12px;padding:0 14px;font-weight:600;font-size:16px;box-shadow:0 2px 6px rgba(0,0,0,.18);flex-shrink:0;">${activePg.drawer ? '<span style="font-size:20px;line-height:1;">☰</span>' : ''}<span>${escapeHtml(overrideTitle || activePg.title || targetProj.title)}</span></header>\n`
+        ? `  <header data-sw-toolbar="1" style="width:100%;height:52px;background:#1e3a8a;color:#fff;display:flex;align-items:center;gap:12px;padding:0 10px 0 14px;font-weight:600;font-size:16px;box-shadow:0 2px 6px rgba(0,0,0,.18);flex-shrink:0;">${hasDrawer ? '<button type="button" id="swDrawerToggleBtn" aria-label="Menu" onclick="window.__swToggleDrawer()" style="background:transparent;border:none;color:#fff;font-size:22px;line-height:1;width:40px;height:40px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0;">☰</button>' : ''}<span>${escapeHtml(overrideTitle || activePg.title || targetProj.title)}</span></header>\n`
+        : '';
+      const pageChromeDrawer = hasDrawer
+        ? `\n  <div id="swAppDrawerBackdrop" onclick="window.__swCloseDrawer()" style="position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9990;opacity:0;pointer-events:none;transition:opacity .22s ease;"></div>\n  <aside id="swAppDrawer" style="position:fixed;top:0;bottom:0;${drawerSideStyle}width:${escapeAttr(drawerWidth)};max-width:92vw;background:${escapeAttr(drawerBg)};z-index:9991;transition:transform .24s cubic-bezier(.22,1,.36,1);display:flex;flex-direction:column;overflow-y:auto;">\n${drawerInnerHtml}\n  </aside>\n  <script>(function(){window.__swOpenDrawer=function(){var b=document.getElementById('swAppDrawerBackdrop'),d=document.getElementById('swAppDrawer');if(!b||!d)return;b.style.opacity='1';b.style.pointerEvents='auto';d.style.transform='translateX(0)';try{if(window.__swBlockEvents&&window.__swBlockEvents.onDrawerOpened)window.__swBlockEvents.onDrawerOpened();}catch(e){}};window.__swCloseDrawer=function(){var b=document.getElementById('swAppDrawerBackdrop'),d=document.getElementById('swAppDrawer');if(!b||!d)return;b.style.opacity='0';b.style.pointerEvents='none';d.style.transform='${isRtl ? 'translateX(104%)' : 'translateX(-104%)'}';try{if(window.__swBlockEvents&&window.__swBlockEvents.onDrawerClosed)window.__swBlockEvents.onDrawerClosed();}catch(e){}};window.__swToggleDrawer=function(){var d=document.getElementById('swAppDrawer');if(!d)return;if(d.style.transform==='translateX(0px)'||d.style.transform==='translateX(0)')window.__swCloseDrawer();else window.__swOpenDrawer();};document.addEventListener('keydown',function(e){if(e.key==='Escape')window.__swCloseDrawer();});})();<\/script>`
         : '';
       const pageChromeFab = activePg.fab === true
-        ? `\n  <button type="button" data-sw-fab="1" style="position:fixed;bottom:20px;${targetProj.dir === 'rtl' ? 'left' : 'right'}:20px;width:54px;height:54px;border-radius:16px;border:none;background:#2563eb;color:#fff;font-size:24px;box-shadow:0 6px 18px rgba(37,99,235,.4);z-index:999;cursor:pointer;">+</button>`
+        ? `\n  <button type="button" data-sw-fab="1" style="position:fixed;bottom:20px;${isRtl ? 'left' : 'right'}:20px;width:54px;height:54px;border-radius:16px;border:none;background:#2563eb;color:#fff;font-size:24px;box-shadow:0 6px 18px rgba(37,99,235,.4);z-index:999;cursor:pointer;">+</button>`
         : '';
+      const webviewGuardScript = `\n  <script>(function(){window.__swIsEmbedBlocked=window.__swIsEmbedBlocked||function(u){try{var x=new URL(u,location.href),h=x.hostname.toLowerCase().replace(/^www\\./,''),p=x.pathname.toLowerCase();if(h==='google.com'||/^google\\.[a-z.]{2,6}$/.test(h)){if(p.indexOf('/maps')===0&&x.search.indexOf('output=embed')>=0)return false;if(p.indexOf('/search')===0&&x.search.indexOf('igu=1')>=0)return false;return true;}if(h==='youtube.com'||h==='m.youtube.com'||h==='youtu.be')return p.indexOf('/embed/')!==0;return ['facebook.com','m.facebook.com','instagram.com','twitter.com','x.com','tiktok.com','github.com','reddit.com','linkedin.com','web.whatsapp.com','telegram.org','netflix.com'].some(function(b){return h===b||h.endsWith('.'+b);});}catch(e){return false;}};window.__swOpenExternalUrl=window.__swOpenExternalUrl||function(url){var t=String(url||'').trim();if(!t)return;if(window.SketchWebNative&&typeof window.SketchWebNative.openUrl==='function'){window.SketchWebNative.openUrl(t);return;}try{var w=window.open(t,'_blank','noopener,noreferrer');if(!w)window.top.location.href=t;}catch(e){window.location.href=t;}};document.addEventListener('DOMContentLoaded',function(){document.querySelectorAll('iframe[data-sw-webview]').forEach(function(el){var s=el.getAttribute('src')||'';if(/^https?:/i.test(s)&&window.__swIsEmbedBlocked(s)){var safe=s.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'),js=JSON.stringify(s).replace(/"/g,'&quot;');el.removeAttribute('src');el.srcdoc='<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;font-family:system-ui,sans-serif;background:#f8fafc;color:#1e293b;display:flex;align-items:center;justify-content:center;min-height:100vh;padding:16px;box-sizing:border-box;"><div style="max-width:340px;width:100%;background:#fff;border:1px solid #cbd5e1;border-radius:14px;padding:18px;text-align:center;"><div style="font-size:28px;margin-bottom:6px;">🌐</div><div style="font-weight:700;font-size:14px;margin-bottom:6px;">هذا الموقع يمنع العرض داخل إطار (iframe)</div><div style="font-size:11.5px;color:#64748b;line-height:1.55;margin-bottom:10px;">يرسل الموقع حماية <b>X-Frame-Options</b> التي تسبب <span dir="ltr">ERR_BLOCKED_BY_RESPONSE</span>.</div><div dir="ltr" style="font-size:11px;color:#334155;background:#f1f5f9;padding:6px 8px;border-radius:8px;word-break:break-all;margin-bottom:12px;">'+safe+'</div><a href="'+safe+'" target="_top" rel="noopener noreferrer" onclick="try{if(parent&&parent.__swOpenExternalUrl){parent.__swOpenExternalUrl('+js+');return false;}}catch(e){}" style="display:inline-block;background:#2563eb;color:#fff;text-decoration:none;font-size:13px;font-weight:700;padding:10px 20px;border-radius:10px;">فتح الموقع مباشرة ↗</a></div></body></html>';}});});})();<\/script>`;
 
-      return `<!DOCTYPE html>\n<html lang="${targetProj.dir === 'rtl' ? 'ar' : 'en'}" dir="${targetProj.dir}">\n<head>\n  <meta charset="UTF-8" />\n  <meta name="viewport" content="width=device-width, initial-scale=1.0" />\n  <title>${escapeHtml(overrideTitle || targetProj.title)}</title>${adsHeadScript}${lottieHeadScript}${fbHeadScript}\n  <style>${customFontsCss}*{box-sizing:border-box;font-family:${defaultFontFamily};}html,body{margin:0;padding:${targetProj.padding||'0px'};width:100%;min-height:100vh;background-color:${targetProj.bgColor||'#ffffff'};display:flex;flex-direction:column;}@keyframes swSpin{0%{transform:rotate(0deg);}100%{transform:rotate(360deg);}}</style>\n  ${extraCss}\n</head>\n<body>\n${pageChromeToolbar}${bodyHtml}${autoMergedAdsHtml}${pageChromeFab}${runtimeWidgetsScript}${blocksScript}${extraJs}\n</body>\n</html>`;
+      return `<!DOCTYPE html>\n<html lang="${isRtl ? 'ar' : 'en'}" dir="${targetProj.dir}">\n<head>\n  <meta charset="UTF-8" />\n  <meta name="viewport" content="width=device-width, initial-scale=1.0" />\n  <title>${escapeHtml(overrideTitle || activePg.title || targetProj.title)}</title>${adsHeadScript}${lottieHeadScript}${fbHeadScript}\n  <style>${customFontsCss}*{box-sizing:border-box;font-family:${defaultFontFamily};}html,body{margin:0;padding:${targetProj.padding||'0px'};width:100%;min-height:100vh;background-color:${targetProj.bgColor||'#ffffff'};display:flex;flex-direction:column;}@keyframes swSpin{0%{transform:rotate(0deg);}100%{transform:rotate(360deg);}}</style>\n  ${extraCss}\n</head>\n<body>\n${pageChromeToolbar}${bodyHtml}${autoMergedAdsHtml}${pageChromeDrawer}${pageChromeFab}${webviewGuardScript}${runtimeWidgetsScript}${blocksScript}${extraJs}\n</body>\n</html>`;
     }
 
     // ===== نافذة الاستخراج (Android Studio / APK / AAB) + بناء التطبيق =====
@@ -1443,11 +1458,11 @@
       // تضمين جميع الصفحات الإضافية في المشروع (Multi-Page Views)
       const allFiles = (target.files || []).map(f => ({ name: f.name, content: f.content || '' }));
       const mainPage = (target.pages || []).find(pg => pg.id === 'main' || pg.id === 'index.html');
-      const mainIndexHtml = generateFullHTML(false, target, mainPage ? mainPage.tree : target.tree, mainPage ? mainPage.title : target.title);
+      const mainIndexHtml = generateFullHTML(false, target, mainPage ? mainPage.tree : target.tree, mainPage ? mainPage.title : target.title, mainPage || null);
       (target.pages || []).forEach(pg => {
         if (pg.id && pg.id !== 'main' && pg.id !== 'index.html' && !pg.isCustom) {
           const fname = pg.name ? (pg.name.endsWith('.html') ? pg.name : pg.name + '.html') : (pg.id.endsWith('.html') ? pg.id : pg.id + '.html');
-          const html = generateFullHTML(false, target, pg.tree || [], pg.title || fname);
+          const html = generateFullHTML(false, target, pg.tree || [], pg.title || fname, pg);
           const idx = allFiles.findIndex(f => f.name === fname);
           if (idx >= 0) allFiles[idx].content = html;
           else allFiles.push({ name: fname, content: html });

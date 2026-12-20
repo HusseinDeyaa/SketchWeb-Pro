@@ -24,21 +24,55 @@
     window.addEventListener('blur', clearAllTouchGhosts);
     document.addEventListener('visibilitychange', () => { if (document.hidden) clearAllTouchGhosts(); });
 
-    function pickDefaultAdSlotForType(adType) {
-      if (appPrefs?.account?.manualMode) return '';
+    function pickDefaultAdUnitForType(adType) {
       const projUnits = Array.isArray(currentProject?.adUnits) && currentProject.adUnits.length ? currentProject.adUnits : [];
       const accUnits = Array.isArray(appPrefs?.account?.adUnits) ? appPrefs.account.adUnits : [];
       const units = projUnits.length ? projUnits : accUnits;
-      if (!units.length) return '';
+      if (!units.length) return null;
       const byType = units.find(u => {
+        if (!u || u.enabled === false) return false;
         const name = String(u.name || u.displayName || '').toLowerCase();
         const type = String(u.type || '').toLowerCase();
         if (adType === 'ad_infeed') return type.includes('feed') || name.includes('feed');
         if (adType === 'ad_inarticle') return type.includes('article') || name.includes('article');
         if (adType === 'ad_multiplex') return type.includes('matched') || type.includes('multiplex') || name.includes('multiplex');
-        return type.includes('display') || Boolean(u.slotId);
+        return type.includes('display');
       });
-      return (byType && byType.slotId) ? byType.slotId : (units[0].slotId || '');
+      if (byType && byType.slotId) return byType;
+      return units.find(u => u && u.enabled !== false && u.slotId) || null;
+    }
+
+    function pickDefaultAdSlotForType(adType) {
+      const u = pickDefaultAdUnitForType(adType);
+      return (u && u.slotId) ? String(u.slotId).trim() : '';
+    }
+
+    function autoInjectAdsenseForNode(node) {
+      if (!currentProject || !node || !isAdType(node.type)) return false;
+      const pub = normalizeAdsensePubId(node.props?.pubId || '') ||
+                  normalizeAdsensePubId(currentProject.adsensePubId || '') ||
+                  normalizeAdsensePubId(appPrefs?.account?.pubId || '');
+      const matchedUnit = pickDefaultAdUnitForType(node.type);
+      if (pub) {
+        node.props.pubId = pub;
+        if (!currentProject.adsensePubId) currentProject.adsensePubId = pub;
+      }
+      if (matchedUnit) {
+        if (!node.props.slotId && matchedUnit.slotId) node.props.slotId = String(matchedUnit.slotId).trim();
+        if (!node.props.layoutKey && matchedUnit.layoutKey) node.props.layoutKey = String(matchedUnit.layoutKey).trim();
+      }
+      currentProject.adsEnabled = true;
+      currentProject.libraries = { ...(currentProject.libraries || {}), admob: true };
+      if (!Array.isArray(currentProject.adUnits) || !currentProject.adUnits.length) {
+        if (Array.isArray(appPrefs?.account?.adUnits) && appPrefs.account.adUnits.length) {
+          currentProject.adUnits = JSON.parse(JSON.stringify(appPrefs.account.adUnits));
+        }
+      }
+      if (typeof syncActivePageToStore === 'function') syncActivePageToStore();
+      if (typeof syncBlocksToCodeFiles === 'function') syncBlocksToCodeFiles(currentProject);
+      if (typeof refreshCodeFileSelector === 'function') refreshCodeFileSelector(true);
+      autoSaveCurrent();
+      return Boolean(pub);
     }
 
     const SINGLE_LEN_KEYS = new Set(['width','height','minWidth','minHeight','maxWidth','maxHeight','fontSize','gap','left','top','right','bottom','letterSpacing','translationX','translationY']);
@@ -144,6 +178,9 @@
       const id = generateUniqueNodeId(type, currentProject);
       const base = { id, name: '', type, tag: null, className: '', attrs: {}, customAttrs: {}, props: {}, style: { margin: '0px', padding: '8px', borderRadius: '0px', width: '100%', height: 'auto' }, event: { type: 'none', value: '' }, children: [] };
       const autoSlot = isAdType(type) ? pickDefaultAdSlotForType(type) : '';
+      const autoPub = isAdType(type) ? (normalizeAdsensePubId(currentProject?.adsensePubId || '') || normalizeAdsensePubId(appPrefs?.account?.pubId || '')) : '';
+      const autoUnit = isAdType(type) ? pickDefaultAdUnitForType(type) : null;
+      const autoLayoutKey = autoUnit?.layoutKey ? String(autoUnit.layoutKey).trim() : '';
       switch (type) {
         case 'linear_h': base.style = { ...base.style, display: 'flex', flexDirection: 'row', gap: '6px', alignItems: 'flex-start', overflow: 'hidden', backgroundColor: 'transparent', padding: '8px', width: '100%', height: 'auto' }; break;
         case 'linear_v': base.style = { ...base.style, display: 'flex', flexDirection: 'column', gap: '6px', overflow: 'hidden', backgroundColor: 'transparent', padding: '8px', width: '100%', height: 'auto' }; break;
@@ -154,13 +191,13 @@
         case 'centerbox': base.style = { ...base.style, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '90px', overflow: 'hidden', backgroundColor: 'transparent', padding: '12px', width: '100%', height: 'auto' }; break;
         case 'swiperefresh': base.style = { ...base.style, display: 'flex', flexDirection: 'column', gap: '6px', minHeight: '96px', overflow: 'hidden', backgroundColor: '#f8fafc', border: '1px dashed #93c5fd', borderRadius: '8px', padding: '8px', width: '100%', height: 'auto' }; break;
         case 'spacer': base.style = { width: '100%', height: '24px', margin: '0px', padding: '0px', backgroundColor: 'transparent' }; break;
-        case 'ad_banner': base.props = { slotId: autoSlot, adLabel: 'إعلان صوري (Display)' }; base.style = { ...base.style, width: '100%', minHeight: '52px', margin: '4px 0px', padding: '6px' }; break;
-        case 'ad_large_banner': base.props = { slotId: autoSlot, adLabel: 'بانر كبير 320×100' }; base.style = { ...base.style, width: '100%', minHeight: '100px', margin: '4px 0px', padding: '6px' }; break;
-        case 'ad_rectangle': base.props = { slotId: autoSlot, adLabel: 'إعلان مربع 300×250' }; base.style = { ...base.style, width: '100%', maxWidth: '300px', minHeight: '250px', margin: '8px auto', padding: '6px', alignSelf: 'center' }; break;
-        case 'ad_infeed': base.props = { slotId: autoSlot, adLabel: 'إعلان ضمن الخلاصة (In-feed)' }; base.style = { ...base.style, width: '100%', minHeight: '90px', margin: '6px 0px', padding: '8px' }; break;
-        case 'ad_inarticle': base.props = { slotId: autoSlot, adLabel: 'إعلان داخل المقالة (In-article)' }; base.style = { ...base.style, width: '100%', minHeight: '110px', margin: '6px 0px', padding: '8px' }; break;
-        case 'ad_multiplex': base.props = { slotId: autoSlot, adLabel: 'إعلانات متعددة (Multiplex)' }; base.style = { ...base.style, width: '100%', minHeight: '130px', margin: '6px 0px', padding: '8px' }; break;
-        case 'ad_interstitial': base.props = { slotId: autoSlot, adLabel: 'إعلان بيني' }; base.style = { ...base.style, width: '100%', minHeight: '44px', margin: '4px 0px', padding: '6px' }; break;
+        case 'ad_banner': base.props = { pubId: autoPub, slotId: autoSlot, layoutKey: autoLayoutKey, adLabel: 'إعلان صوري (Display)' }; base.style = { ...base.style, width: '100%', minHeight: '52px', margin: '4px 0px', padding: '6px' }; break;
+        case 'ad_large_banner': base.props = { pubId: autoPub, slotId: autoSlot, layoutKey: autoLayoutKey, adLabel: 'بانر كبير 320×100' }; base.style = { ...base.style, width: '100%', minHeight: '100px', margin: '4px 0px', padding: '6px' }; break;
+        case 'ad_rectangle': base.props = { pubId: autoPub, slotId: autoSlot, layoutKey: autoLayoutKey, adLabel: 'إعلان مربع 300×250' }; base.style = { ...base.style, width: '100%', maxWidth: '300px', minHeight: '250px', margin: '8px auto', padding: '6px', alignSelf: 'center' }; break;
+        case 'ad_infeed': base.props = { pubId: autoPub, slotId: autoSlot, layoutKey: autoLayoutKey, adLabel: 'إعلان ضمن الخلاصة (In-feed)' }; base.style = { ...base.style, width: '100%', minHeight: '90px', margin: '6px 0px', padding: '8px' }; break;
+        case 'ad_inarticle': base.props = { pubId: autoPub, slotId: autoSlot, layoutKey: autoLayoutKey, adLabel: 'إعلان داخل المقالة (In-article)' }; base.style = { ...base.style, width: '100%', minHeight: '110px', margin: '6px 0px', padding: '8px' }; break;
+        case 'ad_multiplex': base.props = { pubId: autoPub, slotId: autoSlot, layoutKey: autoLayoutKey, adLabel: 'إعلانات متعددة (Multiplex)' }; base.style = { ...base.style, width: '100%', minHeight: '130px', margin: '6px 0px', padding: '8px' }; break;
+        case 'ad_interstitial': base.props = { pubId: autoPub, slotId: autoSlot, layoutKey: autoLayoutKey, adLabel: 'إعلان بيني' }; base.style = { ...base.style, width: '100%', minHeight: '44px', margin: '4px 0px', padding: '6px' }; break;
         case 'collapsingtoolbar': base.props = { text: 'عنوان الصفحة|شريط علوي متقلّص' }; base.style = { ...base.style, backgroundColor: '#1e3a8a', color: '#ffffff', padding: '22px 14px 12px', width: '100%', minHeight: '92px', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', gap: '4px' }; break;
         case 'textinputlayout': base.props = { text: 'اسم المستخدم', placeholder: 'أدخل البيانات هنا...' }; base.style = { ...base.style, backgroundColor: '#ffffff', color: '#1e293b', border: '1px solid #cbd5e1', borderRadius: '10px', padding: '8px 12px', margin: '4px', width: 'auto', fontSize: '14px' }; break;
         case 'autocomplete': base.props = { placeholder: 'ابدأ الكتابة للإكمال التلقائي...', items: 'اقتراح 1, اقتراح 2, اقتراح 3' }; base.style = { ...base.style, backgroundColor: '#ffffff', color: '#111827', border: '1px solid #cbd5e1', padding: '10px', borderRadius: '8px', margin: '4px', width: 'auto', fontSize: '14px' }; break;
@@ -255,9 +292,11 @@
       const fontFacesCss = (currentProject.fonts || []).map(fn =>
         `@font-face { font-family: "${String(fn.family || fn.name || 'CustomFont').replace(/"/g, '')}"; src: url("${fn.dataUrl}"); }`
       ).join('\n');
+      const activeObjForBg = typeof getActivePageObj === 'function' ? getActivePageObj() : null;
+      const rootBgColor = (currentProject.activeIsCustomView && activeObjForBg?.isDrawer) ? (activeObjForBg.drawerBg || '#f3f4f6') : (currentProject.bgColor || '#ffffff');
       styleTag.textContent = `${fontFacesCss}
         * { box-sizing: border-box; -webkit-user-select: none !important; user-select: none !important; -webkit-touch-callout: none !important; }
-        .sw-canvas-root { flex: 1 0 auto; width: 100%; height: 100%; min-height: 100%; position: relative; padding: ${currentProject.padding || '4px'}; background-color: ${currentProject.bgColor || '#ffffff'}; direction: ${currentProject.dir || 'rtl'}; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; font-family: system-ui, -apple-system, sans-serif; }
+        .sw-canvas-root { flex: 1 0 auto; width: 100%; height: 100%; min-height: 100%; position: relative; padding: ${currentProject.padding || '4px'}; background-color: ${rootBgColor}; direction: ${currentProject.dir || 'rtl'}; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; font-family: system-ui, -apple-system, sans-serif; }
         ${projectCss}
         .builder-node { position: relative; cursor: pointer; touch-action: pan-y; transition: transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1), outline-color 0.14s ease, background-color 0.14s ease; }
         .builder-node.sw-just-dropped { animation: swNodeDropIn 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.05); }
@@ -674,7 +713,7 @@
       const hasKids = Array.isArray(node.children) && node.children.length > 0;
       if (node.tag) { el = document.createElement(node.tag); if (node.className) el.className = node.className; for (const [k, v] of Object.entries(node.attrs || {})) if (!['style','class','id'].includes(k)) el.setAttribute(k, k === 'src' ? resolveAssetUrl(v) : v); if (isContainer) { el.classList.add('drop-container'); if (!hasKids) el.classList.add('is-empty-container'); node.children.forEach(c => el.appendChild(createBuilderDom(c, node))); } else if (node.props.rawHtml !== undefined) el.innerHTML = node.props.rawHtml; else if (node.props.text !== undefined) el.textContent = node.props.text; }
       else if (isContainer) { el = document.createElement('div'); el.className = 'drop-container' + (hasKids ? '' : ' is-empty-container'); }
-      else if (isAdType(node.type)) { el = document.createElement('div'); el.className = 'ad-marker-box'; const pub = normalizeAdsensePubId(currentProject.adsensePubId || '') || normalizeAdsensePubId(appPrefs.account.pubId || ''); el.innerHTML = `<span>📢 ${escapeHtml(node.props.adLabel || node.type)}</span><small style="font-size:10px;opacity:0.9;">${pub ? escapeHtml('AdSense • ' + pub + (node.props.slotId ? ' • ' + node.props.slotId : ' • Auto Ads')) : '⚠️ أضف معرّف ناشر AdSense'}</small>`; }
+      else if (isAdType(node.type)) { el = document.createElement('div'); el.className = 'ad-marker-box'; const pub = normalizeAdsensePubId(node.props.pubId || '') || normalizeAdsensePubId(currentProject.adsensePubId || '') || normalizeAdsensePubId(appPrefs.account.pubId || ''); const slot = node.props.slotId || ''; el.innerHTML = `<span>📢 ${escapeHtml(node.props.adLabel || node.type)}</span><small style="font-size:10px;opacity:0.92;direction:ltr;">${pub ? escapeHtml('AdSense • ' + pub + (slot ? ' • ' + slot : ' • Auto Ads') + ' ✅') : '⏳ تم حقن موضع الإعلان — اضغط قلم Google AdSense لإضافة pub-...'}</small>`; }
       else if (node.type === 'spacer') { el = document.createElement('div'); if (appPrefs.showGuides) el.style.border = '1px dotted #cbd5e1'; }
       else if (node.type === 'collapsingtoolbar') { el = document.createElement('header'); const [title, sub] = (node.props.text || 'عنوان|فرعي').split('|'); el.innerHTML = `<small style="font-size:11px;opacity:0.8;">${escapeHtml(sub || '')}</small><strong style="font-size:18px;">${escapeHtml(title || 'Toolbar')}</strong>`; }
       else if (node.type === 'textinputlayout') { el = document.createElement('div'); el.innerHTML = `<div style="font-size:11px;color:#2563eb;font-weight:bold;margin-bottom:2px;">${escapeHtml(node.props.text || 'Label')}</div><input readonly placeholder="${escapeAttr(node.props.placeholder || '')}" style="width:100%;border:none;outline:none;background:transparent;font-size:14px;color:inherit;">`; }
@@ -916,11 +955,18 @@
         targetList.splice(idx, 0, n);
       }
 
+      const adCodeInjected = isAdType(n.type) ? autoInjectAdsenseForNode(n) : null;
       selectedId = n.id;
       _justDroppedNodeId = n.id;
       renderCanvas();
       const whereTxt = parentContainer ? ` داخل ${parentContainer.name || parentContainer.id}` : '';
-      showToast(`تمت إضافة ${n.id}${whereTxt} ✨`);
+      if (isAdType(n.type)) {
+        showToast(adCodeInjected
+          ? `✅ تمت إضافة ${n.id}${whereTxt} وحقن كود Google AdSense تلقائياً`
+          : `📢 تمت إضافة ${n.id}${whereTxt} وتجهيز كود الإعلان — أدخل معرّف pub-... من Google AdSense`);
+      } else {
+        showToast(`تمت إضافة ${n.id}${whereTxt} ✨`);
+      }
       return n;
     }
     function handleDropOnNode(targetNode, widgetType) { addWidgetToCanvas(widgetType, targetNode); }
@@ -1858,13 +1904,54 @@
       };
     }
 
+    function ensureDrawerViewForPage(proj, pg) {
+      if (!proj || !pg) return null;
+      if (!Array.isArray(proj.customViews)) proj.customViews = [];
+      const drawerId = 'drawer_' + pg.id;
+      const base = pageDisplayBaseName(pg.name);
+      const expectedName = `_drawer_${base}.xml`;
+      let dv = proj.customViews.find(cv => cv && (cv.id === drawerId || (cv.isDrawer && cv.forPageId === pg.id)));
+      if (!dv) {
+        dv = {
+          id: drawerId,
+          name: expectedName,
+          title: `Drawer (${base})`,
+          isDrawer: true,
+          forPageId: pg.id,
+          drawerWidth: '80%',
+          drawerBg: '#f3f4f6',
+          tree: []
+        };
+        proj.customViews.push(dv);
+      } else {
+        dv.isDrawer = true;
+        dv.forPageId = pg.id;
+        dv.name = expectedName;
+        dv.title = `Drawer (${base})`;
+        if (!dv.drawerWidth) dv.drawerWidth = '80%';
+        if (!dv.drawerBg) dv.drawerBg = '#f3f4f6';
+        if (!Array.isArray(dv.tree)) dv.tree = [];
+      }
+      return dv;
+    }
+
+    function getDrawerViewForPage(proj, pg) {
+      if (!proj || !pg) return null;
+      if (!Array.isArray(proj.customViews)) return null;
+      const drawerId = 'drawer_' + pg.id;
+      return proj.customViews.find(cv => cv && (cv.id === drawerId || (cv.isDrawer && cv.forPageId === pg.id))) || null;
+    }
+
     function ensureProjectPages(proj = currentProject) {
       if (!proj) return;
       if (!Array.isArray(proj.pages) || !proj.pages.length) {
         proj.pages = [{ id: 'main', name: 'index.html', title: 'MainView', tree: proj.tree || [], statusBar: true, toolbar: true, drawer: false, fab: false, orientation: 'portrait', keyboard: 'unspecified' }];
       }
-      proj.pages.forEach(p => Object.assign(p, getNormalizedPageProps(p)));
       if (!Array.isArray(proj.customViews)) proj.customViews = [];
+      proj.pages.forEach(p => {
+        Object.assign(p, getNormalizedPageProps(p));
+        if (p.drawer) ensureDrawerViewForPage(proj, p);
+      });
       if (!proj.activePageId) proj.activePageId = proj.pages[0].id;
     }
 
@@ -1882,17 +1969,115 @@
       if (cur) cur.tree = currentProject.tree;
     }
 
+    function closeCanvasDrawerPreview() {
+      document.getElementById('swCanvasDrawerBackdrop')?.classList.remove('open');
+      document.getElementById('swCanvasDrawerPanel')?.classList.remove('open');
+    }
+
+    function renderCanvasDrawerContent(drawerView) {
+      const box = document.getElementById('swCanvasDrawerContent');
+      const panel = document.getElementById('swCanvasDrawerPanel');
+      if (!box || !panel || !currentProject) return;
+      const isRtl = (currentProject.dir || 'rtl') === 'rtl';
+      panel.classList.toggle('ltr', !isRtl);
+      panel.style.width = drawerView?.drawerWidth || '80%';
+      panel.style.background = drawerView?.drawerBg || '#f3f4f6';
+      const nodes = Array.isArray(drawerView?.tree) ? drawerView.tree : [];
+      if (!nodes.length) {
+        box.innerHTML = '';
+        return;
+      }
+      if (typeof generateNodeHTML === 'function') {
+        box.innerHTML = `<div style="width:100%;min-height:100%;direction:${isRtl ? 'rtl' : 'ltr'};display:flex;flex-direction:column;padding:4px;">${nodes.map(n => generateNodeHTML(n, '', true)).join('')}</div>`;
+      }
+    }
+
+    function toggleCanvasDrawerPreview() {
+      if (!currentProject) return;
+      const cur = getActivePageObj();
+      if (!cur || currentProject.activeIsCustomView || !cur.drawer) return;
+      const panel = document.getElementById('swCanvasDrawerPanel');
+      const backdrop = document.getElementById('swCanvasDrawerBackdrop');
+      if (!panel || !backdrop) return;
+      if (panel.classList.contains('open')) {
+        closeCanvasDrawerPreview();
+        return;
+      }
+      const dv = ensureDrawerViewForPage(currentProject, cur);
+      renderCanvasDrawerContent(dv);
+      backdrop.classList.add('open');
+      panel.classList.add('open');
+    }
+
+    function editActivePageDrawer() {
+      if (!currentProject) return;
+      const cur = getActivePageObj();
+      if (!cur || currentProject.activeIsCustomView) return;
+      const dv = ensureDrawerViewForPage(currentProject, cur);
+      closeCanvasDrawerPreview();
+      if (dv) switchActivePage(dv.id, true);
+    }
+
+    function openDrawerSettingsModal(drawerId) {
+      if (!currentProject) return;
+      ensureProjectPages(currentProject);
+      const dv = (currentProject.customViews || []).find(cv => cv.id === drawerId && cv.isDrawer);
+      if (!dv) return;
+      const wVal = dv.drawerWidth || '80%';
+      const bgVal = dv.drawerBg || '#f3f4f6';
+      openModal(`إعدادات القائمة الجانبية (${dv.name})`, `
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div>
+            <label style="font-size:0.8rem;color:var(--sw-muted);display:block;margin-bottom:4px;">عرض القائمة الجانبية (مثال: 80% أو 280px):</label>
+            <input id="swDrawerWidthInp" class="sw-input" type="text" lang="en" dir="ltr" value="${escapeAttr(wVal)}">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
+              ${['65%','75%','80%','85%','280px','320px'].map(p => `<button type="button" class="sw-btn" style="padding:5px 10px;font-size:0.74rem;" onclick="document.getElementById('swDrawerWidthInp').value='${p}'">${p}</button>`).join('')}
+            </div>
+          </div>
+          <div>
+            <label style="font-size:0.8rem;color:var(--sw-muted);display:block;margin-bottom:4px;">لون الخلفية:</label>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <input id="swDrawerBgColor" type="color" value="${escapeAttr(/^#[0-9a-f]{6}$/i.test(bgVal) ? bgVal : '#f3f4f6')}" style="width:48px;height:40px;border:none;background:none;cursor:pointer;" oninput="document.getElementById('swDrawerBgHex').value=this.value">
+              <input id="swDrawerBgHex" class="sw-input" type="text" lang="en" dir="ltr" value="${escapeAttr(bgVal)}" oninput="if(/^#[0-9a-f]{6}$/i.test(this.value)) document.getElementById('swDrawerBgColor').value=this.value">
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px;">
+            <button type="button" class="sw-btn" onclick="closeModal()">إلغاء</button>
+            <button type="button" class="sw-btn primary" onclick="saveDrawerSettingsModal('${escapeJs(dv.id)}')">حفظ</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function saveDrawerSettingsModal(drawerId) {
+      if (!currentProject) return;
+      const dv = (currentProject.customViews || []).find(cv => cv.id === drawerId && cv.isDrawer);
+      if (!dv) return closeModal();
+      const rawW = (document.getElementById('swDrawerWidthInp')?.value || '80%').trim();
+      const rawBg = (document.getElementById('swDrawerBgHex')?.value || document.getElementById('swDrawerBgColor')?.value || '#f3f4f6').trim();
+      dv.drawerWidth = rawW || '80%';
+      dv.drawerBg = rawBg || '#f3f4f6';
+      autoSaveCurrent();
+      closeModal();
+      if (document.getElementById('swViewsManagerScreen')?.classList.contains('active')) {
+        openViewsManagerModal('drawer');
+      }
+      renderCanvas();
+      showToast('تم حفظ إعدادات القائمة الجانبية ✅');
+    }
+
     function updateActiveViewPill() {
       if (!currentProject) return;
       const isCustom = Boolean(currentProject.activeIsCustomView);
       const cur = getActivePageObj();
+      const isDrawerView = Boolean(isCustom && cur && cur.isDrawer);
       const name = cur ? cur.name : 'index.html';
       const pill = document.getElementById('activeViewPillLabel');
       const status = document.getElementById('statusFileName');
       const sub = document.getElementById('edProjectSub');
       if (pill) pill.textContent = name;
       if (status) status.textContent = name;
-      if (sub) sub.textContent = isCustom ? `Custom View • ${name}` : name;
+      if (sub) sub.textContent = isDrawerView ? `Drawer • ${name}` : (isCustom ? `Custom View • ${name}` : name);
 
       // مزامنة شاشة الهاتف الحية (StatusBar, Toolbar, Drawer, FAB) مع خصائص الصفحة
       const props = cur ? getNormalizedPageProps(cur) : { statusBar: true, toolbar: true, drawer: false, fab: false };
@@ -1906,6 +2091,7 @@
       if (drawerIcoEl) drawerIcoEl.style.display = (!isCustom && props.drawer) ? 'inline-flex' : 'none';
       if (toolbarTitleEl) toolbarTitleEl.textContent = (cur && cur.title) ? cur.title : name;
       if (fabEl) fabEl.style.display = (!isCustom && props.fab) ? 'flex' : 'none';
+      if (isCustom || !props.drawer) closeCanvasDrawerPreview();
     }
 
     function pageDisplayBaseName(name) {
@@ -1918,7 +2104,18 @@
       return isCustom ? `${base}.xml` : `${base}Activity.java`;
     }
 
-    function buildMiniPhonePreviewHtml(props, count = 2, isCustom = false) {
+    function buildMiniPhonePreviewHtml(props, count = 2, isCustom = false, drawerMeta = null) {
+      if (drawerMeta) {
+        return `
+          <div class="sw-vm-phone">
+            <div class="sw-vm-ph-status"></div>
+            <div class="sw-vm-phone-body" style="padding:0;background:rgba(0,0,0,0.28);">
+              <div style="width:${escapeAttr(drawerMeta.drawerWidth || '80%')};height:100%;background:${escapeAttr(drawerMeta.drawerBg || '#f3f4f6')};box-shadow:2px 0 6px rgba(0,0,0,0.18);padding:8px 5px;display:flex;flex-direction:column;gap:4px;">
+                ${count > 0 ? Array.from({ length: Math.min(4, count) }).map(() => `<div class="sw-vm-skel"></div>`).join('') : '<div style="font-size:8px;color:#94a3b8;text-align:center;margin-top:34px;">Empty</div>'}
+              </div>
+            </div>
+          </div>`;
+      }
       if (isCustom) {
         return `
           <div class="sw-vm-phone custom">
@@ -1960,34 +2157,45 @@
     function openViewsManagerModal(tab = null) {
       if (!currentProject) return;
       syncActivePageToStore();
+      ensureProjectPages(currentProject);
       if (tab) _viewsModalTab = tab;
+      const isDrawerTab = _viewsModalTab === 'drawer';
       const isCustom = _viewsModalTab === 'custom';
-      const list = isCustom ? currentProject.customViews : currentProject.pages;
+      const list = isDrawerTab
+        ? (currentProject.customViews || []).filter(cv => cv && cv.isDrawer)
+        : (isCustom ? (currentProject.customViews || []).filter(cv => cv && !cv.isDrawer) : currentProject.pages);
       const scr = document.getElementById('swViewsManagerScreen');
       if (!scr) return;
 
       const cardsHtml = list.length ? list.map(pg => {
-        const isActive = currentProject.activePageId === pg.id && Boolean(currentProject.activeIsCustomView) === isCustom;
+        const isActive = currentProject.activePageId === pg.id && Boolean(currentProject.activeIsCustomView) === (isCustom || isDrawerTab);
         const count = (pg.tree || []).length;
-        const xmlLabel = isCustom ? pg.name : (pageDisplayBaseName(pg.name) + '.xml');
-        const subLabel = isCustom ? `${count} widgets` : pageClassLabel(pg.name, false);
+        const xmlLabel = (isCustom || isDrawerTab) ? pg.name : (pageDisplayBaseName(pg.name) + '.xml');
+        const subLabel = isDrawerTab
+          ? `${pg.drawerWidth || '80%'} • ${count} widgets`
+          : (isCustom ? `${count} widgets` : pageClassLabel(pg.name, false));
         const canEdit = !isCustom;
-        const canDelete = pg.id !== 'main';
+        const canDelete = !isDrawerTab && pg.id !== 'main';
+        const editOnClick = isDrawerTab
+          ? `event.stopPropagation(); openDrawerSettingsModal('${escapeJs(pg.id)}')`
+          : `event.stopPropagation(); openEditViewScreen('${escapeJs(pg.id)}', false)`;
         return `
-          <div class="sw-vm-card${isActive ? ' active' : ''}" onclick="switchActivePage('${escapeJs(pg.id)}', ${isCustom})">
+          <div class="sw-vm-card${isActive ? ' active' : ''}" onclick="switchActivePage('${escapeJs(pg.id)}', ${isCustom || isDrawerTab})">
             <div class="sw-vm-card-top">
-              ${canEdit ? `<button type="button" class="sw-vm-edit-btn" title="Edit view" onclick="event.stopPropagation(); openEditViewScreen('${escapeJs(pg.id)}', false)">
+              ${canEdit ? `<button type="button" class="sw-vm-edit-btn" title="${isDrawerTab ? 'Drawer settings' : 'Edit view'}" onclick="${editOnClick}">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 20h9M16.5 3.5a2.121 2.121 0 113 3L7 19l-4 1 1-4 12.5-12.5z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
               </button>` : '<span></span>'}
               ${canDelete ? `<button type="button" class="sw-vm-del-btn" title="Delete view" onclick="event.stopPropagation(); deleteProjectPage('${escapeJs(pg.id)}', ${isCustom})">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M3 6h18M8 6V4h8v2m2 0v14H6V6h12z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
               </button>` : ''}
             </div>
-            <div class="sw-vm-phone-wrap">${buildMiniPhonePreviewHtml(pg, count, isCustom)}</div>
+            <div class="sw-vm-phone-wrap">${buildMiniPhonePreviewHtml(pg, count, isCustom, isDrawerTab ? pg : null)}</div>
             <div class="sw-vm-card-title">${escapeHtml(xmlLabel)}</div>
             <div class="sw-vm-card-sub">${escapeHtml(subLabel)}</div>
           </div>`;
-      }).join('') : `<div class="sw-vm-empty">No ${isCustom ? 'custom views' : 'views'} yet.<br>Tap <b>+ Create new ${isCustom ? 'custom view' : 'view'}</b> below to add one.</div>`;
+      }).join('') : `<div class="sw-vm-empty">${isDrawerTab
+        ? 'No Navigation Drawer enabled yet.<br>Open a View\'s pencil icon ✏️ and turn on <b>Drawer</b>.'
+        : `No ${isCustom ? 'custom views' : 'views'} yet.<br>Tap <b>+ Create new ${isCustom ? 'custom view' : 'view'}</b> below to add one.`}</div>`;
 
       scr.innerHTML = `
         <header class="sw-vm-header">
@@ -1998,14 +2206,15 @@
           <span style="width:40px;"></span>
         </header>
         <div class="sw-vm-seg">
-          <button type="button" class="sw-vm-seg-btn${!isCustom ? ' active' : ''}" onclick="openViewsManagerModal('view')">View</button>
+          <button type="button" class="sw-vm-seg-btn${!isCustom && !isDrawerTab ? ' active' : ''}" onclick="openViewsManagerModal('view')">View</button>
           <button type="button" class="sw-vm-seg-btn${isCustom ? ' active' : ''}" onclick="openViewsManagerModal('custom')">Custom View</button>
+          <button type="button" class="sw-vm-seg-btn${isDrawerTab ? ' active' : ''}" onclick="openViewsManagerModal('drawer')">Drawer</button>
         </div>
         <div class="sw-vm-grid">${cardsHtml}</div>
-        <button type="button" class="sw-vm-fab" onclick="openCreateNewViewModal(${isCustom})">
+        ${!isDrawerTab ? `<button type="button" class="sw-vm-fab" onclick="openCreateNewViewModal(${isCustom})">
           <span style="font-size:1.25rem;line-height:1;">＋</span>
           <span>Create new ${isCustom ? 'custom view' : 'view'}</span>
-        </button>
+        </button>` : ''}
       `;
       scr.classList.add('active');
     }
@@ -2114,6 +2323,7 @@
           keyboard: st.keyboard
         };
         list.push(newPg);
+        if (!st.isCustom && newPg.drawer) ensureDrawerViewForPage(currentProject, newPg);
         autoSaveCurrent();
         closeViewEditScreen();
         closeViewsManagerScreen();
@@ -2136,6 +2346,7 @@
       pg.fab = Boolean(st.fab);
       pg.orientation = st.orientation;
       pg.keyboard = st.keyboard;
+      if (!st.isCustom && pg.drawer) ensureDrawerViewForPage(currentProject, pg);
       autoSaveCurrent();
       closeViewEditScreen();
       updateActiveViewPill();
@@ -2157,6 +2368,7 @@
       closeModal();
       closeViewEditScreen();
       closeViewsManagerScreen();
+      closeCanvasDrawerPreview();
       updateActiveViewPill();
       renderCanvas();
       showToast(`تم فتح ${target.name} 📱`);

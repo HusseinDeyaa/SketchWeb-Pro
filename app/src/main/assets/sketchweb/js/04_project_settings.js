@@ -1577,18 +1577,23 @@
         const libs = currentProject.libraries;
         const rows = [
           ['firebase', 'Firebase', 'Realtime Database, Auth, Firestore & Storage'],
-          ['admob', 'AdMob / Google AdSense', 'دمج الإعلانات التلقائية والوحدات الإعلانية']
+          ['admob', 'Google AdSense', 'دمج الإعلانات التلقائية والوحدات الإعلانية']
         ];
         bodyEl.innerHTML = rows.map(([k, name, desc]) => `
           <div class="sw-mgr-card" style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
-            <div>
+            <div style="flex:1;min-width:0;">
               <div style="font-weight:700;font-size:0.9rem;">${name}</div>
               <div style="font-size:0.73rem;color:var(--sw-muted);margin-top:2px;">${desc}</div>
             </div>
-            <label class="sw-switch-toggle">
-              <input type="checkbox" ${libs[k] ? 'checked' : ''} onchange="toggleSwLibrary('${k}', this.checked)">
-              <span class="sw-switch-slider"></span>
-            </label>
+            <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+              ${k === 'admob' ? `<button type="button" class="sw-lib-edit-btn" title="إعدادات Google AdSense" onclick="event.stopPropagation(); openAdsenseAccountModal();">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M12 20h9M16.5 3.5a2.121 2.121 0 113 3L7 19l-4 1 1-4 12.5-12.5z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>` : ''}
+              <label class="sw-switch-toggle">
+                <input type="checkbox" ${libs[k] ? 'checked' : ''} onchange="toggleSwLibrary('${k}', this.checked)">
+                <span class="sw-switch-slider"></span>
+              </label>
+            </div>
           </div>
         `).join('');
         return;
@@ -1924,6 +1929,10 @@
       }
       if (document.getElementById('swViewsManagerScreen')?.classList.contains('active')) {
         if (typeof closeViewsManagerScreen === 'function') closeViewsManagerScreen();
+        return;
+      }
+      if (document.getElementById('swCanvasDrawerPanel')?.classList.contains('open')) {
+        if (typeof closeCanvasDrawerPreview === 'function') closeCanvasDrawerPreview();
         return;
       }
       if (document.getElementById('nodePickerPopover')?.classList.contains('open')) { if (typeof closeNodePickerPopover === 'function') closeNodePickerPopover(); return; }
