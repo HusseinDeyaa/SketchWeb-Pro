@@ -120,6 +120,7 @@
     <div class="sw-main-tabs">
       <button class="sw-tab-btn active" data-mtab="view" onclick="switchMainTab('view', this)">التصميم</button>
       <button class="sw-tab-btn" data-mtab="blocks" onclick="switchMainTab('blocks', this)">البلوكات <span id="blocksCountBadge" class="sw-tab-badge"></span></button>
+      <button class="sw-tab-btn" data-mtab="components" onclick="switchMainTab('components', this)">المكونات <span id="componentsCountBadge" class="sw-tab-badge"></span></button>
       <button class="sw-tab-btn" data-mtab="code" onclick="switchMainTab('code', this)">الأكواد</button>
     </div>
 
@@ -277,6 +278,7 @@
     </div>
 
     <div class="sw-tab-panel" id="panelBlocks" style="direction:ltr;flex-direction:column;"></div>
+    <div class="sw-tab-panel" id="panelComponents" style="flex-direction:column;"></div>
 
     <div class="sw-tab-panel sw-code-panel" id="panelCode">
       <div class="sw-code-toolbar">
@@ -460,5 +462,6 @@
   <script src="js/04_project_settings.js"></script>
   <script src="js/05_canvas_widgets.js"></script>
   <script src="js/06_code_export.js"></script>
+  <script src="js/07_components.js"></script>
 </body>
 </html>

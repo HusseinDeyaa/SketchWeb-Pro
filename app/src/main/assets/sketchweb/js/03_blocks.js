@@ -140,6 +140,19 @@
         'Vibrator vibrate %n ms',
         'RequestNetwork GET %s into %v',
         'RequestNetwork GET %s into %m',
+        'Component %s openPage %s',
+        'Component %s timer start %n ms',
+        'Component %s timer stop',
+        'Component %s dialog title %s msg %s',
+        'Component %s progress show %s',
+        'Component %s progress hide',
+        'Component %s datePicker show',
+        'Component %s timePicker show',
+        'Component %s filePicker pick %s',
+        'Component %s request GET %s',
+        'Component %s beep %n Hz %n ms',
+        'Component %s animate %v alpha %n to %n',
+        'Component %s asyncTask after %n ms',
         'FirebaseDB set %s value %s',
         'FirebaseDB set %s from %m',
         'FirebaseDB push %s value %s',
@@ -356,7 +369,8 @@
           </label>`;
         }).join('') : `<div class="sw-ev-empty-msg">${views.length ? 'تمت إضافة جميع أحداث العناصر ✅' : 'أضف عناصر في واجهة التصميم أولاً لتظهر أحداثها هنا'}</div>`;
       } else if (_addEventModalTab === 'component') {
-        const items = SW_COMPONENT_EVENTS.filter(ev => !added.has(ev.id));
+        const dynComps = typeof getDynamicComponentEvents === 'function' ? getDynamicComponentEvents(currentProject) : [];
+        const items = [...dynComps, ...SW_COMPONENT_EVENTS].filter(ev => !added.has(ev.id));
         listHtml = items.length ? items.map(ev => {
           const chk = _addEventPendingSet.has(ev.id);
           return `<label class="sw-ev-pick-row" onclick="toggleAddEventChoice('${escapeJs(ev.id)}', event)">
@@ -495,12 +509,15 @@
             };
           });
       } else if (blkHubCategory === 'component') {
-        cards = SW_COMPONENT_EVENTS.filter(ev => added.includes(ev.id)).map(ev => ({
-          id: ev.id,
-          title: ev.title,
-          subtitle: ev.subtitle,
-          count: (currentProject.eventBlocks?.[ev.id] || []).length
-        }));
+        const dynComps = typeof getDynamicComponentEvents === 'function' ? getDynamicComponentEvents(currentProject) : [];
+        cards = [...dynComps, ...SW_COMPONENT_EVENTS]
+          .filter(ev => added.includes(ev.id) || (currentProject.eventBlocks?.[ev.id] || []).length > 0)
+          .map(ev => ({
+            id: ev.id,
+            title: ev.title,
+            subtitle: ev.subtitle,
+            count: (currentProject.eventBlocks?.[ev.id] || []).length
+          }));
       } else if (blkHubCategory === 'drawer') {
         cards = SW_DRAWER_EVENTS.filter(ev => added.includes(ev.id)).map(ev => ({
           id: ev.id,
@@ -584,8 +601,26 @@
         });
       }
       if (catIndex === 7) {
+        const comps = Array.isArray(currentProject?.components) ? currentProject.components : [];
+        const hasComp = (tp) => comps.some(c => c && c.type === tp);
+        const compBlockType = (tpl) => {
+          if (tpl.startsWith('Component %s openPage')) return 'intent';
+          if (tpl.startsWith('Component %s timer')) return 'timer';
+          if (tpl.startsWith('Component %s dialog')) return 'dialog';
+          if (tpl.startsWith('Component %s progress')) return 'progressdialog';
+          if (tpl.startsWith('Component %s datePicker')) return 'datepickerdialog';
+          if (tpl.startsWith('Component %s timePicker')) return 'timepickerdialog';
+          if (tpl.startsWith('Component %s filePicker')) return 'filepicker';
+          if (tpl.startsWith('Component %s request')) return 'requestnetwork';
+          if (tpl.startsWith('Component %s beep')) return 'soundpool';
+          if (tpl.startsWith('Component %s animate')) return 'objectanimator';
+          if (tpl.startsWith('Component %s asyncTask')) return 'asynctask';
+          return null;
+        };
         return blockList.filter(t => {
           if (t.startsWith('AdView %v')) return hasAds;
+          const reqType = compBlockType(t);
+          if (reqType && !hasComp(reqType)) return false;
           if (t.includes('%v') && !hasViews) return false;
           return true;
         });
@@ -670,6 +705,8 @@
         ar: ev.title,
         subtitle: ev.subtitle
       }));
+      const dynComps = typeof getDynamicComponentEvents === 'function' ? getDynamicComponentEvents(currentProject) : [];
+      dynComps.forEach(ev => choices.push({ id: ev.id, title: ev.title, hat: ev.hat, ar: ev.title, subtitle: ev.subtitle }));
       SW_COMPONENT_EVENTS.forEach(ev => choices.push({ id: ev.id, title: ev.title, hat: ev.hat, ar: ev.title, subtitle: ev.subtitle }));
       SW_DRAWER_EVENTS.forEach(ev => choices.push({ id: ev.id, title: ev.title, hat: ev.hat, ar: ev.title, subtitle: ev.subtitle }));
       (currentProject?.moreBlocks || []).forEach(mb => {
@@ -1361,6 +1398,23 @@
           const firstHtml = ((currentProject && currentProject.files) || []).find(f => /\.html?$/i.test(f.name));
           slots.push(firstHtml ? firstHtml.name : 'index.html');
         }
+        else if (idx === 0 && t.startsWith('Component %s ')) {
+          const comps = Array.isArray(currentProject?.components) ? currentProject.components : [];
+          let reqType = '';
+          if (t.includes('openPage')) reqType = 'intent';
+          else if (t.includes('timer')) reqType = 'timer';
+          else if (t.includes('dialog')) reqType = 'dialog';
+          else if (t.includes('progress')) reqType = 'progressdialog';
+          else if (t.includes('datePicker')) reqType = 'datepickerdialog';
+          else if (t.includes('timePicker')) reqType = 'timepickerdialog';
+          else if (t.includes('filePicker')) reqType = 'filepicker';
+          else if (t.includes('request')) reqType = 'requestnetwork';
+          else if (t.includes('beep')) reqType = 'soundpool';
+          else if (t.includes('animate')) reqType = 'objectanimator';
+          else if (t.includes('asyncTask')) reqType = 'asynctask';
+          const hit = comps.find(c => c && c.type === reqType);
+          slots.push(hit ? hit.name : (comps[0]?.name || reqType || 'comp1'));
+        }
         else slots.push(idx === 0 && (t.startsWith('set ') || t.startsWith('calc ') || t.startsWith('check ') || t.startsWith('logic ')) ? firstVar : 'hello');
       });
       return slots;
@@ -1943,6 +1997,32 @@
           js += `${indent}location.reload();\n`;
         } else if (t === 'finishActivity') {
           js += `${indent}if (window.history.length > 1) window.history.back(); else window.close();\n`;
+        } else if (t === 'Component %s openPage %s') {
+          js += `${indent}if (window.__swComp && window.__swComp[${JSON.stringify(v[0]||'')}]) window.__swComp[${JSON.stringify(v[0]||'')}] .openPage(${JSON.stringify(v[1]||'index.html')}); else window.location.href=${JSON.stringify(v[1]||'index.html')};\n`;
+        } else if (t === 'Component %s timer start %n ms') {
+          js += `${indent}if (window.__swComp && window.__swComp[${JSON.stringify(v[0]||'')}]) window.__swComp[${JSON.stringify(v[0]||'')}] .start(${Number(v[1])||1000});\n`;
+        } else if (t === 'Component %s timer stop') {
+          js += `${indent}if (window.__swComp && window.__swComp[${JSON.stringify(v[0]||'')}]) window.__swComp[${JSON.stringify(v[0]||'')}] .stop();\n`;
+        } else if (t === 'Component %s dialog title %s msg %s') {
+          js += `${indent}if (window.__swComp && window.__swComp[${JSON.stringify(v[0]||'')}]) window.__swComp[${JSON.stringify(v[0]||'')}] .show(${JSON.stringify(v[1]||'تنبيه')}, ${JSON.stringify(v[2]||'')});\n`;
+        } else if (t === 'Component %s progress show %s') {
+          js += `${indent}if (window.__swComp && window.__swComp[${JSON.stringify(v[0]||'')}]) window.__swComp[${JSON.stringify(v[0]||'')}] .show(${JSON.stringify(v[1]||'جاري التحميل...')});\n`;
+        } else if (t === 'Component %s progress hide') {
+          js += `${indent}if (window.__swComp && window.__swComp[${JSON.stringify(v[0]||'')}]) window.__swComp[${JSON.stringify(v[0]||'')}] .hide();\n`;
+        } else if (t === 'Component %s datePicker show') {
+          js += `${indent}if (window.__swComp && window.__swComp[${JSON.stringify(v[0]||'')}]) window.__swComp[${JSON.stringify(v[0]||'')}] .show();\n`;
+        } else if (t === 'Component %s timePicker show') {
+          js += `${indent}if (window.__swComp && window.__swComp[${JSON.stringify(v[0]||'')}]) window.__swComp[${JSON.stringify(v[0]||'')}] .show();\n`;
+        } else if (t === 'Component %s filePicker pick %s') {
+          js += `${indent}if (window.__swComp && window.__swComp[${JSON.stringify(v[0]||'')}]) window.__swComp[${JSON.stringify(v[0]||'')}] .pick(${JSON.stringify(v[1]||'*/*')});\n`;
+        } else if (t === 'Component %s request GET %s') {
+          js += `${indent}if (window.__swComp && window.__swComp[${JSON.stringify(v[0]||'')}]) window.__swComp[${JSON.stringify(v[0]||'')}] .request('GET', ${JSON.stringify(v[1]||'')});\n`;
+        } else if (t === 'Component %s beep %n Hz %n ms') {
+          js += `${indent}if (window.__swComp && window.__swComp[${JSON.stringify(v[0]||'')}]) window.__swComp[${JSON.stringify(v[0]||'')}] .beep(${Number(v[1])||880}, ${Number(v[2])||120});\n`;
+        } else if (t === 'Component %s animate %v alpha %n to %n') {
+          js += `${indent}if (window.__swComp && window.__swComp[${JSON.stringify(v[0]||'')}]) window.__swComp[${JSON.stringify(v[0]||'')}] .animate(${JSON.stringify(v[1]||'')}, 'alpha', ${Number(v[2])||0}, ${Number(v[3])||1}, 400);\n`;
+        } else if (t === 'Component %s asyncTask after %n ms') {
+          js += `${indent}if (window.__swComp && window.__swComp[${JSON.stringify(v[0]||'')}]) window.__swComp[${JSON.stringify(v[0]||'')}] .runAfter(${Number(v[1])||500});\n`;
         }
       }
       return js;
@@ -1974,6 +2054,10 @@
       fullJs += `window.__swOpenExternalUrl = function(url){ var t=String(url||'').trim(); if(!t) return; if(window.SketchWebNative && typeof window.SketchWebNative.openInApp==='function'){ window.SketchWebNative.openInApp(t); return; } if(window.SketchWebNative && typeof window.SketchWebNative.openUrl==='function'){ window.SketchWebNative.openUrl(t); return; } try{ var w=window.open(t,'_blank','noopener,noreferrer'); if(!w) window.top.location.href=t; }catch(e){ window.location.href=t; } };\n`;
       fullJs += `window.__swWebLoad = function(id, raw, mode, skipHist){ var el=document.getElementById(id); if(!el) return; var val=String(raw==null?'':raw).trim(); el.dataset.swUrl=val; if(mode==='html'){ el.removeAttribute('src'); el.srcdoc=val; return; } if(mode==='asset'){ var txt=window.__swResolveAssetText(val); if(txt!==null){ el.removeAttribute('src'); el.srcdoc=txt; return; } var aUrl=window.__swResolveAsset(val); el.removeAttribute('srcdoc'); el.src=aUrl; return; } var asText=window.__swResolveAssetText(val); if(asText!==null){ el.removeAttribute('src'); el.srcdoc=asText; return; } if(val in window.__swAssets){ el.removeAttribute('srcdoc'); el.src=window.__swAssets[val]; return; } if(val.charAt(0)==='<'){ el.removeAttribute('src'); el.srcdoc=val; return; } var finalUrl=val; if(/^(https?:|data:|blob:|about:|file:|\\/|\\.\\/)/i.test(val)){ finalUrl=val; } else if(/^[a-zA-Z0-9-]+(\\.[a-zA-Z0-9-]+)+([\\/?#].*)?$/.test(val)||/^localhost(:\\d+)?/i.test(val)){ finalUrl='https://'+val; } else if(val){ el.removeAttribute('src'); el.srcdoc='<div style="font-family:sans-serif;padding:24px;text-align:center;color:#334155;"><h3>Invalid URL</h3><p style="font-size:13px;color:#64748b;">"'+val.replace(/</g,'&lt;')+'" is not a valid URL or asset name.</p><p style="font-size:12px;">Example: <b>https://example.com</b></p></div>'; return; } if(!skipHist){ el._swHist=el._swHist||[]; el._swHist.push(finalUrl); } if(/^https?:/i.test(finalUrl) && window.__swIsEmbedBlocked(finalUrl)){ if(window.SketchWebNative && typeof window.SketchWebNative.openInApp==='function'){ window.SketchWebNative.openInApp(finalUrl); return; } var safeUrl=finalUrl.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); var jsUrl=JSON.stringify(finalUrl).replace(/"/g,'&quot;'); var hostLbl=finalUrl.replace(/^https?:\\/\\//i,'').split('/')[0]; el.removeAttribute('src'); el.srcdoc='<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;font-family:system-ui,sans-serif;background:#f8fafc;color:#0f172a;display:flex;align-items:center;justify-content:center;height:100vh;padding:12px;box-sizing:border-box;overflow:hidden;"><div style="width:100%;max-width:320px;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:14px;text-align:center;box-sizing:border-box;"><div style="font-weight:700;font-size:14px;margin-bottom:4px;">'+hostLbl.replace(/</g,'&lt;')+'</div><div style="font-size:11.5px;color:#64748b;margin-bottom:12px;line-height:1.45;">هذا الموقع لا يدعم العرض المصغّر داخل الصفحة، اضغط لفتحه مباشرة.</div><a href="'+safeUrl+'" target="_top" rel="noopener noreferrer" onclick="try{if(parent&&parent.__swOpenExternalUrl){parent.__swOpenExternalUrl('+jsUrl+');return false;}}catch(e){}" style="display:inline-block;background:#2563eb;color:#fff;text-decoration:none;font-size:13px;font-weight:700;padding:10px 22px;border-radius:10px;">فتح الموقع ↗</a></div></body></html>'; el.dataset.swUrl=finalUrl; return; } el.removeAttribute('srcdoc'); el.src=finalUrl; el.dataset.swUrl=finalUrl; };\n`;
       fullJs += `window.__swRuntimeToast = function(msg){ var t=document.createElement('div'); t.textContent=String(msg||''); t.style.cssText='position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 18px;border-radius:999px;font-size:13px;z-index:99999;box-shadow:0 6px 20px rgba(0,0,0,.35);'; document.body.appendChild(t); setTimeout(function(){ t.remove(); }, 2500); };\n`;
+      if (typeof buildComponentsRuntimeJS === 'function') {
+        const compRt = buildComponentsRuntimeJS(proj);
+        if (compRt) fullJs += compRt + '\n';
+      }
 
       (proj.variables || []).forEach(v => {
         const vn = sanitizeVarName(v, 'myVar');

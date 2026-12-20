@@ -394,6 +394,7 @@
       if (typeof updateActiveViewPill === 'function') updateActiveViewPill();
       if (typeof syncBlocksToCodeFiles === 'function') syncBlocksToCodeFiles(currentProject);
       if (typeof updateBlocksTabBadge === 'function') updateBlocksTabBadge();
+      if (typeof updateComponentsTabBadge === 'function') updateComponentsTabBadge();
       if (typeof refreshCodeFileSelector === 'function') refreshCodeFileSelector();
       if (document.getElementById('panelBlocks')?.classList.contains('active') && typeof renderBlocksTab === 'function') renderBlocksTab();
       if (typeof syncActivePageToStore === 'function') syncActivePageToStore();
