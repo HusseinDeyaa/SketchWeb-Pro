@@ -621,20 +621,6 @@
       const validPub = Boolean(normPub);
       const isManual = Boolean(acc.manualMode);
       const units = getNormalizedAccountAdUnits();
-      const projList = (projectsList || []);
-      const projectsPickerHtml = projList.length
-        ? `<div id="adsProjPickerWrap" style="background:var(--sw-bg); border:1px solid var(--sw-border); border-radius:10px; padding:8px; display:${isManual ? 'none' : 'flex'}; flex-direction:column; gap:6px;">
-            <div style="font-size:0.76rem; color:var(--sw-accent); font-weight:bold;">المشاريع المراد دمج جميع الإعلانات فيها تلقائياً:</div>
-            ${projList.map(p => {
-              const checked = currentProject ? (p.id === currentProject.id || p.adsEnabled) : (p.adsEnabled || !p.adsManualOnly);
-              return `<label style="display:flex; align-items:center; gap:8px; font-size:0.8rem; cursor:pointer; padding:4px 2px;">
-                <input type="checkbox" class="ads-target-proj-chk" value="${escapeAttr(p.id)}" ${checked ? 'checked' : ''}>
-                <span style="flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(p.name)}</span>
-                <span style="font-size:0.68rem; color:var(--sw-muted);">${p.adsEnabled ? 'مفعّل ✅' : 'غير مفعّل'}</span>
-              </label>`;
-            }).join('')}
-          </div>`
-        : `<div style="font-size:0.74rem; color:var(--sw-muted);">سيتم تطبيق جميع الإعلانات تلقائياً على أي مشروع جديد تنشئه.</div>`;
 
       const unitsFormHtml = units.map(u => {
         const def = ADSENSE_UNIT_TYPES.find(x => x.type === u.type) || ADSENSE_UNIT_TYPES[0];
@@ -699,7 +685,7 @@
           <div style="font-size:0.76rem; color:var(--sw-accent); font-weight:bold;">طريقة دمج أكواد الإعلانات:</div>
           <label style="display:flex; align-items:center; gap:8px; font-size:0.8rem; cursor:pointer;">
             <input type="radio" name="adsMergeMode" id="adsModeAuto" value="auto" ${!isManual ? 'checked' : ''} onchange="onAdsMergeModeChanged()">
-            <span>⚡ دمج تلقائي لجميع الإعلانات في المشاريع المحددة</span>
+            <span>⚡ دمج تلقائي لجميع الإعلانات في المشروع الحالي</span>
           </label>
           <label style="display:flex; align-items:center; gap:8px; font-size:0.8rem; cursor:pointer;">
             <input type="radio" name="adsMergeMode" id="adsModeManual" value="manual" ${isManual ? 'checked' : ''} onchange="onAdsMergeModeChanged()">
@@ -711,8 +697,6 @@
           </label>
         </div>
 
-        ${projectsPickerHtml}
-
         <div style="display:flex; gap:8px; margin-top:6px; padding-bottom:8px;">
           <button type="button" class="sw-btn primary" style="flex:1; padding:11px;" onclick="saveAdsensePrefs()">💾 حفظ ودمج جميع الإعلانات</button>
           ${acc.loggedIn ? `<button type="button" class="sw-btn danger" style="padding:11px 12px;" onclick="logoutAccount()">فصل الحساب</button>` : ''}
@@ -720,11 +704,7 @@
       </div>`, true);
     }
 
-    function onAdsMergeModeChanged() {
-      const isManual = !!document.getElementById('adsModeManual')?.checked;
-      const wrap = document.getElementById('adsProjPickerWrap');
-      if (wrap) wrap.style.display = isManual ? 'none' : 'flex';
-    }
+    function onAdsMergeModeChanged() {}
 
     function updateAdsenseModalPreview() {
       const raw = document.getElementById('accPubInput')?.value || '';
@@ -867,43 +847,15 @@
       appPrefs.account.manualMode = isManual;
       appPrefs.account.adUnits = collectedUnits;
 
-      const selectedProjIds = new Set(
-        Array.from(document.querySelectorAll('.ads-target-proj-chk:checked')).map(el => el.value)
-      );
-      const hasCheckboxes = document.querySelectorAll('.ads-target-proj-chk').length > 0;
-
       let mergedCount = 0;
-      (projectsList || []).forEach(p => {
-        if (isManual) {
-          p.adsensePubId = normPub;
-          p.adUnits = JSON.parse(JSON.stringify(collectedUnits));
-          p.adsEnabled = false;
-          p.adsManualOnly = true;
-          dbSaveProject(p, true);
-        } else {
-          const picked = hasCheckboxes ? selectedProjIds.has(p.id) : true;
-          if (picked && normPub) {
-            mergeAdsenseIntoProject(p, normPub, collectedUnits, showOnCanvas);
-            mergedCount++;
-          } else {
-            p.adsensePubId = normPub;
-            p.adUnits = JSON.parse(JSON.stringify(collectedUnits));
-            p.adsEnabled = false;
-            p.adsManualOnly = true;
-            dbSaveProject(p, true);
-          }
-        }
-      });
-
       if (currentProject) {
-        const synced = (projectsList || []).find(p => p.id === currentProject.id);
-        const shouldEnable = !isManual && Boolean(normPub) && (!hasCheckboxes || selectedProjIds.has(currentProject.id));
-        if (shouldEnable) {
+        if (!isManual && normPub) {
           mergeAdsenseIntoProject(currentProject, normPub, collectedUnits, showOnCanvas);
+          mergedCount++;
         } else {
           currentProject.adsensePubId = normPub;
           currentProject.adUnits = JSON.parse(JSON.stringify(collectedUnits));
-          currentProject.adsEnabled = synced ? synced.adsEnabled : false;
+          currentProject.adsEnabled = false;
           currentProject.adsManualOnly = true;
           autoSaveCurrent();
           renderCanvas();
