@@ -98,6 +98,7 @@
       }
       currentProject.activePageId = currentProject.activePageId || currentProject.pages[0].id;
       if (!Array.isArray(currentProject.customViews)) currentProject.customViews = [];
+      if (typeof _buildTargetProjectId !== 'undefined') _buildTargetProjectId = currentProject.id;
       if (typeof ensureUniqueTreeIds === 'function') ensureUniqueTreeIds(currentProject);
       selectedId = null; historyStack = []; redoStack = []; currentCodeFile = 'index.html'; codeHistoryMap = {};
       if (!restoringSession) appPrefs.activeMainTab = 'view'; appPrefs.lastOpenProjectId = id; saveAppPrefs();
@@ -1988,7 +1989,7 @@
       finishExitToHome();
       showToast('تم الخروج بدون حفظ');
     }
-    function finishExitToHome() { if (typeof clearAllTouchGhosts === 'function') clearAllTouchGhosts(); if (typeof closeNodePickerPopover === 'function') closeNodePickerPopover(); selectedId = null; if (typeof canvasShadow !== 'undefined' && canvasShadow) canvasShadow.innerHTML = ''; try { window.SketchWebBridge?.setEditorActive?.(false); } catch (_) {} try { localStorage.removeItem('sw_draft'); } catch {} currentProject = null; projectOpenSnapshot = null; appPrefs.lastOpenProjectId = null; saveAppPrefs(); document.getElementById('swManagerScreen')?.classList.remove('active'); document.getElementById('imageManagerScreen')?.classList.remove('active'); document.getElementById('editorScreen').classList.remove('active'); document.getElementById('homeScreen').classList.add('active'); renderHomeProjects(); try { window.SketchWebBridge?.showUnityInterstitialAd?.(); } catch (_) {} }
+    function finishExitToHome() { if (typeof clearAllTouchGhosts === 'function') clearAllTouchGhosts(); if (typeof closeNodePickerPopover === 'function') closeNodePickerPopover(); if (typeof closeCanvasDrawerPreview === 'function') closeCanvasDrawerPreview(); selectedId = null; if (typeof _buildTargetProjectId !== 'undefined') _buildTargetProjectId = null; if (typeof canvasShadow !== 'undefined' && canvasShadow) canvasShadow.innerHTML = ''; try { window.SketchWebBridge?.setEditorActive?.(false); } catch (_) {} try { localStorage.removeItem('sw_draft'); } catch {} currentProject = null; projectOpenSnapshot = null; appPrefs.lastOpenProjectId = null; saveAppPrefs(); document.getElementById('swViewEditScreen')?.classList.remove('active'); document.getElementById('swViewsManagerScreen')?.classList.remove('active'); document.getElementById('swManagerScreen')?.classList.remove('active'); document.getElementById('imageManagerScreen')?.classList.remove('active'); document.getElementById('editorScreen').classList.remove('active'); document.getElementById('homeScreen').classList.add('active'); renderHomeProjects(); try { window.SketchWebBridge?.showUnityInterstitialAd?.(); } catch (_) {} }
     let _autoSaveTimer = null;
     function autoSaveCurrent() {
       if (!currentProject) return;

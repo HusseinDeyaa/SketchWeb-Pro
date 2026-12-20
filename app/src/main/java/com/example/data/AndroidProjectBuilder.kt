@@ -447,6 +447,7 @@ class AndroidProjectBuilder(
                     .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
                     .build()
 
+                var allowInAppNavigation = false
                 webView = WebView(this).apply {
                     settings.javaScriptEnabled = true
                     settings.domStorageEnabled = true
@@ -456,6 +457,17 @@ class AndroidProjectBuilder(
                     settings.allowContentAccess = false
 
                     addJavascriptInterface(object {
+                        @android.webkit.JavascriptInterface
+                        fun openInApp(rawUrl: String?) {
+                            val target = rawUrl?.trim().orEmpty()
+                            if (target.startsWith("http://") || target.startsWith("https://")) {
+                                runOnUiThread {
+                                    allowInAppNavigation = true
+                                    loadUrl(target)
+                                }
+                            }
+                        }
+
                         @android.webkit.JavascriptInterface
                         fun openUrl(rawUrl: String?) {
                             val target = rawUrl?.trim().orEmpty()
@@ -480,6 +492,9 @@ class AndroidProjectBuilder(
                         ): Boolean {
                             val url = request.url
                             if (url.host == "appassets.androidplatform.net") return false
+                            if (allowInAppNavigation && (url.scheme == "http" || url.scheme == "https")) {
+                                return false
+                            }
                             if (url.scheme == "http" || url.scheme == "https" || url.scheme == "mailto") {
                                 runCatching { startActivity(Intent(Intent.ACTION_VIEW, url)) }
                                 return true

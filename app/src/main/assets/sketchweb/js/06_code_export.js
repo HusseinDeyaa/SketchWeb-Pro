@@ -1111,7 +1111,7 @@
       const pageChromeFab = activePg.fab === true
         ? `\n  <button type="button" data-sw-fab="1" style="position:fixed;bottom:20px;${isRtl ? 'left' : 'right'}:20px;width:54px;height:54px;border-radius:16px;border:none;background:#2563eb;color:#fff;font-size:24px;box-shadow:0 6px 18px rgba(37,99,235,.4);z-index:999;cursor:pointer;">+</button>`
         : '';
-      const webviewGuardScript = `\n  <script>(function(){window.__swIsEmbedBlocked=window.__swIsEmbedBlocked||function(u){try{var x=new URL(u,location.href),h=x.hostname.toLowerCase().replace(/^www\\./,''),p=x.pathname.toLowerCase();if(h==='google.com'||/^google\\.[a-z.]{2,6}$/.test(h)){if(p.indexOf('/maps')===0&&x.search.indexOf('output=embed')>=0)return false;if(p.indexOf('/search')===0&&x.search.indexOf('igu=1')>=0)return false;return true;}if(h==='youtube.com'||h==='m.youtube.com'||h==='youtu.be')return p.indexOf('/embed/')!==0;return ['facebook.com','m.facebook.com','instagram.com','twitter.com','x.com','tiktok.com','github.com','reddit.com','linkedin.com','web.whatsapp.com','telegram.org','netflix.com'].some(function(b){return h===b||h.endsWith('.'+b);});}catch(e){return false;}};window.__swOpenExternalUrl=window.__swOpenExternalUrl||function(url){var t=String(url||'').trim();if(!t)return;if(window.SketchWebNative&&typeof window.SketchWebNative.openUrl==='function'){window.SketchWebNative.openUrl(t);return;}try{var w=window.open(t,'_blank','noopener,noreferrer');if(!w)window.top.location.href=t;}catch(e){window.location.href=t;}};document.addEventListener('DOMContentLoaded',function(){document.querySelectorAll('iframe[data-sw-webview]').forEach(function(el){var s=el.getAttribute('src')||'';if(/^https?:/i.test(s)&&window.__swIsEmbedBlocked(s)){var safe=s.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'),js=JSON.stringify(s).replace(/"/g,'&quot;');el.removeAttribute('src');el.srcdoc='<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;font-family:system-ui,sans-serif;background:#f8fafc;color:#1e293b;display:flex;align-items:center;justify-content:center;min-height:100vh;padding:16px;box-sizing:border-box;"><div style="max-width:340px;width:100%;background:#fff;border:1px solid #cbd5e1;border-radius:14px;padding:18px;text-align:center;"><div style="font-size:28px;margin-bottom:6px;">🌐</div><div style="font-weight:700;font-size:14px;margin-bottom:6px;">هذا الموقع يمنع العرض داخل إطار (iframe)</div><div style="font-size:11.5px;color:#64748b;line-height:1.55;margin-bottom:10px;">يرسل الموقع حماية <b>X-Frame-Options</b> التي تسبب <span dir="ltr">ERR_BLOCKED_BY_RESPONSE</span>.</div><div dir="ltr" style="font-size:11px;color:#334155;background:#f1f5f9;padding:6px 8px;border-radius:8px;word-break:break-all;margin-bottom:12px;">'+safe+'</div><a href="'+safe+'" target="_top" rel="noopener noreferrer" onclick="try{if(parent&&parent.__swOpenExternalUrl){parent.__swOpenExternalUrl('+js+');return false;}}catch(e){}" style="display:inline-block;background:#2563eb;color:#fff;text-decoration:none;font-size:13px;font-weight:700;padding:10px 20px;border-radius:10px;">فتح الموقع مباشرة ↗</a></div></body></html>';}});});})();<\/script>`;
+      const webviewGuardScript = `\n  <script>(function(){window.__swIsEmbedBlocked=window.__swIsEmbedBlocked||function(u){try{var x=new URL(u,location.href),h=x.hostname.toLowerCase().replace(/^www\\./,''),p=x.pathname.toLowerCase();if(h==='google.com'||/^google\\.[a-z.]{2,6}$/.test(h)){if(p.indexOf('/maps')===0&&x.search.indexOf('output=embed')>=0)return false;if(p.indexOf('/search')===0&&x.search.indexOf('igu=1')>=0)return false;return true;}if(h==='youtube.com'||h==='m.youtube.com'||h==='youtu.be')return p.indexOf('/embed/')!==0;return ['facebook.com','m.facebook.com','instagram.com','twitter.com','x.com','tiktok.com','github.com','reddit.com','linkedin.com','web.whatsapp.com','telegram.org','netflix.com'].some(function(b){return h===b||h.endsWith('.'+b);});}catch(e){return false;}};window.__swOpenExternalUrl=window.__swOpenExternalUrl||function(url){var t=String(url||'').trim();if(!t)return;if(window.SketchWebNative&&typeof window.SketchWebNative.openInApp==='function'){window.SketchWebNative.openInApp(t);return;}if(window.SketchWebNative&&typeof window.SketchWebNative.openUrl==='function'){window.SketchWebNative.openUrl(t);return;}try{var w=window.open(t,'_blank','noopener,noreferrer');if(!w)window.top.location.href=t;}catch(e){window.location.href=t;}};document.addEventListener('DOMContentLoaded',function(){document.querySelectorAll('iframe[data-sw-webview]').forEach(function(el){var s=el.getAttribute('src')||'';if(/^https?:/i.test(s)&&window.__swIsEmbedBlocked(s)){if(window.SketchWebNative&&typeof window.SketchWebNative.openInApp==='function'){window.SketchWebNative.openInApp(s);return;}var safe=s.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'),js=JSON.stringify(s).replace(/"/g,'&quot;'),hostLbl=s.replace(/^https?:\\/\\//i,'').split('/')[0];el.removeAttribute('src');el.srcdoc='<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;font-family:system-ui,sans-serif;background:#f8fafc;color:#0f172a;display:flex;align-items:center;justify-content:center;height:100vh;padding:12px;box-sizing:border-box;overflow:hidden;"><div style="width:100%;max-width:320px;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:14px;text-align:center;box-sizing:border-box;"><div style="font-weight:700;font-size:14px;margin-bottom:4px;">'+hostLbl.replace(/</g,'&lt;')+'</div><div style="font-size:11.5px;color:#64748b;margin-bottom:12px;line-height:1.45;">هذا الموقع لا يدعم العرض المصغّر داخل الصفحة، اضغط لفتحه مباشرة.</div><a href="'+safe+'" target="_top" rel="noopener noreferrer" onclick="try{if(parent&&parent.__swOpenExternalUrl){parent.__swOpenExternalUrl('+js+');return false;}}catch(e){}" style="display:inline-block;background:#2563eb;color:#fff;text-decoration:none;font-size:13px;font-weight:700;padding:10px 22px;border-radius:10px;">فتح الموقع ↗</a></div></body></html>';}});});})();<\/script>`;
 
       return `<!DOCTYPE html>\n<html lang="${isRtl ? 'ar' : 'en'}" dir="${targetProj.dir}">\n<head>\n  <meta charset="UTF-8" />\n  <meta name="viewport" content="width=device-width, initial-scale=1.0" />\n  <title>${escapeHtml(overrideTitle || activePg.title || targetProj.title)}</title>${adsHeadScript}${lottieHeadScript}${fbHeadScript}\n  <style>${customFontsCss}*{box-sizing:border-box;font-family:${defaultFontFamily};}html,body{margin:0;padding:${targetProj.padding||'0px'};width:100%;min-height:100vh;background-color:${targetProj.bgColor||'#ffffff'};display:flex;flex-direction:column;}@keyframes swSpin{0%{transform:rotate(0deg);}100%{transform:rotate(360deg);}}</style>\n  ${extraCss}\n</head>\n<body>\n${pageChromeToolbar}${bodyHtml}${autoMergedAdsHtml}${pageChromeDrawer}${pageChromeFab}${webviewGuardScript}${runtimeWidgetsScript}${blocksScript}${extraJs}\n</body>\n</html>`;
     }
@@ -1126,6 +1126,7 @@
 
     function resolveTargetProject(projectId) {
       if (projectId) {
+        if (currentProject && currentProject.id === projectId) return currentProject;
         const found = projectsList.find(p => p.id === projectId);
         if (found) return found;
       }
@@ -1206,15 +1207,20 @@
     }
 
     function openBuildAndroidModal(preselectedFormat = 'APK', projectId = null) {
-      const target = resolveTargetProject(projectId || _buildTargetProjectId);
+      const inEditor = document.getElementById('editorScreen')?.classList.contains('active');
+      const requestedId = projectId || (inEditor && currentProject ? currentProject.id : _buildTargetProjectId);
+      const target = resolveTargetProject(requestedId);
       if (!target) {
         showToast('لا يوجد مشروع محدد للبناء');
         return;
       }
       _buildTargetProjectId = target.id;
+      if (currentProject && currentProject.id === target.id && typeof syncActivePageToStore === 'function') {
+        syncActivePageToStore();
+      }
       if (typeof syncBlocksToCodeFiles === 'function') syncBlocksToCodeFiles(target);
 
-      const defaultPkg = target.androidPackageId || `com.sketchweb.${slugifyPackageSegment(target.name)}`;
+      const defaultPkg = target.androidPackageId || target.packageName || `com.sketchweb.${slugifyPackageSegment(target.name)}`;
       const defaultVer = target.androidVersionName || '1.0.0';
       const defaultCode = target.androidVersionCode || 1;
       const defaultFmt = String(preselectedFormat || target.androidBuildFormat || 'APK').toUpperCase();
@@ -1228,6 +1234,7 @@
             : '📱 استخراج وبناء ملف APK';
 
       openModal(modalTitle, `
+        <div style="font-size:0.84rem;color:var(--sw-accent);margin-bottom:8px;">المشروع المحدد للبناء: <b>${escapeHtml(target.name || 'MyApp')}</b></div>
         <div style="background:rgba(96,165,250,0.1);border:1px solid rgba(96,165,250,0.3);border-radius:10px;padding:10px;margin-bottom:12px;font-size:0.78rem;line-height:1.6;">
           ${defaultFmt === 'CODEONTHEGO'
             ? 'يتم إنشاء مجلد مشروع Gradle كامل ومفكوك الضغط مع <b>gradle-wrapper</b> وإعدادات الذاكرة المناسبة للهاتف داخل <b>Download/SW</b>، مع زر لفتح <b>Code on the Go</b> مباشرة لبناء وتثبيت التطبيق.'
@@ -1454,6 +1461,12 @@
       if (status) status.innerHTML = `<div style="padding:10px;border-radius:8px;background:var(--sw-surface-2);font-size:0.78rem;color:var(--sw-accent);">⏳ جارٍ إنشاء ${fmtDesc} وتضمين ملفات المشروع...</div>`;
       openBuildProgressOverlay(appName, buildFormat);
       startLiveBuildStrip(buildFormat);
+
+      // مزامنة الصفحة النشطة لضمان بناء أحدث تعديلات المشروع الداخل عليه
+      if (currentProject && currentProject.id === target.id && typeof syncActivePageToStore === 'function') {
+        syncActivePageToStore();
+      }
+      if (typeof syncBlocksToCodeFiles === 'function') syncBlocksToCodeFiles(target);
 
       // تضمين جميع الصفحات الإضافية في المشروع (Multi-Page Views)
       const allFiles = (target.files || []).map(f => ({ name: f.name, content: f.content || '' }));
