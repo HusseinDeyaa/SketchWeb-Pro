@@ -1434,7 +1434,14 @@
       const eb = currentProject?.eventBlocks || {};
       const cnt = (k) => (eb[k] || []).length;
       const openBlk = (evKey) => () => {
+        if (currentProject) {
+          if (typeof ensureAddedEventsList === 'function') ensureAddedEventsList(currentProject);
+          if (!Array.isArray(currentProject.addedEvents)) currentProject.addedEvents = ['onCreate'];
+          if (!currentProject.addedEvents.includes(evKey)) currentProject.addedEvents.push(evKey);
+          autoSaveCurrent();
+        }
         blkEventName = evKey;
+        if (typeof blkHubCategory !== 'undefined') blkHubCategory = 'view';
         if (typeof blkViewMode !== 'undefined') blkViewMode = 'editor';
         if (typeof blkInsertIdx !== 'undefined') blkInsertIdx = null;
         switchMainTab('blocks', document.querySelector('.sw-tab-btn[data-mtab="blocks"]'));
@@ -2997,7 +3004,7 @@
     }
 
     function editIdAndNameModal(id) { const f = findNodeAndParent(id); if (!f) return; openModal('تغيير المعرّف والاسم', `<label style="font-size:0.8rem;color:var(--sw-muted);">اسم المكون:</label><input id="mNodeName" class="sw-input" value="${escapeAttr(f.node.name||'')}"><label style="font-size:0.8rem;color:var(--sw-muted);display:block;margin-top:10px;">ID:</label><input id="mNodeId" class="sw-input" value="${escapeAttr(f.node.id)}" style="direction:ltr;"><div style="margin-top:14px;display:flex;justify-content:flex-end;gap:8px;"><button class="sw-btn" onclick="closeModal()">إلغاء</button><button class="sw-btn primary" onclick="saveIdAndName('${id}')">حفظ</button></div>`); }
-    function saveIdAndName(oldId) { const f = findNodeAndParent(oldId); if (!f) return; const newName = document.getElementById('mNodeName').value.trim(), newId = document.getElementById('mNodeId').value.trim().replace(/\s+/g, '_'); if (!newId) return alert('اكتب ID صالح'); if (newId !== oldId && findNodeAndParent(newId)) return alert('ID مستخدم!'); saveHistory(); f.node.name = newName; f.node.id = newId; if (currentProject.eventBlocks && newId !== oldId) { ['onClick:', 'onInput:', 'onChange:'].forEach(p => { if (currentProject.eventBlocks[p + oldId]) { currentProject.eventBlocks[p + newId] = currentProject.eventBlocks[p + oldId]; delete currentProject.eventBlocks[p + oldId]; } }); } selectedId = newId; closeModal(); renderCanvas(); showToast('تم التحديث ✅'); }
+    function saveIdAndName(oldId) { const f = findNodeAndParent(oldId); if (!f) return; const newName = document.getElementById('mNodeName').value.trim(), newId = document.getElementById('mNodeId').value.trim().replace(/\s+/g, '_'); if (!newId) return alert('اكتب ID صالح'); if (newId !== oldId && findNodeAndParent(newId)) return alert('ID مستخدم!'); saveHistory(); f.node.name = newName; f.node.id = newId; if (newId !== oldId) { ['onClick:', 'onInput:', 'onChange:'].forEach(p => { if (currentProject.eventBlocks && currentProject.eventBlocks[p + oldId]) { currentProject.eventBlocks[p + newId] = currentProject.eventBlocks[p + oldId]; delete currentProject.eventBlocks[p + oldId]; } if (Array.isArray(currentProject.addedEvents)) { const ei = currentProject.addedEvents.indexOf(p + oldId); if (ei >= 0) currentProject.addedEvents[ei] = p + newId; } }); } selectedId = newId; closeModal(); renderCanvas(); showToast('تم التحديث ✅'); }
     function toggleFreePosition(id) { const f = findNodeAndParent(id); if (!f) return; saveHistory(); if (f.node.style.position === 'absolute') { f.node.style.position = 'relative'; delete f.node.style.left; delete f.node.style.top; delete f.node.style.zIndex; } else { f.node.style.position = 'absolute'; f.node.style.left = f.node.style.left || '20px'; f.node.style.top = f.node.style.top || '20px'; f.node.style.zIndex = '20'; if (f.node.style.width === '100%') f.node.style.width = 'auto'; showToast('اضغط مطولاً واسحب العنصر ✥'); } renderCanvas(); }
     function editAdSettingsModal(id) {
       const f = findNodeAndParent(id); if (!f) return;

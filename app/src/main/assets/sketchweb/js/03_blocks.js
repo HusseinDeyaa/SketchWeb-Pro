@@ -278,13 +278,13 @@
       if (!proj) return ['onCreate'];
       if (!Array.isArray(proj.addedEvents)) {
         proj.addedEvents = ['onCreate'];
-        // Include any events that already have blocks saved
-        Object.keys(proj.eventBlocks || {}).forEach(k => {
-          if (Array.isArray(proj.eventBlocks[k]) && proj.eventBlocks[k].length && !proj.addedEvents.includes(k)) {
-            proj.addedEvents.push(k);
-          }
-        });
       }
+      // Keep any events that already have blocks saved synced into addedEvents
+      Object.keys(proj.eventBlocks || {}).forEach(k => {
+        if (Array.isArray(proj.eventBlocks[k]) && proj.eventBlocks[k].length && !proj.addedEvents.includes(k)) {
+          proj.addedEvents.push(k);
+        }
+      });
       if (!proj.addedEvents.includes('onCreate')) proj.addedEvents.unshift('onCreate');
       if (!Array.isArray(proj.moreBlocks)) proj.moreBlocks = [];
       return proj.addedEvents;
@@ -465,14 +465,35 @@
           count: (currentProject.eventBlocks?.[ev.id] || []).length
         }));
       } else if (blkHubCategory === 'view') {
+        const quickActionViewIds = new Set(
+          collectProjectViews()
+            .filter(v => v && v.event && v.event.type && v.event.type !== 'none')
+            .map(v => v.id)
+        );
+        const viewMap = new Map(collectProjectViews().map(v => [v.id, v]));
         cards = allChoices
-          .filter(c => (c.id.startsWith('onClick:') || c.id.startsWith('onInput:') || c.id.startsWith('onChange:')) && added.includes(c.id))
-          .map(c => ({
-            id: c.id,
-            title: c.title,
-            subtitle: c.subtitle,
-            count: (currentProject.eventBlocks?.[c.id] || []).length
-          }));
+          .filter(c => {
+            if (!(c.id.startsWith('onClick:') || c.id.startsWith('onInput:') || c.id.startsWith('onChange:'))) return false;
+            const hasBlocks = (currentProject.eventBlocks?.[c.id] || []).length > 0;
+            const hasQuickAction = c.id.startsWith('onClick:') && quickActionViewIds.has(c.id.slice('onClick:'.length));
+            return added.includes(c.id) || hasBlocks || hasQuickAction;
+          })
+          .map(c => {
+            const cnt = (currentProject.eventBlocks?.[c.id] || []).length;
+            let subtitle = c.subtitle;
+            if (c.id.startsWith('onClick:')) {
+              const v = viewMap.get(c.id.slice('onClick:'.length));
+              if (v && v.event && v.event.type && v.event.type !== 'none') {
+                subtitle = `${c.subtitle} • Quick: ${v.event.type}`;
+              }
+            }
+            return {
+              id: c.id,
+              title: c.title,
+              subtitle,
+              count: cnt
+            };
+          });
       } else if (blkHubCategory === 'component') {
         cards = SW_COMPONENT_EVENTS.filter(ev => added.includes(ev.id)).map(ev => ({
           id: ev.id,
@@ -620,12 +641,24 @@
 
     function collectProjectViews() {
       const views = [];
-      (function walk(list) {
+      const seen = new Set();
+      function walk(list) {
         (list || []).forEach(n => {
+          if (!n || !n.id || seen.has(n.id)) return;
+          seen.add(n.id);
           views.push(n);
           if (n.children) walk(n.children);
         });
-      })(currentProject ? currentProject.tree : []);
+      }
+      if (currentProject) {
+        if (!currentProject.activeIsCustomView && typeof getActivePageObj === 'function') {
+          const activePg = getActivePageObj();
+          if (activePg && activePg.toolbar === true && activePg.toolbarNode) {
+            walk(activePg.toolbarNode.children || []);
+          }
+        }
+        walk(currentProject.tree || []);
+      }
       return views;
     }
 
@@ -1252,7 +1285,7 @@
     function selectViewQuickBlock(viewId) {
       openModal(`View: ${viewId}`, `
         <div style="display:flex;flex-direction:column;gap:8px;">
-          <button class="sw-btn primary" onclick="closeModal(); blkEventName='onClick:${escapeJs(viewId)}'; blkInsertIdx=null; renderBlocksTab(); showToast('when ${escapeJs(viewId)} onClick ⚡')">⚡ when ${escapeHtml(viewId)} onClick</button>
+          <button class="sw-btn primary" onclick="closeModal(); ensureAddedEventsList(currentProject); if(!currentProject.addedEvents.includes('onClick:${escapeJs(viewId)}')) currentProject.addedEvents.push('onClick:${escapeJs(viewId)}'); blkHubCategory='view'; blkViewMode='editor'; blkEventName='onClick:${escapeJs(viewId)}'; blkInsertIdx=null; autoSaveCurrent(); renderBlocksTab(); showToast('when ${escapeJs(viewId)} onClick ⚡')">⚡ when ${escapeHtml(viewId)} onClick</button>
           <button class="sw-btn" onclick="closeModal(); addBlock(6, '%v setText %s', ['${escapeJs(viewId)}', 'نص جديد'])">📝 ${escapeHtml(viewId)} setText</button>
           <button class="sw-btn" onclick="closeModal(); addBlock(6, '%v toggleVisibility', ['${escapeJs(viewId)}'])">👁️ ${escapeHtml(viewId)} toggleVisibility</button>
           <button class="sw-btn" onclick="closeModal(); addBlock(6, '%v setBackgroundColor %s', ['${escapeJs(viewId)}', '#2563eb'])">🎨 ${escapeHtml(viewId)} setBackgroundColor</button>
@@ -1394,6 +1427,10 @@
         blkInsertIdx = insertAt + toInsert.length;
       }
 
+      ensureAddedEventsList(currentProject);
+      if (blkEventName && !currentProject.addedEvents.includes(blkEventName)) {
+        currentProject.addedEvents.push(blkEventName);
+      }
       syncBlocksToCodeFiles(currentProject);
       autoSaveCurrent();
       renderBlocksTab();
