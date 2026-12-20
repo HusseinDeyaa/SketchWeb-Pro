@@ -68,8 +68,80 @@
     const CONTAINER_TYPES = ['linear_h','linear_v','relativelayout','scroll_h','scroll_v','grid2','centerbox','card','swiperefresh','container_tag'];
     function isContainerType(type) { return CONTAINER_TYPES.includes(type); }
     function isAdType(type) { return type && type.startsWith('ad_'); }
+    function collectAllUsedNodeIds(proj) {
+      const used = new Set();
+      if (!proj) return used;
+      const walk = (list) => {
+        if (!Array.isArray(list)) return;
+        for (const n of list) {
+          if (!n) continue;
+          if (n.id) used.add(String(n.id));
+          if (Array.isArray(n.children)) walk(n.children);
+        }
+      };
+      walk(proj.tree);
+      if (Array.isArray(proj.pages)) proj.pages.forEach(pg => walk(pg && pg.tree));
+      if (Array.isArray(proj.customViews)) proj.customViews.forEach(cv => walk(cv && cv.tree));
+      return used;
+    }
+    function generateUniqueNodeId(type, proj = currentProject, extraUsed = null) {
+      const prefix = String(type || 'view').replace(/_/g, '').replace(/[^a-zA-Z0-9]/g, '') || 'view';
+      const used = collectAllUsedNodeIds(proj);
+      if (extraUsed) extraUsed.forEach(id => used.add(String(id)));
+      let num = Math.max(1, idCounter || 1);
+      while (used.has(prefix + num)) num++;
+      let candidate = prefix + num;
+      // Ensure strictly unused across entire project even if counter was lower
+      let fallback = 1;
+      while (used.has(candidate)) { candidate = prefix + (fallback++); }
+      idCounter = num + 1;
+      return candidate;
+    }
+    function ensureUniqueTreeIds(proj) {
+      if (!proj) return false;
+      const seen = new Set();
+      let changed = false;
+      const walk = (list) => {
+        if (!Array.isArray(list)) return;
+        for (const n of list) {
+          if (!n) continue;
+          const prefix = String(n.type || 'view').replace(/_/g, '').replace(/[^a-zA-Z0-9]/g, '') || 'view';
+          const curId = n.id ? String(n.id).trim() : '';
+          if (!curId || seen.has(curId)) {
+            let num = 1;
+            while (seen.has(prefix + num)) num++;
+            const newId = prefix + num;
+            n.id = newId;
+            changed = true;
+            if (num >= idCounter) idCounter = num + 1;
+          } else {
+            const m = curId.match(/(\d+)$/);
+            if (m) {
+              const v = parseInt(m[1], 10);
+              if (Number.isFinite(v) && v >= idCounter) idCounter = v + 1;
+            }
+          }
+          seen.add(n.id);
+          if (Array.isArray(n.children)) walk(n.children);
+        }
+      };
+      walk(proj.tree);
+      if (Array.isArray(proj.pages)) {
+        proj.pages.forEach(pg => {
+          if (!pg || pg.tree === proj.tree) return;
+          walk(pg.tree);
+        });
+      }
+      if (Array.isArray(proj.customViews)) {
+        proj.customViews.forEach(cv => {
+          if (!cv || cv.tree === proj.tree) return;
+          walk(cv.tree);
+        });
+      }
+      return changed;
+    }
     function createNode(type) {
-      const id = type.replace(/_/g, '') + (idCounter++);
+      const id = generateUniqueNodeId(type, currentProject);
       const base = { id, name: '', type, tag: null, className: '', attrs: {}, customAttrs: {}, props: {}, style: { margin: '0px', padding: '8px', borderRadius: '0px', width: '100%', height: 'auto' }, event: { type: 'none', value: '' }, children: [] };
       const autoSlot = isAdType(type) ? pickDefaultAdSlotForType(type) : '';
       switch (type) {
@@ -162,6 +234,22 @@
       if (!currentProject) return;
       if (typeof syncActivePageToStore === 'function') syncActivePageToStore();
       removeDropPlaceholder();
+      // Save scroll positions of canvas host and all inner scrollable containers
+      const canvasHostEl = document.getElementById('canvasHost');
+      const savedHostScrollTop = canvasHostEl ? canvasHostEl.scrollTop : 0;
+      const savedHostScrollLeft = canvasHostEl ? canvasHostEl.scrollLeft : 0;
+      const savedNodeScrolls = [];
+      if (canvasShadow) {
+        canvasShadow.querySelectorAll('[data-sw-id]').forEach(el => {
+          if (el.scrollTop > 0 || el.scrollLeft > 0) {
+            savedNodeScrolls.push({
+              id: el.getAttribute('data-sw-id'),
+              top: el.scrollTop,
+              left: el.scrollLeft
+            });
+          }
+        });
+      }
       canvasShadow.innerHTML = '';
       const cssFile = (currentProject.files || []).find(f => f.name === 'styles.css'), projectCss = (cssFile ? cssFile.content : '').replace(/\b(html|body)\b/gi, '.sw-canvas-root'), styleTag = document.createElement('style');
       const fontFacesCss = (currentProject.fonts || []).map(fn =>
@@ -204,6 +292,23 @@
       else currentProject.tree.forEach(node => root.appendChild(createBuilderDom(node, null)));
       root.addEventListener('click', () => { selectedId = null; renderCanvas(); });
       canvasShadow.appendChild(root);
+      const restoreScrolls = () => {
+        if (canvasHostEl) {
+          canvasHostEl.scrollTop = savedHostScrollTop;
+          canvasHostEl.scrollLeft = savedHostScrollLeft;
+        }
+        if (savedNodeScrolls.length && canvasShadow) {
+          savedNodeScrolls.forEach(s => {
+            const target = canvasShadow.querySelector(`[data-sw-id="${CSS.escape ? CSS.escape(s.id) : s.id}"]`);
+            if (target) {
+              target.scrollTop = s.top;
+              target.scrollLeft = s.left;
+            }
+          });
+        }
+      };
+      restoreScrolls();
+      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(restoreScrolls);
       _justDroppedNodeId = null;
       renderPropBar();
       if (typeof updateActiveViewPill === 'function') updateActiveViewPill();
@@ -214,7 +319,7 @@
       autoSaveCurrent();
     }
 
-    const PSEUDO_STYLE_KEYS = new Set(['translationX','translationY','scaleX','scaleY','rotation','weightSum']);
+    const PSEUDO_STYLE_KEYS = new Set(['translationX','translationY','scaleX','scaleY','rotation','weightSum','gravityFlags','layoutGravityFlags']);
     function applyStyles(el, st, nodeType = '', parentNode = null, hasChildren = false) {
       const styleObj = st || {};
       el.style.width = '';
@@ -727,8 +832,10 @@
       const cw = list.find(w => w.id === wid);
       if (!cw || !cw.template) return createNode('linear_v');
       const clone = JSON.parse(JSON.stringify(cw.template));
+      const extraUsed = new Set();
       (function reId(node) {
-        node.id = (node.type || 'widget').replace(/_/g, '') + (idCounter++);
+        node.id = generateUniqueNodeId(node.type || 'widget', currentProject, extraUsed);
+        extraUsed.add(node.id);
         if (Array.isArray(node.children)) node.children.forEach(reId);
       })(clone);
       if (!clone.name) clone.name = cw.name || '';
@@ -1019,21 +1126,44 @@
       return fd === 'row' ? 'horizontal' : 'vertical';
     }
 
-    function getGravitySummary(n, isLayoutGravity) {
+    function getNodeGravityFlags(n, isLayoutGravity) {
+      const raw = isLayoutGravity ? n.style.layoutGravityFlags : n.style.gravityFlags;
+      if (Array.isArray(raw)) return raw.filter(Boolean);
+      if (typeof raw === 'string' && raw.trim()) return raw.split('|').map(s => s.trim()).filter(Boolean);
       if (isLayoutGravity) {
-        const a = n.style.alignSelf || 'auto';
-        if (a === 'center') return 'center';
-        if (a === 'flex-start') return 'start';
-        if (a === 'flex-end') return 'end';
-        return 'none';
+        const a = n.style.alignSelf || '';
+        if (a === 'center') return ['center_horizontal'];
+        if (a === 'flex-start') return ['left'];
+        if (a === 'flex-end') return ['right'];
+        return [];
       }
+      const fd = n.style.flexDirection || (n.type === 'linear_h' ? 'row' : 'column');
+      const isRow = fd === 'row';
       const jc = n.style.justifyContent || '';
       const ai = n.style.alignItems || '';
-      const parts = [];
-      if (jc === 'center' && ai === 'center') return 'center';
-      if (jc && jc !== 'flex-start') parts.push(jc.replace('flex-', ''));
-      if (ai && ai !== 'stretch' && ai !== 'flex-start') parts.push(ai.replace('flex-', ''));
-      return parts.length ? parts.join(' | ') : 'none';
+      if (jc === 'center' && ai === 'center') return ['center'];
+      const out = [];
+      if (isRow) {
+        if (jc === 'center') out.push('center_horizontal');
+        else if (jc === 'flex-end') out.push('right');
+        else if (jc === 'flex-start') out.push('left');
+        if (ai === 'center') out.push('center_vertical');
+        else if (ai === 'flex-end') out.push('bottom');
+        else if (ai === 'flex-start') out.push('top');
+      } else {
+        if (ai === 'center') out.push('center_horizontal');
+        else if (ai === 'flex-end') out.push('right');
+        else if (ai === 'flex-start') out.push('left');
+        if (jc === 'center') out.push('center_vertical');
+        else if (jc === 'flex-end') out.push('bottom');
+        else if (jc === 'flex-start') out.push('top');
+      }
+      return out;
+    }
+
+    function getGravitySummary(n, isLayoutGravity) {
+      const flags = getNodeGravityFlags(n, isLayoutGravity);
+      return flags.length ? flags.join(' | ') : 'none';
     }
 
     function getNodePropList(n, found) {
@@ -1141,6 +1271,7 @@
       const cnt = (k) => (eb[k] || []).length;
       const openBlk = (evKey) => () => {
         blkEventName = evKey;
+        if (typeof blkViewMode !== 'undefined') blkViewMode = 'editor';
         if (typeof blkInsertIdx !== 'undefined') blkInsertIdx = null;
         switchMainTab('blocks', document.querySelector('.sw-tab-btn[data-mtab="blocks"]'));
       };
@@ -1395,53 +1526,104 @@
       renderCanvas();
     }
 
+    const SW_GRAVITY_OPTIONS = [
+      'left',
+      'right',
+      'center',
+      'center_horizontal',
+      'top',
+      'bottom',
+      'center_vertical'
+    ];
+    let _gravModalState = { id: null, isLayout: false, flags: new Set() };
     function editGravityModal(id, isLayoutGravity) {
       const f = findNodeAndParent(id); if (!f) return;
-      if (isLayoutGravity) {
-        const cur = f.node.style.alignSelf || 'auto';
-        const opts = [
-          ['auto', 'none (auto)'],
-          ['flex-start', 'left / start'],
-          ['center', 'center_horizontal'],
-          ['flex-end', 'right / end'],
-          ['stretch', 'fill / stretch']
-        ];
-        openModal('Layout gravity', `
-          <div style="display:flex;flex-direction:column;gap:6px;direction:ltr;">
-            ${opts.map(([v, lbl]) => `<button type="button" class="sw-btn${cur===v?' primary':''}" style="justify-content:flex-start;" onclick="saveLayoutGravity('${id}','${v}')">${lbl}</button>`).join('')}
+      const initial = getNodeGravityFlags(f.node, isLayoutGravity);
+      _gravModalState = { id, isLayout: !!isLayoutGravity, flags: new Set(initial) };
+      const title = isLayoutGravity ? 'Layout gravity' : 'Gravity';
+      const icoSvg = `<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2.2"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/><path d="m9.5 4.5 2.5 2.5 2.5-2.5M9.5 19.5l2.5-2.5 2.5 2.5M4.5 9.5 7 12l-2.5 2.5M19.5 9.5 17 12l2.5 2.5"/></svg>`;
+      openModal(title, `
+        <div class="sw-grav-dialog">
+          <div class="sw-grav-ico">${icoSvg}</div>
+          <div class="sw-grav-title">${title}</div>
+          <div class="sw-grav-list">
+            ${SW_GRAVITY_OPTIONS.map(opt => `
+              <label class="sw-grav-opt">
+                <input type="checkbox" data-grav-opt="${opt}" ${_gravModalState.flags.has(opt) ? 'checked' : ''} onchange="onToggleGravityFlag('${opt}', this.checked)">
+                <span>${opt}</span>
+              </label>
+            `).join('')}
           </div>
-        `, false, true);
+          <div class="sw-grav-actions">
+            <button type="button" class="sw-grav-btn cancel" onclick="closeModal()">Cancel</button>
+            <button type="button" class="sw-grav-btn select" onclick="confirmGravitySelection()">Select</button>
+          </div>
+        </div>
+      `, false, false);
+      const ov = document.getElementById('modalOverlay');
+      if (ov) ov.classList.add('sw-ev-light-modal');
+    }
+    function onToggleGravityFlag(opt, checked) {
+      const s = _gravModalState.flags;
+      const horiz = ['left', 'right', 'center_horizontal'];
+      const vert = ['top', 'bottom', 'center_vertical'];
+      if (!checked) {
+        s.delete(opt);
+      } else if (opt === 'center') {
+        s.clear();
+        s.add('center');
       } else {
-        const curJc = f.node.style.justifyContent || 'flex-start';
-        const curAi = f.node.style.alignItems || 'flex-start';
-        const presets = [
-          ['top | start', 'flex-start', 'flex-start'],
-          ['center_horizontal', 'flex-start', 'center'],
-          ['center_vertical', 'center', 'flex-start'],
-          ['center (both)', 'center', 'center'],
-          ['bottom | end', 'flex-end', 'flex-end'],
-          ['space-between', 'space-between', 'center']
-        ];
-        openModal('Gravity', `
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;direction:ltr;">
-            ${presets.map(([lbl, jc, ai]) => `<button type="button" class="sw-btn${curJc===jc && curAi===ai?' primary':''}" onclick="saveContainerGravity('${id}','${jc}','${ai}')">${lbl}</button>`).join('')}
-          </div>
-        `, false, true);
+        s.delete('center');
+        if (horiz.includes(opt)) horiz.forEach(h => s.delete(h));
+        if (vert.includes(opt)) vert.forEach(v => s.delete(v));
+        s.add(opt);
       }
+      // Keep UI checkboxes strictly in sync with compatibility rules
+      document.querySelectorAll('[data-grav-opt]').forEach(cb => {
+        cb.checked = s.has(cb.getAttribute('data-grav-opt'));
+      });
     }
-    function saveLayoutGravity(id, val) {
-      const f = findNodeAndParent(id); if (!f) return;
+    function confirmGravitySelection() {
+      const { id, isLayout, flags } = _gravModalState;
+      const f = findNodeAndParent(id);
+      if (!f) { closeModal(); return; }
       saveHistory();
-      if (val === 'auto') delete f.node.style.alignSelf;
-      else f.node.style.alignSelf = val;
-      closeModal();
-      renderCanvas();
-    }
-    function saveContainerGravity(id, jc, ai) {
-      const f = findNodeAndParent(id); if (!f) return;
-      saveHistory();
-      f.node.style.justifyContent = jc;
-      f.node.style.alignItems = ai;
+      const arr = Array.from(flags);
+      if (isLayout) {
+        if (arr.length) f.node.style.layoutGravityFlags = arr.join('|');
+        else delete f.node.style.layoutGravityFlags;
+        if (!arr.length) {
+          delete f.node.style.alignSelf;
+        } else if (arr.includes('center') || arr.includes('center_horizontal') || arr.includes('center_vertical')) {
+          f.node.style.alignSelf = 'center';
+        } else if (arr.includes('right') || arr.includes('bottom')) {
+          f.node.style.alignSelf = 'flex-end';
+        } else {
+          f.node.style.alignSelf = 'flex-start';
+        }
+      } else {
+        if (arr.length) f.node.style.gravityFlags = arr.join('|');
+        else delete f.node.style.gravityFlags;
+        const fd = f.node.style.flexDirection || (f.node.type === 'linear_h' ? 'row' : 'column');
+        const isRow = fd === 'row';
+        if (!arr.length) {
+          delete f.node.style.justifyContent;
+          delete f.node.style.alignItems;
+        } else if (arr.includes('center')) {
+          f.node.style.justifyContent = 'center';
+          f.node.style.alignItems = 'center';
+        } else {
+          const hVal = arr.includes('center_horizontal') ? 'center' : (arr.includes('right') ? 'flex-end' : (arr.includes('left') ? 'flex-start' : ''));
+          const vVal = arr.includes('center_vertical') ? 'center' : (arr.includes('bottom') ? 'flex-end' : (arr.includes('top') ? 'flex-start' : ''));
+          if (isRow) {
+            if (hVal) f.node.style.justifyContent = hVal; else delete f.node.style.justifyContent;
+            if (vVal) f.node.style.alignItems = vVal; else delete f.node.style.alignItems;
+          } else {
+            if (vVal) f.node.style.justifyContent = vVal; else delete f.node.style.justifyContent;
+            if (hVal) f.node.style.alignItems = hVal; else delete f.node.style.alignItems;
+          }
+        }
+      }
       closeModal();
       renderCanvas();
     }
@@ -1490,9 +1672,12 @@
       const defVal = (key === 'scaleX' || key === 'scaleY' || key === 'opacity') ? 1 : 0;
       const curNum = f.node.style[key] !== undefined && f.node.style[key] !== '' ? parseFloat(f.node.style[key]) : defVal;
       openModal(title, `
-        <div style="direction:ltr;display:flex;flex-direction:column;gap:10px;">
-          <div style="text-align:center;font-size:1.5rem;font-weight:800;color:var(--sw-accent);" id="swTfVal">${curNum}${unit}</div>
-          <input id="swTfRange" type="range" min="${min}" max="${max}" step="${step}" value="${curNum}" style="width:100%;accent-color:var(--sw-accent);" oninput="updateTransformLive('${id}','${key}',this.value,'${unit}')">
+        <div style="direction:ltr;display:flex;flex-direction:column;gap:12px;">
+          <div style="display:flex;align-items:center;justify-content:center;gap:8px;">
+            <input id="swTfNumInput" type="number" step="${step}" value="${curNum}" class="sw-input" style="max-width:180px;text-align:center;font-size:1.25rem;font-weight:700;color:var(--sw-accent);margin:0;direction:ltr;" oninput="updateTransformLive('${id}','${key}',this.value,'${unit}')">
+            ${unit ? `<span style="font-size:0.95rem;font-weight:700;color:var(--sw-muted);">${unit}</span>` : ''}
+          </div>
+          <div style="font-size:0.74rem;color:var(--sw-muted);text-align:center;">القيمة الافتراضية: ${defVal}${unit}</div>
           <div style="display:flex;justify-content:space-between;gap:8px;">
             <button type="button" class="sw-btn" onclick="updateTransformLive('${id}','${key}','${defVal}','${unit}')">Reset</button>
             <div style="display:flex;gap:8px;">
@@ -1502,13 +1687,15 @@
           </div>
         </div>
       `, false, true);
+      setTimeout(() => { const inp = document.getElementById('swTfNumInput'); if (inp) { inp.focus(); inp.select(); } }, 60);
     }
     function updateTransformLive(id, key, val, unit) {
-      const out = document.getElementById('swTfVal');
-      if (out) out.textContent = val + unit;
-      const sl = document.getElementById('swTfRange');
-      if (sl) sl.value = val;
-      applyNodeStyleLive(id, key, unit ? (val + unit) : String(val));
+      const inp = document.getElementById('swTfNumInput');
+      if (inp && String(inp.value) !== String(val)) inp.value = val;
+      if (val === '' || val === '-' || val === '.' || val === '-.') return;
+      const num = parseFloat(val);
+      if (isNaN(num)) return;
+      applyNodeStyleLive(id, key, unit ? (num + unit) : String(num));
     }
 
     function editCustomAttrsModal(id) {
@@ -2181,7 +2368,7 @@
     }
     function saveMediaSrc(id) { const f = findNodeAndParent(id); if (f) { saveHistory(); f.node.props.src = document.getElementById('mSrcField').value; renderCanvas(); } pendingMediaNodeId = null; closeModal(); }
     function deselectNode() { selectedId = null; renderCanvas(); }
-    function duplicateNode(id) { const f = findNodeAndParent(id); if (!f) return; saveHistory(); const clone = JSON.parse(JSON.stringify(f.node)); (function reId(n) { n.id = n.type.replace(/_/g, '') + (idCounter++); if (n.children) n.children.forEach(reId); })(clone); f.list.splice(f.index + 1, 0, clone); selectedId = clone.id; renderCanvas(); }
+    function duplicateNode(id) { const f = findNodeAndParent(id); if (!f) return; saveHistory(); const clone = JSON.parse(JSON.stringify(f.node)); const extraUsed = new Set(); (function reId(n) { n.id = generateUniqueNodeId(n.type || 'view', currentProject, extraUsed); extraUsed.add(n.id); if (n.children) n.children.forEach(reId); })(clone); f.list.splice(f.index + 1, 0, clone); selectedId = clone.id; renderCanvas(); }
     function deleteNode(id) { const f = findNodeAndParent(id); if (!f) return; saveHistory(); f.list.splice(f.index, 1); selectedId = null; renderCanvas(); }
 
     function openModal(title, htmlBody, full = false, liveSheet = false) {
@@ -2190,7 +2377,7 @@
       document.getElementById('modalBody').innerHTML = htmlBody;
       document.getElementById('modalBox').classList.toggle('full', !!full);
       const ov = document.getElementById('modalOverlay');
-      ov.classList.remove('sw-m3-dialog', 'preview-full');
+      ov.classList.remove('sw-m3-dialog', 'preview-full', 'sw-ev-light-modal');
       ov.classList.toggle('live-sheet', !!liveSheet);
       ov.classList.add('open');
     }
@@ -2259,7 +2446,14 @@
           const dataUrl = `data:${cleanMime};base64,${cleanB64}`;
           window._tempPickedLogoDataUrl = dataUrl;
           const prev = document.getElementById('psLogoPreview');
-          if (prev) prev.innerHTML = `<img src="${dataUrl}" alt="logo" />`;
+          if (prev) {
+            if (prev.tagName === 'IMG') {
+              prev.src = dataUrl;
+              prev.style.display = 'block';
+            } else {
+              prev.innerHTML = `<img src="${dataUrl}" alt="logo" />`;
+            }
+          }
           showToast('تم اختيار شعار المشروع ✅');
           return;
         }

@@ -233,8 +233,298 @@
     let blkTrayOpen = true;
     let blkSearch = '';
     let blkEventName = 'onCreate';
+    let blkViewMode = 'hub';
+    let blkHubCategory = 'activity';
+    let _addEventModalTab = 'activity';
+    let _addEventPendingSet = new Set();
     let blkInsertIdx = null; // فهرس الإدراج داخل بلوك C أو في نهاية السلسلة
     let blkRedoStack = [];
+
+    const SW_ACTIVITY_EVENTS = [
+      { id: 'onCreate', title: 'onCreate', hat: 'On activity create', subtitle: 'On activity create', isDefault: true },
+      { id: 'Import', title: 'Import', hat: 'Custom imports', subtitle: 'add custom imports' },
+      { id: 'initializeLogic', title: 'initializeLogic', hat: 'Initialize logic', subtitle: 'On activity create' },
+      { id: 'onActivityResult', title: 'onActivityResult', hat: 'On activity result', subtitle: 'onActivityResult' },
+      { id: 'onBackPressed', title: 'onBackPressed', hat: 'On back pressed', subtitle: 'On back button press' },
+      { id: 'onPostCreate', title: 'onPostCreate', hat: 'On post create', subtitle: 'On activity start-up complete' },
+      { id: 'onStart', title: 'onStart', hat: 'On start', subtitle: 'On activity becoming visible' },
+      { id: 'onResume', title: 'onResume', hat: 'On resume', subtitle: 'On activity resume' },
+      { id: 'onPause', title: 'onPause', hat: 'On pause', subtitle: 'On activity pause' },
+      { id: 'onStop', title: 'onStop', hat: 'On stop', subtitle: 'On activity no longer visible' },
+      { id: 'onDestroy', title: 'onDestroy', hat: 'On destroy', subtitle: 'On activity destroyed' },
+      { id: 'onSaveInstanceState', title: 'onSaveInstanceState', hat: 'On save instance state', subtitle: 'On activity save instance state' },
+      { id: 'onRestoreInstanceState', title: 'onRestoreInstanceState', hat: 'On restore instance state', subtitle: 'On activity restore instance state' },
+      { id: 'onCreateOptionsMenu', title: 'onCreateOptionsMenu', hat: 'On create options menu', subtitle: 'On create options menu' },
+      { id: 'onOptionsItemSelected', title: 'onOptionsItemSelected', hat: 'On options item selected', subtitle: 'On options menu selected' },
+      { id: 'onCreateContextMenu', title: 'onCreateContextMenu', hat: 'On create context menu', subtitle: 'On create context menu' },
+      { id: 'onContextItemSelected', title: 'onContextItemSelected', hat: 'On context item selected', subtitle: 'On context menu selected' },
+      { id: 'onTabLayoutNewTabAdded', title: 'onTabLayoutNewTabAdded', hat: 'On tab layout new tab added', subtitle: 'return the name of current tab' }
+    ];
+
+    const SW_COMPONENT_EVENTS = [
+      { id: 'comp:timer', title: 'TimerTask', hat: 'On timer tick', subtitle: 'Timer interval callback' },
+      { id: 'comp:firebase', title: 'FirebaseDB', hat: 'On child added', subtitle: 'Realtime data change event' },
+      { id: 'comp:request', title: 'RequestNetwork', hat: 'On response', subtitle: 'HTTP response received' },
+      { id: 'comp:dialog', title: 'AlertDialog', hat: 'On dialog confirm', subtitle: 'Dialog button clicked' }
+    ];
+
+    const SW_DRAWER_EVENTS = [
+      { id: 'drawer:open', title: 'onDrawerOpened', hat: 'On drawer opened', subtitle: 'On navigation drawer opened' },
+      { id: 'drawer:close', title: 'onDrawerClosed', hat: 'On drawer closed', subtitle: 'On navigation drawer closed' },
+      { id: 'drawer:item', title: 'onNavigationItemSelected', hat: 'On drawer item selected', subtitle: 'On drawer menu item clicked' }
+    ];
+
+    function ensureAddedEventsList(proj = currentProject) {
+      if (!proj) return ['onCreate'];
+      if (!Array.isArray(proj.addedEvents)) {
+        proj.addedEvents = ['onCreate'];
+        // Include any events that already have blocks saved
+        Object.keys(proj.eventBlocks || {}).forEach(k => {
+          if (Array.isArray(proj.eventBlocks[k]) && proj.eventBlocks[k].length && !proj.addedEvents.includes(k)) {
+            proj.addedEvents.push(k);
+          }
+        });
+      }
+      if (!proj.addedEvents.includes('onCreate')) proj.addedEvents.unshift('onCreate');
+      if (!Array.isArray(proj.moreBlocks)) proj.moreBlocks = [];
+      return proj.addedEvents;
+    }
+
+    function getHubCategoryIconSvg(cat) {
+      if (cat === 'activity') return '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 19H4.815a1.83 1.83 0 0 1-1.57-.881 1.785 1.785 0 0 1-.004-1.784L7.196 9.5"/><path d="M11 19h8.2a1.8 1.8 0 0 0 1.55-.89 1.78 1.78 0 0 0 .01-1.79L17.9 11"/><path d="M14 5.5l-1.3-2.2a1.8 1.8 0 0 0-3.1 0L6.6 8.5"/><path d="M9.5 16.5L7 19l2.5 2.5"/><path d="M14.5 9.5l3 1.5 1.5-3"/></svg>';
+      if (cat === 'view') return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="16" y2="16"/></svg>';
+      if (cat === 'component') return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8"/><rect x="1" y="3" width="22" height="5" rx="1"/><line x1="10" y1="12" x2="14" y2="12"/></svg>';
+      if (cat === 'drawer') return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/><path d="M3 3h6v18H3z" fill="currentColor" opacity="0.75"/></svg>';
+      return '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M4 9h4c.6-1.2 1.8-2 3-2s2.4.8 3 2h6a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-6c-.6 1.2-1.8 2-3 2s-2.4-.8-3-2H4a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1z"/></svg>';
+    }
+
+    function openEventFromHub(evId) {
+      blkEventName = evId;
+      blkInsertIdx = null;
+      blkRedoStack = [];
+      blkViewMode = 'editor';
+      renderBlocksTab();
+    }
+
+    function openAddEventPickerModal(tab = null) {
+      if (!currentProject) return;
+      ensureAddedEventsList(currentProject);
+      if (!tab) {
+        _addEventModalTab = blkHubCategory;
+        _addEventPendingSet = new Set();
+      } else {
+        _addEventModalTab = tab;
+      }
+      const tabs = [
+        ['activity', getHubCategoryIconSvg('activity'), 'Activity'],
+        ['view', getHubCategoryIconSvg('view'), 'View'],
+        ['component', getHubCategoryIconSvg('component'), 'Component'],
+        ['drawer', getHubCategoryIconSvg('drawer'), 'Drawer'],
+        ['moreblock', getHubCategoryIconSvg('moreblock'), 'Moreblock']
+      ];
+      const added = new Set(currentProject.addedEvents);
+      let listHtml = '';
+      if (_addEventModalTab === 'activity') {
+        const items = SW_ACTIVITY_EVENTS.filter(ev => !added.has(ev.id));
+        listHtml = items.length ? items.map(ev => {
+          const chk = _addEventPendingSet.has(ev.id);
+          return `<label class="sw-ev-pick-row" onclick="toggleAddEventChoice('${escapeJs(ev.id)}', event)">
+            <span class="sw-ev-pick-ico">&lt;&gt;</span>
+            <span class="sw-ev-pick-txt"><strong>Activity: <b>${escapeHtml(ev.title)}</b></strong><small>${escapeHtml(ev.subtitle)}</small></span>
+            <input type="checkbox" ${chk ? 'checked' : ''} onchange="return false;">
+          </label>`;
+        }).join('') : `<div class="sw-ev-empty-msg">تمت إضافة جميع أحداث Activity بالفعل ✅</div>`;
+      } else if (_addEventModalTab === 'view') {
+        const views = collectProjectViews();
+        const inputTypes = ['edittext', 'textarea', 'searchview', 'seekbar'];
+        const changeTypes = ['checkbox', 'switch', 'spinner', 'radiogroup', 'datepicker', 'timepicker'];
+        const viewEvs = [];
+        views.forEach(v => {
+          const base = [
+            { id: 'onClick:' + v.id, title: `${v.id}: onClick`, subtitle: `On click ${v.name || v.id}` }
+          ];
+          if (inputTypes.includes(v.type)) base.push({ id: 'onInput:' + v.id, title: `${v.id}: onTextChanged`, subtitle: `On text changed ${v.id}` });
+          if (changeTypes.includes(v.type)) base.push({ id: 'onChange:' + v.id, title: `${v.id}: onCheckedChange`, subtitle: `On value changed ${v.id}` });
+          base.forEach(b => { if (!added.has(b.id)) viewEvs.push(b); });
+        });
+        listHtml = viewEvs.length ? viewEvs.map(ev => {
+          const chk = _addEventPendingSet.has(ev.id);
+          return `<label class="sw-ev-pick-row" onclick="toggleAddEventChoice('${escapeJs(ev.id)}', event)">
+            <span class="sw-ev-pick-ico">&lt;&gt;</span>
+            <span class="sw-ev-pick-txt"><strong>${escapeHtml(ev.title)}</strong><small>${escapeHtml(ev.subtitle)}</small></span>
+            <input type="checkbox" ${chk ? 'checked' : ''} onchange="return false;">
+          </label>`;
+        }).join('') : `<div class="sw-ev-empty-msg">${views.length ? 'تمت إضافة جميع أحداث العناصر ✅' : 'أضف عناصر في واجهة التصميم أولاً لتظهر أحداثها هنا'}</div>`;
+      } else if (_addEventModalTab === 'component') {
+        const items = SW_COMPONENT_EVENTS.filter(ev => !added.has(ev.id));
+        listHtml = items.length ? items.map(ev => {
+          const chk = _addEventPendingSet.has(ev.id);
+          return `<label class="sw-ev-pick-row" onclick="toggleAddEventChoice('${escapeJs(ev.id)}', event)">
+            <span class="sw-ev-pick-ico">&lt;&gt;</span>
+            <span class="sw-ev-pick-txt"><strong>${escapeHtml(ev.title)}</strong><small>${escapeHtml(ev.subtitle)}</small></span>
+            <input type="checkbox" ${chk ? 'checked' : ''} onchange="return false;">
+          </label>`;
+        }).join('') : `<div class="sw-ev-empty-msg">تمت إضافة جميع أحداث المكونات ✅</div>`;
+      } else if (_addEventModalTab === 'drawer') {
+        const items = SW_DRAWER_EVENTS.filter(ev => !added.has(ev.id));
+        listHtml = items.length ? items.map(ev => {
+          const chk = _addEventPendingSet.has(ev.id);
+          return `<label class="sw-ev-pick-row" onclick="toggleAddEventChoice('${escapeJs(ev.id)}', event)">
+            <span class="sw-ev-pick-ico">&lt;&gt;</span>
+            <span class="sw-ev-pick-txt"><strong>${escapeHtml(ev.title)}</strong><small>${escapeHtml(ev.subtitle)}</small></span>
+            <input type="checkbox" ${chk ? 'checked' : ''} onchange="return false;">
+          </label>`;
+        }).join('') : `<div class="sw-ev-empty-msg">تمت إضافة جميع أحداث Drawer ✅</div>`;
+      } else {
+        listHtml = `<div style="padding:14px 6px;display:flex;flex-direction:column;gap:10px;direction:ltr;">
+          <div style="font-size:0.82rem;color:#4B5952;">Create a reusable Moreblock function:</div>
+          <input id="swNewMoreBlockName" class="sw-input" style="background:#fff;color:#111827;border:1px solid #cbd5e1;" placeholder="myFunction">
+          <button type="button" class="sw-btn primary" style="background:#2E6B4B;border-color:#2E6B4B;" onclick="createNewMoreBlockFromModal()">＋ Add Moreblock</button>
+        </div>`;
+      }
+
+      openModal('', `
+        <div class="sw-ev-modal-wrap" style="direction:ltr;">
+          <div class="sw-ev-modal-tabs">
+            ${tabs.map(([k, svg, lbl]) => `<button type="button" class="sw-ev-mtab${_addEventModalTab===k?' active':''}" title="${lbl}" onclick="openAddEventPickerModal('${k}')">${svg}</button>`).join('')}
+          </div>
+          <div class="sw-ev-modal-title">${tabs.find(t => t[0] === _addEventModalTab)?.[2] || 'Activity'}</div>
+          <div class="sw-ev-modal-list">${listHtml}</div>
+          <div class="sw-ev-modal-actions">
+            <button type="button" class="sw-ev-pill-btn cancel" onclick="closeModal()">Cancel</button>
+            <button type="button" class="sw-ev-pill-btn add" onclick="confirmAddSelectedEvents()">Add</button>
+          </div>
+        </div>
+      `, false, false);
+      const ov = document.getElementById('modalOverlay');
+      if (ov) ov.classList.add('sw-ev-light-modal');
+    }
+
+    function toggleAddEventChoice(evId, e) {
+      if (e) e.preventDefault();
+      if (_addEventPendingSet.has(evId)) _addEventPendingSet.delete(evId);
+      else _addEventPendingSet.add(evId);
+      openAddEventPickerModal(_addEventModalTab);
+    }
+
+    function confirmAddSelectedEvents() {
+      if (!currentProject) return closeModal();
+      ensureAddedEventsList(currentProject);
+      let count = 0;
+      _addEventPendingSet.forEach(evId => {
+        if (!currentProject.addedEvents.includes(evId)) {
+          currentProject.addedEvents.push(evId);
+          count++;
+        }
+      });
+      _addEventPendingSet.clear();
+      document.getElementById('modalOverlay')?.classList.remove('sw-ev-light-modal');
+      closeModal();
+      if (count > 0) {
+        autoSaveCurrent();
+        showToast(`تمت إضافة ${count} حدث ✅`);
+      }
+      blkHubCategory = _addEventModalTab;
+      renderBlocksTab();
+    }
+
+    function createNewMoreBlockFromModal() {
+      const inp = document.getElementById('swNewMoreBlockName');
+      const clean = sanitizeVarName(inp?.value || '', '');
+      if (!clean) return showToast('أدخل اسماً صحيحاً للدالة');
+      ensureAddedEventsList(currentProject);
+      const evId = 'moreblock:' + clean;
+      if (!currentProject.moreBlocks.includes(clean)) currentProject.moreBlocks.push(clean);
+      if (!currentProject.addedEvents.includes(evId)) currentProject.addedEvents.push(evId);
+      document.getElementById('modalOverlay')?.classList.remove('sw-ev-light-modal');
+      closeModal();
+      autoSaveCurrent();
+      blkHubCategory = 'moreblock';
+      renderBlocksTab();
+      showToast(`تمت إضافة Moreblock: ${clean} ✅`);
+    }
+
+    function renderEventsHubScreen(p) {
+      ensureAddedEventsList(currentProject);
+      const added = currentProject.addedEvents || ['onCreate'];
+      const allChoices = collectEventChoices();
+      const cats = [
+        ['activity', 'Activity'],
+        ['view', 'View'],
+        ['component', 'Component'],
+        ['drawer', 'Drawer'],
+        ['moreblock', 'Moreblock']
+      ];
+
+      let cards = [];
+      if (blkHubCategory === 'activity') {
+        cards = SW_ACTIVITY_EVENTS.filter(ev => added.includes(ev.id)).map(ev => ({
+          id: ev.id,
+          title: ev.title,
+          subtitle: ev.subtitle,
+          count: (currentProject.eventBlocks?.[ev.id] || []).length
+        }));
+      } else if (blkHubCategory === 'view') {
+        cards = allChoices
+          .filter(c => (c.id.startsWith('onClick:') || c.id.startsWith('onInput:') || c.id.startsWith('onChange:')) && added.includes(c.id))
+          .map(c => ({
+            id: c.id,
+            title: c.title,
+            subtitle: c.subtitle,
+            count: (currentProject.eventBlocks?.[c.id] || []).length
+          }));
+      } else if (blkHubCategory === 'component') {
+        cards = SW_COMPONENT_EVENTS.filter(ev => added.includes(ev.id)).map(ev => ({
+          id: ev.id,
+          title: ev.title,
+          subtitle: ev.subtitle,
+          count: (currentProject.eventBlocks?.[ev.id] || []).length
+        }));
+      } else if (blkHubCategory === 'drawer') {
+        cards = SW_DRAWER_EVENTS.filter(ev => added.includes(ev.id)).map(ev => ({
+          id: ev.id,
+          title: ev.title,
+          subtitle: ev.subtitle,
+          count: (currentProject.eventBlocks?.[ev.id] || []).length
+        }));
+      } else {
+        cards = (currentProject.moreBlocks || []).map(mb => {
+          const evId = 'moreblock:' + mb;
+          return {
+            id: evId,
+            title: mb,
+            subtitle: 'Moreblock function',
+            count: (currentProject.eventBlocks?.[evId] || []).length
+          };
+        });
+      }
+
+      p.innerHTML = `<div class="swe-hub-root">
+        <aside class="swe-hub-rail">
+          ${cats.map(([k, lbl]) => `
+            <button type="button" class="swe-hub-cat${blkHubCategory===k?' active':''}" onclick="blkHubCategory='${k}'; renderBlocksTab();">
+              <span class="swe-hub-cat-pill">${getHubCategoryIconSvg(k)}</span>
+              <span class="swe-hub-cat-lbl">${lbl}</span>
+            </button>
+          `).join('')}
+        </aside>
+        <div class="swe-hub-content">
+          ${cards.length ? cards.map(c => `
+            <div class="swe-hub-card" onclick="openEventFromHub('${escapeJs(c.id)}')">
+              <div class="swe-hub-card-ico">&lt;&gt;</div>
+              <div class="swe-hub-card-txt">
+                <strong>${escapeHtml(c.title)}${c.count ? ` <span class="swe-hub-badge">${c.count}</span>` : ''}</strong>
+                <span>${escapeHtml(c.subtitle)}</span>
+              </div>
+              <div class="swe-hub-card-arrow">▾</div>
+            </div>
+          `).join('') : `<div class="swe-hub-empty">لا توجد أحداث مضافة في هذا القسم بعد<br><small>اضغط زر <b>+</b> في الأسفل لإضافة حدث</small></div>`}
+        </div>
+        <button type="button" class="swe-hub-fab" title="إضافة حدث" onclick="openAddEventPickerModal()">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </button>
+      </div>`;
+    }
 
     function filterBlocksForProjectWidgets(catIndex, blockList, projViews) {
       const hasViews = Array.isArray(projViews) && projViews.length > 0;
@@ -340,10 +630,18 @@
     }
 
     function collectEventChoices() {
-      const choices = [
-        { id: 'onCreate', title: 'onCreate', hat: 'On activity create', ar: 'عند بدء النشاط (onCreate)', subtitle: 'On activity create' },
-        { id: 'onBackPressed', title: 'onBackPressed', hat: 'On back pressed', ar: 'عند زر الرجوع (onBackPressed)', subtitle: 'On back pressed' }
-      ];
+      const choices = SW_ACTIVITY_EVENTS.map(ev => ({
+        id: ev.id,
+        title: ev.title,
+        hat: ev.hat,
+        ar: ev.title,
+        subtitle: ev.subtitle
+      }));
+      SW_COMPONENT_EVENTS.forEach(ev => choices.push({ id: ev.id, title: ev.title, hat: ev.hat, ar: ev.title, subtitle: ev.subtitle }));
+      SW_DRAWER_EVENTS.forEach(ev => choices.push({ id: ev.id, title: ev.title, hat: ev.hat, ar: ev.title, subtitle: ev.subtitle }));
+      (currentProject?.moreBlocks || []).forEach(mb => {
+        choices.push({ id: 'moreblock:' + mb, title: mb, hat: `define ${mb}`, ar: mb, subtitle: 'Moreblock function' });
+      });
       const inputTypes = ['edittext', 'textarea', 'searchview', 'seekbar'];
       const changeTypes = ['checkbox', 'switch', 'spinner', 'radiogroup', 'datepicker', 'timepicker'];
       collectProjectViews().forEach(v => {
@@ -522,6 +820,12 @@
       currentProject.eventBlocks = currentProject.eventBlocks || {};
       currentProject.variables = currentProject.variables || [];
       currentProject.lists = currentProject.lists || [];
+      ensureAddedEventsList(currentProject);
+
+      if (blkViewMode === 'hub') {
+        renderEventsHubScreen(p);
+        return;
+      }
 
       const projViews = collectProjectViews();
       const eventChoices = collectEventChoices();
@@ -692,7 +996,7 @@
       </style>
       <div class="swb-root">
         <div class="swb-header">
-          <button type="button" class="swb-hdr-btn" onclick="switchMainTab('view', document.querySelector('.sw-tab-btn[data-mtab=view]'))" title="رجوع للتصميم">
+          <button type="button" class="swb-hdr-btn" onclick="blkViewMode='hub'; renderBlocksTab();" title="رجوع للأحداث">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
           </button>
           <div class="swb-ev-trigger" onclick="openBlocksEventPickerModal()">

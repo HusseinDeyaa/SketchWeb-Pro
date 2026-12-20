@@ -20,7 +20,7 @@
         <button class="sw-icon-btn notif-btn" title="الإشعارات" onclick="openNotificationsModal()" style="font-size:1.1rem;">🔔<span class="notif-dot" id="notifDot"></span></button>
         <button class="sw-icon-btn" title="المتجر" onclick="openStoreScreen()" style="font-size:1.1rem;">🛒</button>
         <button class="sw-icon-btn" title="استيراد مشروع" onclick="openImportModal('newProject')" style="font-size:1.15rem;">📥</button>
-        <button class="sw-btn" title="استخراج المشروع" onclick="openExtractDialog()" style="padding:5px 9px; font-size:0.75rem; border-color:var(--sw-accent); color:var(--sw-accent);">📦 استخراج</button>
+        <button class="sw-btn" title="مشاهدة إعلان فيديو" onclick="watchSupportRewardedVideoAd()" style="padding:5px 9px; font-size:0.75rem; border-color:var(--sw-accent); color:var(--sw-accent);">🎬 إعلان</button>
         <button class="sw-icon-btn" title="الإعدادات" onclick="openSettingsScreen()" style="font-size:1.1rem;">⚙️</button>
       </div>
     </header>
@@ -64,44 +64,16 @@
       <strong style="font-size:1.05rem;">الإعدادات</strong>
     </header>
     <div class="settings-body">
-      <div class="settings-group-title">المدراء</div>
-      <div class="settings-card">
-        <div class="sw-menu-row" onclick="openAdsenseAccountModal()">
-          <div class="sw-menu-ico">📢</div>
-          <div class="sw-menu-txt"><strong>حساب Google وإعلانات AdSense</strong><span id="setAdDesc">تسجيل الدخول وتفعيل الإعلانات التلقائية</span></div>
-          <span class="sw-menu-arrow">‹</span>
-        </div>
-        <div class="sw-menu-row" onclick="openFirebaseModal()">
-          <div class="sw-menu-ico">🔥</div>
-          <div class="sw-menu-txt"><strong>مدير خدمة Firebase</strong><span>ربط قاعدة البيانات والمصادقة عبر google-services.json أو Web Config</span></div>
-          <span class="sw-menu-arrow">‹</span>
-        </div>
-        <div class="sw-menu-row" onclick="openExtractDialog()">
-          <div class="sw-menu-ico">📦</div>
-          <div class="sw-menu-txt"><strong>استخراج المشروع (APK / AAB / Android Studio)</strong><span>اختيار صيغة الاستخراج وبناء تطبيق أندرويد مباشرة</span></div>
-          <span class="sw-menu-arrow">‹</span>
-        </div>
-        <div class="sw-menu-row" onclick="openComponentsInfoModal()">
-          <div class="sw-menu-ico">🧩</div>
-          <div class="sw-menu-txt"><strong>مدير المكونات والعناصر</strong><span>استعراض جميع مكونات التصميم والإعلانات المتوفرة</span></div>
-          <span class="sw-menu-arrow">‹</span>
-        </div>
-      </div>
       <div class="settings-group-title">عام</div>
       <div class="settings-card">
         <div class="sw-menu-row" onclick="checkForAppUpdate(true)">
           <div class="sw-menu-ico">🔄</div>
-          <div class="sw-menu-txt"><strong>البحث عن آخر تحديث للبرنامج</strong><span id="setUpdateDesc">ربط مستودع GitHub للتحقق من التحديثات (الحالي v1.0)</span></div>
+          <div class="sw-menu-txt"><strong>البحث عن آخر تحديث للبرنامج</strong><span id="setUpdateDesc">التحقق المباشر من آخر تحديث (الحالي v1.0)</span></div>
           <span class="sw-menu-arrow">‹</span>
         </div>
         <div class="sw-menu-row" onclick="watchSupportRewardedVideoAd()">
           <div class="sw-menu-ico">🎬</div>
           <div class="sw-menu-txt"><strong>مشاهدة إعلان فيديو لدعم التطبيق</strong><span>Unity Ads • إعلان بمكافأة قصير لدعم التحديثات المستمرة</span></div>
-          <span class="sw-menu-arrow">‹</span>
-        </div>
-        <div class="sw-menu-row" onclick="openGeneralPrefsModal()">
-          <div class="sw-menu-ico">⚙️</div>
-          <div class="sw-menu-txt"><strong>إعدادات التطبيق العامة</strong><span>حدود التصميم وحفظ الجلسة التلقائي</span></div>
           <span class="sw-menu-arrow">‹</span>
         </div>
         <div class="sw-menu-row" onclick="openThemeModal()">
@@ -439,13 +411,12 @@
     <div class="drawer-scroll">
       <div class="sw-menu-row" onclick="closeAllDrawers(); openAdsenseAccountModal();"><div class="sw-menu-ico">👤</div><div class="sw-menu-txt"><strong>حساب Google والإعلانات</strong><span id="hdAccSub">تسجيل الدخول</span></div></div>
       <div class="sw-menu-row" onclick="closeAllDrawers(); manualRestoreFromSW();"><div class="sw-menu-ico">📂</div><div class="sw-menu-txt"><strong>استعادة المشاريع من مجلد SW</strong><span>جلب المشاريع من /Download/SW/</span></div></div>
-      <div class="sw-menu-row" onclick="closeAllDrawers(); openSettingsScreen();"><div class="sw-menu-ico">⚙️</div><div class="sw-menu-txt"><strong>الإعدادات</strong><span>المدراء، المظهر، ومجلد العمل</span></div></div>
+      <div class="sw-menu-row" onclick="closeAllDrawers(); openSettingsScreen();"><div class="sw-menu-ico">⚙️</div><div class="sw-menu-txt"><strong>الإعدادات</strong><span>التحديثات، المظهر، ومجلد العمل</span></div></div>
       <div class="sw-menu-row" onclick="closeAllDrawers(); openAboutModal();"><div class="sw-menu-ico">ℹ️</div><div class="sw-menu-txt"><strong>حول التطبيق</strong><span>معلومات النسخة وطريقة العمل</span></div></div>
       <div class="sw-menu-row" onclick="closeAllDrawers(); openStoreScreen();"><div class="sw-menu-ico">🛒</div><div class="sw-menu-txt"><strong>المتجر</strong><span>تصفّح وحمّل مشاريع جاهزة</span></div></div>
       <div class="sw-menu-row" onclick="closeAllDrawers(); openPrivacyModal();"><div class="sw-menu-ico">🔒</div><div class="sw-menu-txt"><strong>سياسة الخصوصية</strong><span>كيف نحمي بياناتك ومشاريعك</span></div></div>
       <div style="border-top:1px solid var(--sw-border); margin:8px 10px;"></div>
       <div class="drawer-sec-title">روابط ومساعدة</div>
-      <div class="sw-menu-row" onclick="closeAllDrawers(); openFirebaseModal();"><div class="sw-menu-ico">🔥</div><div class="sw-menu-txt"><strong>إعداد Firebase الافتراضي</strong><span>ربط سريع عبر google-services.json</span></div></div>
       <div class="sw-menu-row" onclick="closeAllDrawers(); manualBackupAllToSW();"><div class="sw-menu-ico">💾</div><div class="sw-menu-txt"><strong>نسخ احتياطي الآن</strong><span>حفظ كل المشاريع في مجلد SW</span></div></div>
     </div>
   </aside>

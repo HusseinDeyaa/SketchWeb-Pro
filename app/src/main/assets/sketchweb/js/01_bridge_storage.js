@@ -3,6 +3,8 @@
     const STORE_LS_KEY = 'sw_pro_store_items_v1';
     const NOTIF_LS_KEY = 'sw_pro_notifications_v1';
     const ADMIN_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyfcJ7bbnE2uOeteZHdKZCkmLueniVvWV_pW2LqoAoVocEBX-g_E25HoUlxP4Tzv0vAkg/exec';
+    // ضع مستودع GitHub هنا بصيغة owner/repo للتحقق المباشر من التحديثات دون نافذة إدخال
+    const GITHUB_UPDATE_REPO = '';
     let _forceUpdateLocked = false;
 
     function toAsciiDigits(str) {

@@ -1,6 +1,65 @@
     function countTreeNodes(list) { let c = 0; list.forEach(n => { c++; if (n.children) c += countTreeNodes(n.children); }); return c; }
-    function openNewProjectModal() { openModal('إنشاء مشروع جديد (SketchWeb)', `<label style="font-size:0.8rem; color:var(--sw-muted);">اسم التطبيق / الموقع</label><input id="npName" class="sw-input" value="MyWebApp"><label style="font-size:0.8rem; color:var(--sw-muted); display:block; margin-top:9px;">لمن تصمم هذا الموقع؟</label><select id="npPlatform" class="sw-select"><option value="mobile">📱 للهاتف فقط</option><option value="both">📱💻 للهاتف وسطح المكتب معاً</option><option value="desktop">💻 لسطح المكتب فقط</option></select><label style="font-size:0.8rem; color:var(--sw-muted); display:block; margin-top:9px;">اتجاه اللغة</label><select id="npDir" class="sw-select"><option value="rtl">عربي (من اليمين لليسار)</option><option value="ltr">إنجليزي (من اليسار لليمين)</option></select><label style="font-size:0.8rem; color:var(--sw-muted); display:block; margin-top:9px;">لون خلفية الصفحة</label><input id="npBg" type="color" value="#ffffff" style="width:100%; height:36px; margin-top:4px; border:none;"><div style="margin-top:14px; display:flex; justify-content:flex-end; gap:8px;"><button class="sw-btn" onclick="closeModal()">إلغاء</button><button class="sw-btn primary" onclick="confirmCreateProject()">Create App ✨</button></div>`); }
-    async function confirmCreateProject() { const nameVal = document.getElementById('npName').value.trim() || 'مشروع جديد'; const proj = createEmptyProject(nameVal, document.getElementById('npPlatform').value, document.getElementById('npDir').value, document.getElementById('npBg').value); projectsList.push(proj); await dbSaveProject(proj); closeModal(); openProject(proj.id); }
+    function openNewProjectModal() {
+      window._tempPickedLogoDataUrl = null;
+      openModal('إنشاء مشروع جديد (SketchWeb)', `
+        <div style="display:flex;flex-direction:column;gap:9px;font-size:0.84rem;">
+          <label>اسم المشروع</label>
+          <input id="npName" class="sw-input" value="MyWebApp">
+          <label>رقم الإصدار</label>
+          <input id="npVer" class="sw-input" value="1.0" style="direction:ltr;">
+          <label>شعار المشروع</label>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <img id="psLogoPreview" src="" style="width:44px;height:44px;border-radius:50%;object-fit:cover;background:var(--sw-bg);border:1px solid var(--sw-border);display:none;" alt="">
+            <button type="button" class="sw-btn primary" style="flex:1;padding:9px;" onclick="window.SketchWebBridge.pickFile('logo')">🖼️ اختيار صورة للشعار</button>
+          </div>
+          <label>لون المشروع الأساسي</label>
+          <input id="npThemeColor" type="color" value="#2563eb" style="width:100%;height:34px;border:none;">
+          <label>لون الخلفية</label>
+          <input id="npBg" type="color" value="#ffffff" style="width:100%;height:34px;border:none;">
+          <label>المنصة</label>
+          <select id="npPlatform" class="sw-select">
+            <option value="mobile">📱 هاتف</option>
+            <option value="desktop">💻 كمبيوتر</option>
+            <option value="both">📱💻 كلاهما</option>
+          </select>
+          <label>اتجاه اللغة</label>
+          <select id="npDir" class="sw-select">
+            <option value="rtl">RTL</option>
+            <option value="ltr">LTR</option>
+          </select>
+          <label style="display:flex;gap:8px;align-items:center;"><input type="checkbox" id="npAds"> تفعيل إعلانات AdSense</label>
+          <label style="display:flex;gap:8px;align-items:center;"><input type="checkbox" id="npFb"> تفعيل Firebase</label>
+          <div style="margin-top:8px;display:flex;justify-content:flex-end;gap:8px;">
+            <button type="button" class="sw-btn" onclick="closeModal()">إلغاء</button>
+            <button type="button" class="sw-btn primary" onclick="confirmCreateProject()">Create App ✨</button>
+          </div>
+        </div>
+      `, true);
+    }
+    async function confirmCreateProject() {
+      const g = k => document.getElementById(k);
+      const nameVal = (g('npName')?.value || '').trim() || 'مشروع جديد';
+      const proj = createEmptyProject(nameVal, g('npPlatform')?.value || 'mobile', g('npDir')?.value || 'rtl', g('npBg')?.value || '#ffffff');
+      proj.version = (g('npVer')?.value || '').trim() || '1.0';
+      proj.themeColor = g('npThemeColor')?.value || '#2563eb';
+      if (window._tempPickedLogoDataUrl) proj.logo = window._tempPickedLogoDataUrl;
+      const wantAds = !!g('npAds')?.checked;
+      const wantFb = !!g('npFb')?.checked;
+      const adsOk = isValidAdsensePubId(appPrefs.account && appPrefs.account.pubId);
+      const fbOk = !!(proj.firebase && proj.firebase.apiKey && proj.firebase.projectId);
+      if (adsOk) proj.adsensePubId = appPrefs.account.pubId;
+      proj.adsEnabled = wantAds && adsOk;
+      if (!proj.firebase) proj.firebase = {};
+      proj.firebase.enabled = wantFb && fbOk;
+      proj.updatedAt = Date.now();
+      projectsList.push(proj);
+      await dbSaveProject(proj);
+      renderHomeProjects();
+      if (wantAds && !adsOk) return chooseAdsAccount(proj);
+      if (wantFb && !fbOk) return chooseFirebase(proj);
+      closeModal();
+      openProject(proj.id);
+    }
     function deleteProjectConfirm(id) { const p = projectsList.find(x => x.id === id); if (!p) return; swConfirm(`حذف المشروع "${p.name}" نهائياً من التطبيق والحافظة؟`, async () => { projectsList = projectsList.filter(x => x.id !== id); await dbDeleteProject(id, p.name); if (appPrefs.lastOpenProjectId === id) { appPrefs.lastOpenProjectId = null; saveAppPrefs(); } renderHomeProjects(); showToast('تم حذف المشروع نهائياً 🗑️'); }, 'حذف'); }
 
     function cloneProjectMemorySafe(proj) {
@@ -39,6 +98,7 @@
       }
       currentProject.activePageId = currentProject.activePageId || currentProject.pages[0].id;
       if (!Array.isArray(currentProject.customViews)) currentProject.customViews = [];
+      if (typeof ensureUniqueTreeIds === 'function') ensureUniqueTreeIds(currentProject);
       selectedId = null; historyStack = []; redoStack = []; currentCodeFile = 'index.html'; codeHistoryMap = {};
       if (!restoringSession) appPrefs.activeMainTab = 'view'; appPrefs.lastOpenProjectId = id; saveAppPrefs();
       try { history.pushState({ swEditor: true }, ''); } catch {}
@@ -1862,6 +1922,11 @@
       if (document.getElementById('storeScreen').classList.contains('active')) { closeStoreScreen(); return; }
       if (document.getElementById('settingsScreen').classList.contains('active')) { closeSettingsScreen(); return; }
       if (document.getElementById('editorScreen').classList.contains('active')) {
+        if (document.getElementById('panelBlocks')?.classList.contains('active') && typeof blkViewMode !== 'undefined' && blkViewMode === 'editor') {
+          blkViewMode = 'hub';
+          if (typeof renderBlocksTab === 'function') renderBlocksTab();
+          return;
+        }
         if (document.getElementById('propBar')?.classList.contains('open') || selectedId) {
           if (typeof deselectNode === 'function') deselectNode();
           else { selectedId = null; document.getElementById('propBar')?.classList.remove('open'); }
@@ -1875,6 +1940,11 @@
     window.addEventListener('popstate', () => {
       if (document.getElementById('editorScreen').classList.contains('active')) {
         try { history.pushState({ swEditor: true }, ''); } catch {}
+        if (document.getElementById('panelBlocks')?.classList.contains('active') && typeof blkViewMode !== 'undefined' && blkViewMode === 'editor') {
+          blkViewMode = 'hub';
+          if (typeof renderBlocksTab === 'function') renderBlocksTab();
+          return;
+        }
         if (document.getElementById('propBar')?.classList.contains('open') || selectedId) {
           if (typeof deselectNode === 'function') deselectNode();
           else { selectedId = null; document.getElementById('propBar')?.classList.remove('open'); }
@@ -1919,4 +1989,5 @@
       ov.classList.remove('open');
       ov.classList.remove('live-sheet');
       ov.classList.remove('sw-m3-dialog');
+      ov.classList.remove('sw-ev-light-modal');
     }

@@ -90,12 +90,8 @@
     }
 
     async function checkForAppUpdate(manual = false) {
-      const repo = normalizeGithubRepo(appPrefs.githubRepo || '');
-      if (!repo && manual) {
-        openGithubUpdateModal();
-        return;
-      }
-      if (manual) showToast('⏳ جاري التحقق من تحديثات GitHub...');
+      const repo = normalizeGithubRepo((typeof GITHUB_UPDATE_REPO === 'string' && GITHUB_UPDATE_REPO) ? GITHUB_UPDATE_REPO : (appPrefs.githubRepo || ''));
+      if (manual) showToast('⏳ جاري التحقق من آخر تحديث...');
       if (repo) {
         try {
           const upd = await fetchGithubLatestRelease(repo);
@@ -106,29 +102,15 @@
               <div style="text-align:center; padding:8px 4px; font-size:0.88rem; line-height:1.7;">
                 <div style="font-size:2rem; margin-bottom:6px;">🎉</div>
                 <div>أنت تستخدم أحدث إصدار: <b>v${escapeHtml(APP_VERSION)}</b></div>
-                <div style="font-size:0.75rem; color:var(--sw-muted); direction:ltr; margin-top:4px;">github.com/${escapeHtml(repo)}</div>
-                <div style="display:flex; gap:8px; margin-top:14px;">
-                  <button type="button" class="sw-btn" style="flex:1;" onclick="openGithubUpdateModal()">⚙️ تغيير المستودع</button>
-                  <button type="button" class="sw-btn primary" style="flex:1;" onclick="closeModal()">حسناً</button>
+                <div style="margin-top:14px;">
+                  <button type="button" class="sw-btn primary" style="width:100%;" onclick="closeModal()">حسناً</button>
                 </div>
               </div>
             `);
           }
           return;
         } catch (_) {
-          if (manual) {
-            openModal('⚠️ تعذر فحص مستودع GitHub', `
-              <div style="font-size:0.84rem; line-height:1.7; text-align:center;">
-                تعذر جلب آخر إصدار من:<br>
-                <b style="direction:ltr; display:inline-block; color:var(--sw-accent);">github.com/${escapeHtml(repo)}</b>
-                <div style="color:var(--sw-muted); font-size:0.76rem; margin-top:6px;">تأكد من اتصال الإنترنت ومن وجود Release منشور في المستودع.</div>
-                <div style="display:flex; gap:8px; margin-top:14px;">
-                  <button type="button" class="sw-btn" style="flex:1;" onclick="openGithubUpdateModal()">⚙️ تعديل الرابط</button>
-                  <button type="button" class="sw-btn primary" style="flex:1;" onclick="closeModal()">إغلاق</button>
-                </div>
-              </div>
-            `);
-          }
+          if (manual) showToast('تعذر الاتصال للتحقق من آخر تحديث');
           return;
         }
       }
@@ -150,7 +132,7 @@
 
     async function fetchNotificationsInBackground() {
       try {
-        const repo = normalizeGithubRepo(appPrefs.githubRepo || '');
+        const repo = normalizeGithubRepo((typeof GITHUB_UPDATE_REPO === 'string' && GITHUB_UPDATE_REPO) ? GITHUB_UPDATE_REPO : (appPrefs.githubRepo || ''));
         if (repo) {
           fetchGithubLatestRelease(repo).then(upd => {
             if (upd.version && isNewerVersion(upd.version, APP_VERSION)) showForceUpdateModal(upd);
@@ -186,10 +168,10 @@
       if (hd) hd.textContent = acc.loggedIn ? `متصل: ${acc.email}` : 'تسجيل الدخول عبر Google';
       const updDesc = document.getElementById('setUpdateDesc');
       if (updDesc) {
-        const ghRepo = normalizeGithubRepo(appPrefs.githubRepo || '');
+        const ghRepo = normalizeGithubRepo((typeof GITHUB_UPDATE_REPO === 'string' && GITHUB_UPDATE_REPO) ? GITHUB_UPDATE_REPO : (appPrefs.githubRepo || ''));
         updDesc.textContent = ghRepo
           ? `GitHub: ${ghRepo} • الحالي v${APP_VERSION}`
-          : `ربط مستودع GitHub للتحقق من التحديثات (الحالي v${APP_VERSION})`;
+          : `التحقق المباشر من آخر تحديث (الحالي v${APP_VERSION})`;
       }
       if (sd) sd.textContent = acc.loggedIn ? `${acc.email} • AdSense: ${adsOk ? (acc.autoAds ? 'مفعّل تلقائياً ✅' : 'جاهز ✅') : 'غير مضبوط'}` : 'تسجيل الدخول عبر Google وإعداد AdSense';
     }
@@ -218,7 +200,7 @@
 
     function openProjectActionSheet(id) {
       const p = projectsList.find(x => x.id === id); if (!p) return;
-      openModal(p.name, `<div style="display:flex; flex-direction:column; gap:8px;"><button class="sw-btn primary" style="padding:11px; justify-content:flex-start;" onclick="closeModal(); openProject('${id}')">✏️ فتح في المحرر</button><button class="sw-btn primary" style="padding:11px; justify-content:flex-start;" onclick="closeModal(); openExtractDialog('${id}')">📦 استخراج (APK / AAB / Code on the Go / SW)</button><button class="sw-btn" style="padding:11px; justify-content:flex-start;" onclick="closeModal(); openPublishProjectModal('${id}')">☁️ رفع المشروع إلى المتجر (ZIP)</button><button class="sw-btn" style="padding:11px; justify-content:flex-start;" onclick="closeModal(); openProjectSettings('${id}')">⚙️ إعدادات المشروع والشعار</button><button class="sw-btn" style="padding:11px; justify-content:flex-start;" onclick="closeModal(); shareProject('${id}')">📤 مشاركة المشروع</button><button class="sw-btn" style="padding:11px; justify-content:flex-start;" onclick="duplicateProject('${id}')">📄 تكرار المشروع</button><button class="sw-btn danger" style="padding:11px; justify-content:flex-start;" onclick="closeModal(); deleteProjectConfirm('${id}')">🗑️ حذف المشروع</button></div>`);
+      openModal(p.name, `<div style="display:flex; flex-direction:column; gap:8px;"><button class="sw-btn primary" style="padding:11px; justify-content:flex-start;" onclick="closeModal(); openProject('${id}')">✏️ فتح في المحرر</button><button class="sw-btn primary" style="padding:11px; justify-content:flex-start;" onclick="closeModal(); openExtractDialog('${id}')">📦 استخراج (APK / AAB / Code on the Go / SW)</button><button class="sw-btn" style="padding:11px; justify-content:flex-start;" onclick="closeModal(); openPublishProjectModal('${id}')">☁️ رفع المشروع إلى المتجر (ZIP)</button><button class="sw-btn" style="padding:11px; justify-content:flex-start;" onclick="closeModal(); openProjectSettings('${id}')">⚙️ إعدادات المشروع</button><button class="sw-btn" style="padding:11px; justify-content:flex-start;" onclick="closeModal(); shareProject('${id}')">📤 مشاركة المشروع</button><button class="sw-btn" style="padding:11px; justify-content:flex-start;" onclick="duplicateProject('${id}')">📄 تكرار المشروع</button><button class="sw-btn danger" style="padding:11px; justify-content:flex-start;" onclick="closeModal(); deleteProjectConfirm('${id}')">🗑️ حذف المشروع</button></div>`);
     }
 
     let _cfCb = null;
@@ -422,15 +404,15 @@
     function promptRestoreSession(p) { let draft = null; try { draft = JSON.parse(localStorage.getItem('sw_draft') || 'null'); } catch {} openModal('استعادة العمل', `<div style="font-size:0.9rem;line-height:1.7;margin-bottom:12px;">كنت تعمل على <b>${escapeHtml(p.name)}</b> عند إغلاق التطبيق. هل تريد استعادة التعديلات؟</div><div style="display:flex;flex-direction:column;gap:8px;"><button class="sw-btn primary" style="padding:11px;" onclick="restoreSession('${p.id}', true)">♻️ استعادة التعديلات</button><button class="sw-btn" style="padding:11px;" onclick="restoreSession('${p.id}', false)">البقاء بدونها</button></div>`); window._hasDraft = !!(draft && draft.id === p.id); window._draft = draft; }
     async function restoreSession(id, restore) { closeModal(); const idx = projectsList.findIndex(x => x.id === id); if (restore && window._hasDraft && idx >= 0) { projectsList[idx] = window._draft; await dbSaveProject(window._draft); openProject(id, true); showToast('تمت استعادة التعديلات'); } else { try { localStorage.removeItem('sw_draft'); } catch {} appPrefs.lastOpenProjectId = null; saveAppPrefs(); } }
 
-    let _tempPickedLogoDataUrl = null;
+    window._tempPickedLogoDataUrl = null;
     function openProjectSettings(id) {
-      const p = projectsList.find(x => x.id === id); if (!p) return; _tempPickedLogoDataUrl = p.logo || null;
+      const p = projectsList.find(x => x.id === id); if (!p) return; window._tempPickedLogoDataUrl = p.logo || null;
       const ads = !!p.adsEnabled, fb = !!(p.firebase && p.firebase.enabled);
-      openModal('⚙️ إعدادات: ' + p.name, `<div style="display:flex;flex-direction:column;gap:9px;font-size:0.84rem;"><label>اسم المشروع</label><input id="psN" class="sw-input" value="${escapeAttr(p.name)}"><label>رقم الإصدار</label><input id="psV" class="sw-input" value="${escapeAttr(p.version || '1.0')}" style="direction:ltr;"><label>شعار المشروع</label><div style="display:flex; align-items:center; gap:10px;"><img id="psLogoPreview" src="${_tempPickedLogoDataUrl || ''}" style="width:44px; height:44px; border-radius:50%; object-fit:cover; background:var(--sw-bg); border:1px solid var(--sw-border); ${_tempPickedLogoDataUrl ? '' : 'display:none;'}"><button type="button" class="sw-btn primary" style="flex:1; padding:9px;" onclick="window.SketchWebBridge.pickFile('logo')">🖼️ اختيار صورة للشعار</button></div><label>لون المشروع الأساسي</label><input id="psC" type="color" value="${p.themeColor || '#2563eb'}" style="width:100%;height:34px;border:none;"><label>لون الخلفية</label><input id="psB" type="color" value="${p.bgColor || '#ffffff'}" style="width:100%;height:34px;border:none;"><label>المنصة</label><select id="psP" class="sw-select"><option value="mobile" ${p.platform==='mobile'?'selected':''}>📱 هاتف</option><option value="desktop" ${p.platform==='desktop'?'selected':''}>💻 كمبيوتر</option><option value="both" ${p.platform==='both'?'selected':''}>📱💻 كلاهما</option></select><label>اتجاه اللغة</label><select id="psD" class="sw-select"><option value="rtl" ${p.dir==='rtl'?'selected':''}>RTL</option><option value="ltr" ${p.dir==='ltr'?'selected':''}>LTR</option></select><label style="display:flex;gap:8px;align-items:center;"><input type="checkbox" id="psA" ${ads?'checked':''}> تفعيل إعلانات AdSense</label><label style="display:flex;gap:8px;align-items:center;"><input type="checkbox" id="psF" ${fb?'checked':''}> تفعيل Firebase</label><button class="sw-btn primary" onclick="saveProjectSettings('${id}')">💾 حفظ</button></div>`, true);
+      openModal('⚙️ إعدادات: ' + p.name, `<div style="display:flex;flex-direction:column;gap:9px;font-size:0.84rem;"><label>اسم المشروع</label><input id="psN" class="sw-input" value="${escapeAttr(p.name)}"><label>رقم الإصدار</label><input id="psV" class="sw-input" value="${escapeAttr(p.version || '1.0')}" style="direction:ltr;"><label>شعار المشروع</label><div style="display:flex; align-items:center; gap:10px;"><img id="psLogoPreview" src="${window._tempPickedLogoDataUrl || ''}" style="width:44px; height:44px; border-radius:50%; object-fit:cover; background:var(--sw-bg); border:1px solid var(--sw-border); ${window._tempPickedLogoDataUrl ? '' : 'display:none;'}"><button type="button" class="sw-btn primary" style="flex:1; padding:9px;" onclick="window.SketchWebBridge.pickFile('logo')">🖼️ اختيار صورة للشعار</button></div><label>لون المشروع الأساسي</label><input id="psC" type="color" value="${p.themeColor || '#2563eb'}" style="width:100%;height:34px;border:none;"><label>لون الخلفية</label><input id="psB" type="color" value="${p.bgColor || '#ffffff'}" style="width:100%;height:34px;border:none;"><label>المنصة</label><select id="psP" class="sw-select"><option value="mobile" ${p.platform==='mobile'?'selected':''}>📱 هاتف</option><option value="desktop" ${p.platform==='desktop'?'selected':''}>💻 كمبيوتر</option><option value="both" ${p.platform==='both'?'selected':''}>📱💻 كلاهما</option></select><label>اتجاه اللغة</label><select id="psD" class="sw-select"><option value="rtl" ${p.dir==='rtl'?'selected':''}>RTL</option><option value="ltr" ${p.dir==='ltr'?'selected':''}>LTR</option></select><label style="display:flex;gap:8px;align-items:center;"><input type="checkbox" id="psA" ${ads?'checked':''}> تفعيل إعلانات AdSense</label><label style="display:flex;gap:8px;align-items:center;"><input type="checkbox" id="psF" ${fb?'checked':''}> تفعيل Firebase</label><button class="sw-btn primary" onclick="saveProjectSettings('${id}')">💾 حفظ</button></div>`, true);
     }
     async function saveProjectSettings(id) {
       const p = projectsList.find(x => x.id === id); if (!p) return; const g = k => document.getElementById(k);
-      p.name = g('psN').value.trim() || p.name; p.version = g('psV').value.trim() || '1.0'; if (_tempPickedLogoDataUrl) p.logo = _tempPickedLogoDataUrl;
+      p.name = g('psN').value.trim() || p.name; p.version = g('psV').value.trim() || '1.0'; if (window._tempPickedLogoDataUrl) p.logo = window._tempPickedLogoDataUrl;
       p.themeColor = g('psC').value; p.bgColor = g('psB').value; p.platform = g('psP').value; p.dir = g('psD').value;
       const wantAds = g('psA').checked, wantFb = g('psF').checked; p.updatedAt = Date.now();
       const adsOk = isValidAdsensePubId(p.adsensePubId || appPrefs.account.pubId), fbOk = !!(p.firebase && p.firebase.apiKey && p.firebase.projectId);

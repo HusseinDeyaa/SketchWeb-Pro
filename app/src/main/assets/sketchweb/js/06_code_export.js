@@ -737,6 +737,7 @@
         const jf = currentProject.files.find(f => f.name === 'script.js');
         if (jf) jf.content = scripts; else currentProject.files.push({ name: 'script.js', content: scripts });
       }
+      window._swImportUsedIds = new Set();
       function domToNode(el) {
         if (el.nodeType !== 1) return null;
         const tag = el.tagName.toLowerCase();
@@ -752,7 +753,13 @@
         else if (tag === 'textarea') type = 'textarea';
         else if (tag === 'select') type = 'spinner';
         else if (tag === 'hr') type = 'divider';
-        const node = { id: el.id || ('imp_' + (idCounter++)), name: '', type, tag, className: el.getAttribute('class') || '', attrs: {}, props: {}, style: {}, event: { type: 'none', value: '' }, children: [] };
+        const usedImp = window._swImportUsedIds || (window._swImportUsedIds = new Set());
+        const rawImpId = el.id ? String(el.id).trim() : '';
+        const impId = (rawImpId && !usedImp.has(rawImpId))
+          ? rawImpId
+          : (typeof generateUniqueNodeId === 'function' ? generateUniqueNodeId(type, currentProject, usedImp) : ('imp_' + (idCounter++)));
+        usedImp.add(impId);
+        const node = { id: impId, name: '', type, tag, className: el.getAttribute('class') || '', attrs: {}, props: {}, style: {}, event: { type: 'none', value: '' }, children: [] };
         for (const attr of Array.from(el.attributes)) if (!['id','class','style','onclick'].includes(attr.name)) node.attrs[attr.name] = attr.value;
         (el.getAttribute('style') || '').split(';').forEach(rule => {
           const idx = rule.indexOf(':');
@@ -1467,7 +1474,11 @@
       if (btnEl) btnEl.classList.add('active');
       document.querySelectorAll('.sw-tab-panel').forEach(p => p.classList.remove('active'));
       if (tabName === 'view') document.getElementById('panelView').classList.add('active');
-      if (tabName === 'blocks') { document.getElementById('panelBlocks').classList.add('active'); renderBlocksTab(); }
+      if (tabName === 'blocks') {
+        document.getElementById('panelBlocks').classList.add('active');
+        if (typeof blkViewMode !== 'undefined' && !silent) blkViewMode = 'hub';
+        renderBlocksTab();
+      }
       if (tabName === 'code') {
         document.getElementById('panelCode').classList.add('active');
         if (typeof syncBlocksToCodeFiles === 'function') syncBlocksToCodeFiles(currentProject);
