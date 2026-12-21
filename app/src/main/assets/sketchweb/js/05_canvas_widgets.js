@@ -843,12 +843,13 @@
         return el;
       }
 
-      let sx = 0, sy = 0, touchDown = false, movingActive = false, moveGhost = null, startLeft = 0, startTop = 0;
+      let sx = 0, sy = 0, lx = 0, ly = 0, touchDown = false, movingActive = false, holdCancelled = false, holdTimer = null, moveGhost = null, startLeft = 0, startTop = 0;
       function beginNodeMove(x, y) {
         if (movingActive) return;
         movingActive = true;
         selectedId = node.id;
         el.classList.add('dragging-src');
+        if (navigator.vibrate) { try { navigator.vibrate(25); } catch (_) {} }
         window._activeDragCleanup = cancelNodeMove;
         if (node.style.position === 'absolute') {
           startLeft = parseFloat(node.style.left) || el.offsetLeft || 0;
@@ -864,8 +865,10 @@
         }
       }
       function cancelNodeMove() {
+        if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
         touchDown = false;
         movingActive = false;
+        holdCancelled = false;
         el.classList.remove('dragging-src');
         removeDropPlaceholder();
         if (moveGhost) { moveGhost.remove(); moveGhost = null; }
@@ -876,17 +879,30 @@
         if (e.touches.length !== 1) return;
         e.stopPropagation();
         const t = e.touches[0];
-        sx = t.clientX;
-        sy = t.clientY;
+        sx = lx = t.clientX;
+        sy = ly = t.clientY;
         touchDown = true;
         movingActive = false;
+        holdCancelled = false;
+        if (holdTimer) clearTimeout(holdTimer);
+        holdTimer = setTimeout(() => {
+          holdTimer = null;
+          if (touchDown && !holdCancelled && !movingActive) {
+            beginNodeMove(lx, ly);
+          }
+        }, 350);
       }, { passive: true });
       el.addEventListener('touchmove', (e) => {
         if (!touchDown || e.touches.length !== 1) return;
         const t = e.touches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+        lx = t.clientX;
+        ly = t.clientY;
         if (!movingActive) {
-          if (Math.abs(dx) <= 6 && Math.abs(dy) <= 6) return;
-          beginNodeMove(t.clientX, t.clientY);
+          if (Math.abs(dx) > 10 || Math.abs(dy) > 10) {
+            holdCancelled = true;
+            if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+          }
+          return;
         }
         e.stopPropagation();
         e.preventDefault();
@@ -904,8 +920,9 @@
       }, { passive: false });
       el.addEventListener('touchcancel', () => { cancelNodeMove(); window._activeDragCleanup = null; });
       el.addEventListener('touchend', (e) => {
+        if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
         if (!touchDown) return;
-        if (!movingActive) { touchDown = false; return; }
+        if (!movingActive) { touchDown = false; holdCancelled = false; return; }
         e.stopPropagation();
         const tt = e.changedTouches[0], hot = swOverTrash(tt.clientX, tt.clientY);
         const wasAbs = node.style.position === 'absolute';
