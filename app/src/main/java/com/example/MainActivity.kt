@@ -1,7 +1,7 @@
 package com.example
 
 import android.content.Context
-import android.graphics.Color as AndroidColor
+import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import android.webkit.WebView
 import androidx.activity.ComponentActivity
@@ -74,7 +74,9 @@ import com.example.ui.AppDestination
 import com.example.ui.AuthScreen
 import com.example.ui.ExportsScreen
 import com.example.ui.SketchWebViewModel
+import com.example.ui.SplashScreen
 import com.example.ui.WorkspaceWebViewHost
+import com.example.ui.splashPaletteForTheme
 import com.example.ui.theme.SketchWebTheme
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
@@ -85,14 +87,48 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         UnityAdsManager.initialize(applicationContext)
-        val darkBarColor = AndroidColor.parseColor("#0B0C10")
+        val prefs = getSharedPreferences("sketchweb_prefs", Context.MODE_PRIVATE)
+        val savedTheme = prefs.getString("app_theme", "oled") ?: "oled"
+        val initialBarColor = splashPaletteForTheme(savedTheme).backgroundInt
+        window.setBackgroundDrawable(ColorDrawable(initialBarColor))
         enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(darkBarColor),
-            navigationBarStyle = SystemBarStyle.dark(darkBarColor)
+            statusBarStyle = SystemBarStyle.dark(initialBarColor),
+            navigationBarStyle = SystemBarStyle.dark(initialBarColor)
         )
         setContent {
+            var appTheme by remember { mutableStateOf(savedTheme) }
+            var showSplash by remember { mutableStateOf(true) }
+
+            LaunchedEffect(appTheme) {
+                val barColor = splashPaletteForTheme(appTheme).backgroundInt
+                window.setBackgroundDrawable(ColorDrawable(barColor))
+                enableEdgeToEdge(
+                    statusBarStyle = SystemBarStyle.dark(barColor),
+                    navigationBarStyle = SystemBarStyle.dark(barColor)
+                )
+            }
+
             SketchWebTheme(darkTheme = true) {
-                SketchWebAuthGate(onExitApp = { finish() })
+                Box(modifier = Modifier.fillMaxSize()) {
+                    SketchWebAuthGate(
+                        appTheme = appTheme,
+                        showAuthPromptAllowed = !showSplash,
+                        onAppThemeChanged = { newTheme ->
+                            if (newTheme != appTheme) {
+                                appTheme = newTheme
+                            }
+                            prefs.edit().putString("app_theme", newTheme).apply()
+                        },
+                        onExitApp = { finish() }
+                    )
+
+                    if (showSplash) {
+                        SplashScreen(
+                            themeKey = appTheme,
+                            onFinished = { showSplash = false }
+                        )
+                    }
+                }
             }
         }
     }
@@ -124,7 +160,12 @@ private val appNavTabs = listOf(
 )
 
 @Composable
-fun SketchWebAuthGate(onExitApp: () -> Unit) {
+fun SketchWebAuthGate(
+    appTheme: String,
+    showAuthPromptAllowed: Boolean,
+    onAppThemeChanged: (String) -> Unit,
+    onExitApp: () -> Unit
+) {
     val context = LocalContext.current
     val prefs = remember(context) {
         context.applicationContext.getSharedPreferences("sketchweb_prefs", Context.MODE_PRIVATE)
@@ -153,11 +194,13 @@ fun SketchWebAuthGate(onExitApp: () -> Unit) {
     key(sessionKey) {
         SketchWebMainApp(
             user = currentUser,
+            appTheme = appTheme,
+            onAppThemeChanged = onAppThemeChanged,
             onExitApp = onExitApp
         )
     }
 
-    if (showFirstLaunchAuthDialog && currentUser == null) {
+    if (showAuthPromptAllowed && showFirstLaunchAuthDialog && currentUser == null) {
         AuthScreen(
             onAuthSuccess = { user ->
                 prefs.edit().putBoolean("auth_prompt_shown", true).apply()
@@ -175,6 +218,8 @@ fun SketchWebAuthGate(onExitApp: () -> Unit) {
 @Composable
 private fun SketchWebMainApp(
     user: FirebaseUser?,
+    appTheme: String,
+    onAppThemeChanged: (String) -> Unit,
     onExitApp: () -> Unit
 ) {
     val context = LocalContext.current
@@ -401,6 +446,8 @@ private fun SketchWebMainApp(
                                 }
                             }
                         },
+                        appTheme = appTheme,
+                        onAppThemeChanged = onAppThemeChanged,
                         modifier = Modifier.fillMaxSize()
                     )
 

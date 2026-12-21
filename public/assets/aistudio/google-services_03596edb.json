@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "55159412582",
+    "project_id": "sketchweb-pro-a2cbc",
+    "storage_bucket": "sketchweb-pro-a2cbc.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:55159412582:android:e61c73a26bb7b419c09aa7",
+        "android_client_info": {
+          "package_name": "com.husseindeyaa.sketchwebpro"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "55159412582-73uiufijf41qlmogoume8l5mvvl2pl3i.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.husseindeyaa.sketchwebpro",
+            "certificate_hash": "2a352b4d06b27232d4e4d59d50358316776daad1"
+          }
+        },
+        {
+          "client_id": "55159412582-kolklgk69hf9na6751g80p4k402hpoa7.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBxDBd7NNz-VsXxFhMtj9uZPtCxsHwhBxE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "55159412582-kolklgk69hf9na6751g80p4k402hpoa7.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

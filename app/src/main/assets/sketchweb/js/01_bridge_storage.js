@@ -1,4 +1,12 @@
-    const APP_VERSION = '1.0';
+    const APP_VERSION = (function() {
+      try {
+        if (window.SketchWebBridge && typeof window.SketchWebBridge.getAppVersionName === 'function') {
+          const v = String(window.SketchWebBridge.getAppVersionName() || '').trim();
+          if (v) return v;
+        }
+      } catch (_) {}
+      return '1.0';
+    })();
     const STORE_OWNER_EMAIL = 'husseindeyaa7609@gmail.com';
     const STORE_LS_KEY = 'sw_pro_store_items_v1';
     const NOTIF_LS_KEY = 'sw_pro_notifications_v1';
@@ -102,7 +110,10 @@
         showUnityInterstitialAd: () => {},
         showUnityRewardedAd: () => showToast('إعلان الفيديو متاح داخل تطبيق Android'),
         showUnityInterstitialThenCallback: (id) => window.onNativeInterstitialActionComplete?.(id),
-        showUnityRewardedThenCallback: (id) => window.onNativeRewardedActionComplete?.(id, false)
+        showUnityRewardedThenCallback: (id) => window.onNativeRewardedActionComplete?.(id, false),
+        setAppTheme: () => {},
+        getAppVersionName: () => APP_VERSION,
+        getAppVersionCode: () => 1
       };
     }
 
@@ -184,9 +195,15 @@
     }
     function saveAppPrefs() { try { localStorage.setItem(PREFS_KEY, JSON.stringify(appPrefs)); } catch {} }
     function applyTheme() {
+      const theme = ['warm', 'oled', 'emerald'].includes(appPrefs.theme) ? appPrefs.theme : 'oled';
       document.body.classList.remove('theme-oled', 'theme-emerald');
-      if (appPrefs.theme === 'oled') document.body.classList.add('theme-oled');
-      else if (appPrefs.theme === 'emerald') document.body.classList.add('theme-emerald');
+      if (theme === 'oled') document.body.classList.add('theme-oled');
+      else if (theme === 'emerald') document.body.classList.add('theme-emerald');
+      try {
+        if (window.SketchWebBridge && typeof window.SketchWebBridge.setAppTheme === 'function') {
+          window.SketchWebBridge.setAppTheme(theme);
+        }
+      } catch (_) {}
     }
     function stripHeavyAssetPayloads(proj) {
       if (!proj) return proj;

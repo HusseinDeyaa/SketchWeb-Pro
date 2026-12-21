@@ -16,8 +16,9 @@ android {
     applicationId = "com.husseindeyaa.sketchwebpro"
     minSdk = 24
     targetSdk = 36
-    versionCode = 1
-    versionName = "1.0"
+    val appVersionCode = 1
+    versionCode = appVersionCode
+    versionName = "${1 + (appVersionCode - 1) / 10}.${(appVersionCode - 1) % 10}"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

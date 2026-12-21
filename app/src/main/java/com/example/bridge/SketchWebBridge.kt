@@ -10,6 +10,7 @@ import android.util.Base64
 import android.webkit.JavascriptInterface
 import android.webkit.MimeTypeMap
 import android.webkit.WebView
+import com.example.BuildConfig
 import java.io.ByteArrayOutputStream
 import kotlin.coroutines.resume
 import kotlinx.coroutines.CoroutineScope
@@ -46,6 +47,7 @@ interface SketchWebBridgeCallbacks {
     fun onPurchaseAdFreePlan(productId: String)
     fun onRestoreAdFreePurchases()
     fun onGetAdFreeStatus()
+    fun onAppThemeChanged(theme: String) {}
 }
 
 class SketchWebJsBridge(
@@ -240,6 +242,23 @@ class SketchWebJsBridge(
             callbacks.onGetAdFreeStatus()
         }
     }
+
+    @JavascriptInterface
+    fun setAppTheme(theme: String?) {
+        val clean = when (theme?.trim()?.lowercase()) {
+            "warm", "oled", "emerald" -> theme.trim().lowercase()
+            else -> "oled"
+        }
+        scope.launch(Dispatchers.Main) {
+            callbacks.onAppThemeChanged(clean)
+        }
+    }
+
+    @JavascriptInterface
+    fun getAppVersionName(): String = BuildConfig.VERSION_NAME
+
+    @JavascriptInterface
+    fun getAppVersionCode(): Int = BuildConfig.VERSION_CODE
 
     companion object {
         const val INTERFACE_NAME = "SketchWebBridge"

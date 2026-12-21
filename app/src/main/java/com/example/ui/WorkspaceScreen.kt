@@ -3,7 +3,6 @@ package com.example.ui
 import android.annotation.SuppressLint
 import android.app.AlertDialog
 import android.content.Intent
-import android.graphics.Color as AndroidColor
 import android.net.Uri
 import android.view.ViewGroup
 import android.webkit.DownloadListener
@@ -53,6 +52,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -93,10 +93,13 @@ fun WorkspaceWebViewHost(
     onEditorActiveChanged: (Boolean) -> Unit,
     onWebViewCreated: (WebView) -> Unit,
     onWebViewPageFinished: (WebView) -> Unit,
+    appTheme: String = "oled",
+    onAppThemeChanged: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val currentOnAppThemeChanged by rememberUpdatedState(onAppThemeChanged)
 
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
     var pendingBridgePurpose by remember { mutableStateOf<String?>(null) }
@@ -556,6 +559,10 @@ fun WorkspaceWebViewHost(
                         UnityAdsManager.adFreeExpiresAtMs.value
                     )
                 }
+
+                override fun onAppThemeChanged(theme: String) {
+                    currentOnAppThemeChanged(theme)
+                }
             }
         )
     }
@@ -568,7 +575,7 @@ fun WorkspaceWebViewHost(
             )
             isFocusable = true
             isFocusableInTouchMode = true
-            setBackgroundColor(AndroidColor.parseColor("#0B0C10"))
+            setBackgroundColor(splashPaletteForTheme(appTheme).backgroundInt)
             overScrollMode = WebView.OVER_SCROLL_NEVER
 
             settings.apply {
@@ -834,6 +841,7 @@ fun WorkspaceWebViewHost(
             factory = { retainedWebView },
             update = { view ->
                 view.visibility = if (isActive) android.view.View.VISIBLE else android.view.View.GONE
+                view.setBackgroundColor(splashPaletteForTheme(appTheme).backgroundInt)
             },
             modifier = Modifier
                 .fillMaxSize()
